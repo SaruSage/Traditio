@@ -2154,13 +2154,22 @@ button {
 
 .nutium-header {
   height: 76px;
-  padding: 0 22px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: relative;
   z-index: 30;
   flex-shrink: 0;
+}
+
+.nutium-header > .nutium-brand-text,
+.nutium-header > .nutium-brand-container {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
 }
 
 .nutium-header-spacer {
@@ -2196,7 +2205,6 @@ button {
 
 /* Inline close-app card on NUTIUM title (Figma 120:31) */
 .nutium-brand-container {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2217,8 +2225,8 @@ button {
 .nutium-brand-trigger--open {
   background-color: #6e7eda;
   padding: 14px 24px 12px;
-  position: absolute;
-  top: -18px;
+  position: relative;
+  transform: translateY(28px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
   gap: 8px;
 }
@@ -2232,12 +2240,13 @@ button {
 .nutium-brand-text {
   font-family: var(--font-title);
   font-weight: 400;
-  font-size: clamp(1.3rem, 6vw, 1.65rem);
+  font-size: 1.55rem;
   letter-spacing: 0.02em;
   color: transparent;
   -webkit-text-stroke: 1.5px #6e7eda;
   user-select: none;
-  line-height: 1.1;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .nutium-brand-text--white-outline {
@@ -2432,12 +2441,15 @@ button {
 
 .nutium-pill-shell {
   width: 100%;
+  min-height: 62px;
   background-color: #000000;
   border: 2.2px solid #6e7eda;
-  border-radius: 28px;
+  border-radius: 31px;
+  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   transition: border-radius 500ms ease;
 }
 
@@ -2475,10 +2487,11 @@ button {
 
 .nutium-pill-bar {
   width: 100%;
-  height: 60px;
+  height: 62px;
   background-color: #000000;
   border: 2.2px solid #6e7eda;
-  border-radius: 30px;
+  border-radius: 31px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -2486,6 +2499,7 @@ button {
 }
 
 .nutium-pill-bar--inner {
+  height: 58px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -3355,6 +3369,16 @@ button {
   border-radius: 8px;
 }
 
+.nutium-msg-edit-del {
+  background-color: #e53935;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
 .nutium-chat-input-wrap {
   padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
   background-color: #000000;
@@ -3816,4 +3840,589 @@ button {
 
 .nutium-follow-btn:active {
   transform: scale(0.98);
+}
+
+/* Connections (Seguindo / Seguidores) view (Figma 130:37 / 130:176 / 130:177) */
+.nutium-profile-stat--btn {
+  text-align: left;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.nutium-profile-stat--btn:hover {
+  color: #a9b4ff;
+}
+
+.nutium-connections-body {
+  gap: 14px;
+}
+
+.nutium-connections-owner {
+  text-align: center;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.nutium-connections-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+.nutium-conn-tab {
+  font-family: 'Kodchasan', sans-serif;
+  transition: all 200ms ease;
+  cursor: pointer;
+}
+
+.nutium-conn-tab--active {
+  background-color: #6e7eda;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.08rem;
+  padding: 10px 24px;
+  border-radius: 999px;
+}
+
+.nutium-conn-tab--inactive {
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 400;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+}
+
+.nutium-conn-card-wrap {
+  position: relative;
+}
+
+.nutium-conn-card {
+  padding-right: 48px;
+}
+
+.nutium-conn-dots-wrap {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+}
+
+.nutium-conn-dots-btn {
+  width: 34px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-conn-dots-btn:hover {
+  background-color: rgba(110, 126, 218, 0.18);
+}
+
+.nutium-conn-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 170px;
+  background-color: #111420;
+  border: 1.5px solid #6e7eda;
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  z-index: 30;
+}
+
+.nutium-conn-menu-item {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #ff6b6b;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.nutium-conn-menu-item:hover {
+  background-color: rgba(255, 107, 107, 0.14);
+}
+
+/* Publicados (Posts) Carousel, Create Publicado, Destaque & @mentions */
+.nutium-username-edit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.nutium-username-rule {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 300;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.nutium-profile-photo-tile--filled {
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.nutium-profile-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nutium-destaque-btn {
+  border: 1.8px solid #6e7eda;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: #ffffff;
+  background-color: rgba(110, 126, 218, 0.22);
+}
+
+.nutium-create-post-body {
+  gap: 12px;
+}
+
+.nutium-carousel-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 4;
+  border: 2px solid #6e7eda;
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: #08090e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nutium-carousel-box--compact {
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+}
+
+.nutium-carousel-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-carousel-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nutium-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+  z-index: 5;
+}
+
+.nutium-carousel-arrow--left {
+  left: 6px;
+}
+
+.nutium-carousel-arrow--right {
+  right: 6px;
+}
+
+.nutium-carousel-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
+  font-size: 1.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.nutium-carousel-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.8px solid #ffffff;
+  background-color: transparent;
+  padding: 0;
+}
+
+.nutium-carousel-dot--active {
+  background-color: #ffffff;
+}
+
+.nutium-post-caption-input {
+  width: 100%;
+  border: 2px solid #6e7eda;
+  border-radius: 14px;
+  background-color: #000000;
+  color: #ffffff;
+  caret-color: #6e7eda;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.96rem;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+}
+
+.nutium-mention-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1.5px solid #6e7eda;
+  border-radius: 12px;
+  padding: 6px;
+  background-color: #111420;
+}
+
+.nutium-mention-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.nutium-mention-option:hover {
+  background-color: rgba(110, 126, 218, 0.22);
+}
+
+.nutium-mention-link {
+  color: #6e7eda;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 0;
+  display: inline;
+}
+
+.nutium-post-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nutium-post-like-count {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #6e7eda;
+}
+
+/* Nutium First-Time Login Screen (Figma 134:265) */
+.nutium-login-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 64px;
+  gap: 32px;
+}
+
+.nutium-login-brand {
+  font-size: clamp(2.1rem, 10vw, 2.8rem);
+}
+
+.nutium-login-card {
+  width: 100%;
+  border: 2px solid #6e7eda;
+  border-radius: 24px;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nutium-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nutium-login-label {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #ffffff;
+}
+
+.nutium-login-input {
+  width: 100%;
+  height: 46px;
+  border: 2px solid #6e7eda;
+  border-radius: 14px;
+  background-color: #000000;
+  color: #ffffff;
+  caret-color: #6e7eda;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 1rem;
+  padding: 0 14px;
+  outline: none;
+}
+
+.nutium-login-submit {
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  background-color: #6e7eda;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  margin-top: 6px;
+  transition: opacity 140ms ease, transform 120ms ease;
+}
+
+.nutium-login-submit:disabled {
+  opacity: 0.4;
+}
+
+.nutium-login-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Logout button in Profile Edit (Figma 121:33) */
+.nutium-logout-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  border: 2px solid #e53935;
+  color: #ff6b6b;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  background-color: transparent;
+  margin-top: 6px;
+}
+
+/* Auto-expanding caption box + (xxx/300) counter */
+.nutium-caption-box-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.nutium-post-caption-input {
+  overflow: hidden;
+  min-height: 82px;
+}
+
+.nutium-caption-counter {
+  align-self: flex-end;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nutium-post-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Post actions: 3-dots menu, comment bubble, heart + count */
+.nutium-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nutium-post-menu-wrap {
+  position: relative;
+}
+
+.nutium-post-dots-btn,
+.nutium-post-comment-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-post-dots-btn:hover,
+.nutium-post-comment-btn:hover {
+  background-color: rgba(110, 126, 218, 0.16);
+}
+
+.nutium-v-dots--small {
+  gap: 3px;
+}
+
+.nutium-v-dots--small span {
+  width: 4px;
+  height: 4px;
+}
+
+.nutium-conn-menu-item--normal {
+  color: #ffffff;
+}
+
+.nutium-conn-menu-item--normal:hover {
+  background-color: rgba(110, 126, 218, 0.22);
+}
+
+/* Comments Modal Sheet */
+.nutium-comments-backdrop {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 110;
+}
+
+.nutium-comments-sheet {
+  width: 100%;
+  max-height: 70dvh;
+  background-color: #0b0d14;
+  border-top: 2px solid #6e7eda;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nutium-comments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nutium-comments-title {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: #ffffff;
+}
+
+.nutium-comments-close {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-comments-list {
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nutium-comment-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(110, 126, 218, 0.4);
+}
+
+.nutium-comment-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nutium-comment-author {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #6e7eda;
+}
+
+.nutium-comment-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.nutium-comment-del-btn {
+  color: #ff6b6b;
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.nutium-comments-own-note {
+  text-align: center;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 300;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
+  padding: 8px 0;
+}
+
+.nutium-comment-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

@@ -19,6 +19,14 @@ import {
   NutiumSendPlaneIcon,
   NutiumUserAvatar,
 } from '../components/NutiumIcons';
+import { ensureFirebaseAuth } from '../lib/firebase';
+import {
+  createPostInFirestore,
+  deletePostInFirestore,
+  subscribeToPosts,
+  syncUserProfileToFirestore,
+  updatePostInFirestore,
+} from '../services/nutiumFirestore';
 
 interface NutiumScreenProps {
   onClose: () => void;
@@ -30,12 +38,17 @@ type NutiumView =
   | 'favorites'
   | 'create-story'
   | 'view-story'
+  | 'create-post'
+  | 'view-post'
   | 'profile'
   | 'profile-edit'
   | 'contacts'
   | 'chat'
   | 'discover'
-  | 'other-profile';
+  | 'other-profile'
+  | 'connections';
+
+type ConnectionsTab = 'following' | 'followers';
 
 interface DirectoryUser {
   id: string;
@@ -118,13 +131,26 @@ interface NutiumProfile {
   followersCount: number;
 }
 
+interface PostComment {
+  id: string;
+  authorId: 'me' | string;
+  authorName: string;
+  text: string;
+  createdAt: number;
+}
+
 interface NutiumPost {
   id: string;
+  authorId: 'me' | string;
   authorName: string;
+  authorPhotoUrl?: string;
   caption: string;
-  imageUrl?: string;
-  topComment?: string;
+  images: string[]; // 1 to 3 photos
+  likesCount: number;
   favorited: boolean;
+  comments?: PostComment[];
+  topComment?: string;
+  createdAt: number;
 }
 
 interface NutiumNotification {
@@ -137,11 +163,85 @@ const STORIES_STORAGE_KEY = 'traditio_nutium_stories_v1';
 const PROFILE_STORAGE_KEY = 'traditio_nutium_profile_v1';
 const CONTACTS_STORAGE_KEY = 'traditio_nutium_contacts_v1';
 const DIRECTORY_STORAGE_KEY = 'traditio_nutium_directory_v1';
+const FOLLOWERS_STORAGE_KEY = 'traditio_nutium_followers_v1';
+const POSTS_STORAGE_KEY = 'traditio_nutium_posts_v1';
+const NUTIUM_AUTH_STORAGE_KEY = 'traditio_nutium_logged_in_v1';
+const REPORTED_POSTS_STORAGE_KEY = 'traditio_nutium_reported_posts_v1';
+const POST_CAPTION_MAX_CHARS = 300;
 const STORY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+function loadNutiumLoggedIn(): boolean {
+  try {
+    return window.localStorage.getItem(NUTIUM_AUTH_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function saveNutiumLoggedIn(loggedIn: boolean): void {
+  try {
+    if (loggedIn) {
+      window.localStorage.setItem(NUTIUM_AUTH_STORAGE_KEY, 'true');
+    } else {
+      window.localStorage.removeItem(NUTIUM_AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadReportedPostIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveReportedPostIds(ids: string[]): void {
+  try {
+    window.localStorage.setItem(REPORTED_POSTS_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore quota errors
+  }
+}
+const POST_FEED_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours on general feed (permanent on profile!)
 const STORY_DURATION_MS = 30 * 1000; // 30 seconds
 const HOLD_CLOSE_APP_MS = 2000; // 2 seconds on NUTIUM title
 const HOLD_DELETE_STORY_MS = 3000; // 3 seconds on own story
 const MESSAGE_EDIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+/**
+ * Enforces Nutium username rule:
+ * Single word (no spaces), letters/numbers/symbols allowed, NO emojis, max 10 characters.
+ */
+function sanitizeNutiumUsername(raw: string): string {
+  const withoutEmoji = raw.replace(/\p{Extended_Pictographic}/gu, '');
+  const singleWord = withoutEmoji.replace(/\s+/g, '');
+  return singleWord.slice(0, 10);
+}
+
+function loadPosts(): NutiumPost[] {
+  try {
+    const raw = window.localStorage.getItem(POSTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePosts(posts: NutiumPost[]): void {
+  try {
+    window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
+  } catch {
+    // Ignore quota errors
+  }
+}
 
 function loadDirectoryUsers(): DirectoryUser[] {
   try {
@@ -171,6 +271,27 @@ function loadDirectoryUsers(): DirectoryUser[] {
       isFollowing: true,
     },
   ];
+}
+
+function loadOwnFollowerIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(FOLLOWERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return ['demo-1', 'demo-2'];
+}
+
+function saveOwnFollowerIds(ids: string[]): void {
+  try {
+    window.localStorage.setItem(FOLLOWERS_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore quota errors
+  }
 }
 
 function saveDirectoryUsers(users: DirectoryUser[]): void {
@@ -359,8 +480,27 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
+  const [isNutiumLoggedIn, setIsNutiumLoggedIn] = useState<boolean>(() =>
+    loadNutiumLoggedIn(),
+  );
+  const [loginHandleDraft, setLoginHandleDraft] = useState<string>(() =>
+    sanitizeNutiumUsername(userName ?? ''),
+  );
+  const [loginPinDraft, setLoginPinDraft] = useState('');
+
   const [view, setView] = useState<NutiumView>('home');
   const [isCloseCardOpen, setIsCloseCardOpen] = useState(false);
+
+  // Post 3-dots menu, caption edit, reported list & comments modal
+  const [activePostMenuId, setActivePostMenuId] = useState<string | null>(null);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editingPostCaption, setEditingPostCaption] = useState('');
+  const [reportedPostIds, setReportedPostIds] = useState<string[]>(() =>
+    loadReportedPostIds(),
+  );
+  const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState('');
+  const postCaptionRef = useRef<HTMLTextAreaElement>(null);
 
   // Favorites search expansion (500ms smooth expand inside bottom pill)
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -374,9 +514,18 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   const [notifications] = useState<NutiumNotification[]>([]);
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
-  // Stories state (persisted locally with 24h auto-expiration)
+  // Stories & Publicados (Posts) state
   const [stories, setStories] = useState<NutiumStory[]>(() => loadFreshStories());
-  const [posts, setPosts] = useState<NutiumPost[]>([]);
+  const [posts, setPosts] = useState<NutiumPost[]>(() => loadPosts());
+
+  // Create Publicado state
+  const [postDraftImages, setPostDraftImages] = useState<string[]>([]);
+  const [postDraftCaption, setPostDraftCaption] = useState('');
+  const [postCarouselIdx, setPostCarouselIdx] = useState(0);
+  const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [postSlideMap, setPostSlideMap] = useState<Record<string, number>>({});
+  const postGalleryInputRef = useRef<HTMLInputElement>(null);
+  const postCameraInputRef = useRef<HTMLInputElement>(null);
 
   // Contacts & Chat state
   const [contacts, setContacts] = useState<NutiumContact[]>(() => loadContacts());
@@ -387,8 +536,17 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   const [directoryUsers, setDirectoryUsers] = useState<DirectoryUser[]>(() =>
     loadDirectoryUsers(),
   );
+  const [ownFollowerIds, setOwnFollowerIds] = useState<string[]>(() => loadOwnFollowerIds());
   const [discoverSearch, setDiscoverSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  // Connections (Seguindo / Seguidores) view state
+  const [connectionsTab, setConnectionsTab] = useState<ConnectionsTab>('following');
+  const [connectionsOwnerId, setConnectionsOwnerId] = useState<'me' | string>('me');
+  const [connectionsReturnView, setConnectionsReturnView] = useState<'profile' | 'other-profile'>(
+    'profile',
+  );
+  const [activeConnMenuUserId, setActiveConnMenuUserId] = useState<string | null>(null);
   const [chatDraft, setChatDraft] = useState('');
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingMsgText, setEditingMsgText] = useState('');
@@ -491,6 +649,61 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   useEffect(() => {
     saveDirectoryUsers(directoryUsers);
   }, [directoryUsers]);
+
+  // Auto-save own followers list
+  useEffect(() => {
+    saveOwnFollowerIds(ownFollowerIds);
+  }, [ownFollowerIds]);
+
+  // Auto-save publicados (posts) to localStorage cache
+  useEffect(() => {
+    savePosts(posts);
+  }, [posts]);
+
+  // Connect to Firebase Auth + real-time Cloud Firestore `posts` collection
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
+
+    ensureFirebaseAuth().then((user) => {
+      if (!active || !user) return;
+      syncUserProfileToFirestore({
+        fullName: userName || profile.displayName || 'Usuario',
+        nutiumUsername: profile.displayName,
+        bio: profile.bio,
+      });
+      unsubscribe = subscribeToPosts((remotePosts) => {
+        if (!active) return;
+        setPosts((localPosts) => {
+          const favMap = new Map(localPosts.map((p) => [p.id, p.favorited]));
+          return remotePosts.map((rp) => ({
+            ...rp,
+            authorId: rp.authorId === user.uid ? 'me' : rp.authorId,
+            favorited: favMap.get(rp.id) ?? false,
+          }));
+        });
+      });
+    });
+
+    return () => {
+      active = false;
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
+  // Auto-save reported posts list
+  useEffect(() => {
+    saveReportedPostIds(reportedPostIds);
+  }, [reportedPostIds]);
+
+  // Auto-expand Create Publicado caption textarea so all text stays visible without scrolling
+  useEffect(() => {
+    if (view !== 'create-post') return;
+    const el = postCaptionRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(82, el.scrollHeight)}px`;
+  }, [postDraftCaption, view]);
 
   useEffect(() => {
     if (isSearchExpanded) {
@@ -835,11 +1048,196 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     }
   }
 
+  function handleOpenCreatePost() {
+    setPostDraftImages([]);
+    setPostDraftCaption('');
+    setPostCarouselIdx(0);
+    setIsCloseCardOpen(false);
+    setView('create-post');
+  }
+
+  function handlePostImagesSelected(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, 3 - postDraftImages.length);
+    files.slice(0, remainingSlots).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (dataUrl) {
+          setPostDraftImages((prev) => (prev.length < 3 ? [...prev, dataUrl] : prev));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function handlePublishPost() {
+    if (postDraftImages.length === 0) return;
+
+    const newPost: NutiumPost = {
+      id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      authorId: 'me',
+      authorName: sanitizeNutiumUsername(profile.displayName) || 'Usuario',
+      authorPhotoUrl: profile.photoUrl || undefined,
+      caption: postDraftCaption.trim().slice(0, POST_CAPTION_MAX_CHARS),
+      images: postDraftImages,
+      likesCount: 0,
+      favorited: false,
+      comments: [],
+      createdAt: Date.now(),
+    };
+
+    setPosts((prev) => [newPost, ...prev]);
+    void createPostInFirestore({
+      id: newPost.id,
+      authorName: newPost.authorName,
+      authorPhotoUrl: newPost.authorPhotoUrl,
+      caption: newPost.caption,
+      images: newPost.images,
+      likesCount: 0,
+      comments: [],
+      createdAt: newPost.createdAt,
+    });
+    setPostDraftImages([]);
+    setPostDraftCaption('');
+    setPostCarouselIdx(0);
+    setView('home');
+  }
+
+  function handleOpenMentionProfile(username: string) {
+    const normalized = username.toLowerCase();
+    const myHandle = sanitizeNutiumUsername(profile.displayName).toLowerCase();
+    if (normalized === myHandle) {
+      setView('profile');
+      return;
+    }
+    const found = directoryUsers.find(
+      (u) => sanitizeNutiumUsername(u.name).toLowerCase() === normalized || u.name.toLowerCase() === normalized,
+    );
+    if (found) {
+      setSelectedUserId(found.id);
+      setView('other-profile');
+    }
+  }
+
+  function renderCaptionWithMentions(text: string) {
+    const parts = text.split(/(@[^\s]+)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith('@') && part.length > 1) {
+        const handle = part.slice(1);
+        return (
+          <button
+            key={idx}
+            type="button"
+            className="nutium-mention-link"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenMentionProfile(handle);
+            }}
+          >
+            {part}
+          </button>
+        );
+      }
+      return <span key={idx}>{part}</span>;
+    });
+  }
+
+  function handleNutiumLogin() {
+    const cleanHandle = sanitizeNutiumUsername(loginHandleDraft);
+    if (!cleanHandle) return;
+    setProfile((prev) => ({ ...prev, displayName: cleanHandle }));
+    saveNutiumLoggedIn(true);
+    setIsNutiumLoggedIn(true);
+    setLoginPinDraft('');
+    setView('home');
+  }
+
+  function handleNutiumLogout() {
+    saveNutiumLoggedIn(false);
+    setIsNutiumLoggedIn(false);
+    setActivePostMenuId(null);
+    setIsCloseCardOpen(false);
+    setView('home');
+  }
+
+  function handleDeletePost(postId: string) {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    void deletePostInFirestore(postId);
+    setActivePostMenuId(null);
+    if (activePostId === postId) {
+      setActivePostId(null);
+      setView('profile');
+    }
+  }
+
+  function handleSaveEditedPostCaption() {
+    if (!editingPostId) return;
+    const cleanCaption = editingPostCaption.slice(0, POST_CAPTION_MAX_CHARS).trim();
+    setPosts((prev) =>
+      prev.map((p) => (p.id === editingPostId ? { ...p, caption: cleanCaption } : p)),
+    );
+    void updatePostInFirestore(editingPostId, { caption: cleanCaption });
+    setEditingPostId(null);
+    setEditingPostCaption('');
+  }
+
+  function handleReportPost(postId: string) {
+    setReportedPostIds((prev) => (prev.includes(postId) ? prev : [...prev, postId]));
+    setActivePostMenuId(null);
+    if (activePostId === postId) {
+      setActivePostId(null);
+      setView('home');
+    }
+  }
+
+  function handleAddComment(postId: string) {
+    const trimmed = commentDraft.trim();
+    if (!trimmed) return;
+    const post = posts.find((p) => p.id === postId);
+    // Cannot comment on own publicado!
+    if (!post || post.authorId === 'me') return;
+
+    const newComment: PostComment = {
+      id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      authorId: 'me',
+      authorName: sanitizeNutiumUsername(profile.displayName) || 'Usuario',
+      text: trimmed,
+      createdAt: Date.now(),
+    };
+    const nextComments = [...(post.comments ?? []), newComment];
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, comments: nextComments } : p)),
+    );
+    void updatePostInFirestore(postId, { comments: nextComments });
+    setCommentDraft('');
+  }
+
+  function handleDeleteComment(postId: string, commentId: string) {
+    const post = posts.find((p) => p.id === postId);
+    const nextComments = (post?.comments ?? []).filter((c) => c.id !== commentId);
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, comments: nextComments } : p)),
+    );
+    void updatePostInFirestore(postId, { comments: nextComments });
+  }
+
   function handleToggleFavorite(postId: string) {
     setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId ? { ...post, favorited: !post.favorited } : post,
-      ),
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        const nextFav = !post.favorited;
+        const nextLikes = Math.max(0, post.likesCount + (nextFav ? 1 : -1));
+        void updatePostInFirestore(postId, { likesCount: nextLikes });
+        return {
+          ...post,
+          favorited: nextFav,
+          likesCount: nextLikes,
+        };
+      }),
     );
   }
 
@@ -848,6 +1246,19 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     setIsSearchExpanded(false);
     setSearchQuery('');
     setView((prev) => (prev === 'favorites' ? 'home' : 'favorites'));
+  }
+
+  function handleOpenConnections(ownerId: 'me' | string, tab: ConnectionsTab) {
+    setConnectionsOwnerId(ownerId);
+    setConnectionsTab(tab);
+    setConnectionsReturnView(ownerId === 'me' ? 'profile' : 'other-profile');
+    setActiveConnMenuUserId(null);
+    setView('connections');
+  }
+
+  function handleRemoveFollower(userId: string) {
+    setOwnFollowerIds((prev) => prev.filter((id) => id !== userId));
+    setActiveConnMenuUserId(null);
   }
 
   function handleToggleFollowUser(userId: string) {
@@ -1262,6 +1673,85 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           )}
         </button>
       </div>
+    );
+  }
+
+  // =========================================
+  // VIEW: First-Time Nutium Login (Figma 134:265)
+  // Shown only on first entry or after logging out in profile-edit (121:33)
+  // =========================================
+  if (!isNutiumLoggedIn) {
+    return (
+      <main className="nutium-screen nutium-login-screen">
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={onClose}
+            aria-label="Voltar para o console"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polyline
+                points="15,5 8,12 15,19"
+                stroke="#FFFFFF"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <span className="nutium-header-spacer" />
+        </header>
+
+        <section className="nutium-login-body">
+          <h1 className="nutium-brand-text nutium-login-brand">NUTIUM</h1>
+
+          <div className="nutium-login-card">
+            <div className="nutium-login-field">
+              <label htmlFor="nutium-login-handle" className="nutium-login-label">
+                Nome de usuário
+              </label>
+              <input
+                id="nutium-login-handle"
+                type="text"
+                maxLength={10}
+                className="nutium-login-input"
+                value={loginHandleDraft}
+                onChange={(e) => setLoginHandleDraft(sanitizeNutiumUsername(e.target.value))}
+                placeholder="Ex: Saru"
+                autoComplete="username"
+              />
+              <span className="nutium-username-rule">
+                1 palavra, até 10 caracteres, sem emojis
+              </span>
+            </div>
+
+            <div className="nutium-login-field">
+              <label htmlFor="nutium-login-pin" className="nutium-login-label">
+                Senha
+              </label>
+              <input
+                id="nutium-login-pin"
+                type="password"
+                className="nutium-login-input"
+                value={loginPinDraft}
+                onChange={(e) => setLoginPinDraft(e.target.value)}
+                placeholder="Digite sua senha"
+                autoComplete="current-password"
+              />
+            </div>
+
+            <button
+              type="button"
+              className="nutium-login-submit"
+              onClick={handleNutiumLogin}
+              disabled={!loginHandleDraft.trim()}
+            >
+              ENTRAR
+            </button>
+          </div>
+        </section>
+      </main>
     );
   }
 
@@ -1763,16 +2253,25 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                     EDITAR NOME
                   </button>
                   {isEditingName ? (
-                    <input
-                      type="text"
-                      autoFocus
-                      className="nutium-inline-edit-input"
-                      value={profile.displayName}
-                      onChange={(e) =>
-                        setProfile((prev) => ({ ...prev, displayName: e.target.value }))
-                      }
-                      onBlur={() => setIsEditingName(false)}
-                    />
+                    <div className="nutium-username-edit-wrap">
+                      <input
+                        type="text"
+                        autoFocus
+                        maxLength={10}
+                        className="nutium-inline-edit-input"
+                        value={profile.displayName}
+                        onChange={(e) =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            displayName: sanitizeNutiumUsername(e.target.value),
+                          }))
+                        }
+                        onBlur={() => setIsEditingName(false)}
+                      />
+                      <span className="nutium-username-rule">
+                        1 palavra, até 10 caracteres, sem emojis
+                      </span>
+                    </div>
                   ) : (
                     <p className="nutium-profile-name">{profile.displayName}</p>
                   )}
@@ -1780,12 +2279,20 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               ) : (
                 <>
                   <p className="nutium-profile-name">{profile.displayName}</p>
-                  <p className="nutium-profile-stat">
-                    <strong>{profile.followingCount}</strong> Seguindo
-                  </p>
-                  <p className="nutium-profile-stat">
-                    <strong>{profile.followersCount}</strong> Seguidores
-                  </p>
+                  <button
+                    type="button"
+                    className="nutium-profile-stat nutium-profile-stat--btn"
+                    onClick={() => handleOpenConnections('me', 'following')}
+                  >
+                    <strong>{directoryUsers.filter((u) => u.isFollowing).length}</strong> Seguindo
+                  </button>
+                  <button
+                    type="button"
+                    className="nutium-profile-stat nutium-profile-stat--btn"
+                    onClick={() => handleOpenConnections('me', 'followers')}
+                  >
+                    <strong>{ownFollowerIds.length}</strong> Seguidores
+                  </button>
                 </>
               )}
             </div>
@@ -1855,16 +2362,46 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                   </ul>
                 )}
               </section>
+
+              {/* Logout button (returns to Nutium Login screen 134:265) */}
+              <button
+                type="button"
+                className="nutium-logout-btn"
+                onClick={handleNutiumLogout}
+              >
+                Sair da conta
+              </button>
             </>
           ) : (
-            /* 3-Column Photos Grid (Figma 121:32) */
-            <section className="nutium-profile-photos-grid" aria-label="Fotos publicadas">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="nutium-profile-photo-tile">
-                  Fotos
-                </div>
-              ))}
-            </section>
+            /* 3-Column Permanent Publicados Grid — tiles appear only as posts exist */
+            (() => {
+              const myPosts = posts.filter((p) => p.authorId === 'me');
+              if (myPosts.length === 0) {
+                return (
+                  <section className="nutium-empty-state" aria-label="Publicados">
+                    Nenhum publicado ainda.
+                  </section>
+                );
+              }
+              return (
+                <section className="nutium-profile-photos-grid" aria-label="Publicados">
+                  {myPosts.map((post) => (
+                    <button
+                      key={post.id}
+                      type="button"
+                      className="nutium-profile-photo-tile nutium-profile-photo-tile--filled"
+                      onClick={() => {
+                        setActivePostId(post.id);
+                        setView('view-post');
+                      }}
+                      aria-label={post.caption || 'Abrir publicado'}
+                    >
+                      <img src={post.images[0]} alt="" className="nutium-profile-tile-img" />
+                    </button>
+                  ))}
+                </section>
+              );
+            })()
           )}
         </div>
 
@@ -2320,6 +2857,17 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                           >
                             OK
                           </button>
+                          <button
+                            type="button"
+                            className="nutium-msg-edit-del"
+                            onClick={() => {
+                              setEditingMsgId(null);
+                              handleConfirmDeleteMessage(msg.id);
+                            }}
+                            aria-label="Apagar mensagem"
+                          >
+                            Apagar
+                          </button>
                         </div>
                       ) : (
                         <p className="nutium-msg-text">{msg.text}</p>
@@ -2725,12 +3273,20 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               >
                 {targetUser.name}
               </button>
-              <p className="nutium-profile-stat">
+              <button
+                type="button"
+                className="nutium-profile-stat nutium-profile-stat--btn"
+                onClick={() => handleOpenConnections(targetUser.id, 'following')}
+              >
                 <strong>{targetUser.followingCount}</strong> Seguindo
-              </p>
-              <p className="nutium-profile-stat">
+              </button>
+              <button
+                type="button"
+                className="nutium-profile-stat nutium-profile-stat--btn"
+                onClick={() => handleOpenConnections(targetUser.id, 'followers')}
+              >
                 <strong>{targetUser.followersCount}</strong> Seguidores
-              </p>
+              </button>
             </div>
           </section>
 
@@ -2748,12 +3304,239 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             <p className="nutium-profile-bio">{targetUser.bio || 'Bio'}</p>
           </section>
 
-          <section className="nutium-profile-photos-grid" aria-label="Fotos publicadas">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="nutium-profile-photo-tile">
-                Fotos
+          {(() => {
+            const userPosts = posts.filter((p) => p.authorId === targetUser.id);
+            if (userPosts.length === 0) {
+              return (
+                <section className="nutium-empty-state" aria-label="Publicados">
+                  Nenhum publicado ainda.
+                </section>
+              );
+            }
+            return (
+              <section className="nutium-profile-photos-grid" aria-label="Publicados">
+                {userPosts.map((post) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    className="nutium-profile-photo-tile nutium-profile-photo-tile--filled"
+                    onClick={() => {
+                      setActivePostId(post.id);
+                      setView('view-post');
+                    }}
+                    aria-label={post.caption || 'Abrir publicado'}
+                  >
+                    <img src={post.images[0]} alt="" className="nutium-profile-tile-img" />
+                  </button>
+                ))}
+              </section>
+            );
+          })()}
+        </div>
+
+        <div className="nutium-bottom-wrap">
+          <nav className="nutium-pill-bar" aria-label="Navegação Nutium">
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => setView('profile')}
+              aria-label="Perfil"
+            >
+              <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="11.2" r="5.6" fill="#6E7EDA" />
+                <path
+                  d="M7.6 29.2C7.6 22.8 12.2 18.8 18 18.8C23.8 18.8 28.4 22.8 28.4 29.2C28.4 30.3 27.5 31.2 26.4 31.2H9.6C8.5 31.2 7.6 30.3 7.6 29.2Z"
+                  fill="#6E7EDA"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => setView('contacts')}
+              aria-label="Mensagens"
+            >
+              <NutiumMsgBubbleIcon />
+            </button>
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => setView('home')}
+              aria-label="Início"
+            >
+              <NutiumHomeIcon />
+            </button>
+          </nav>
+        </div>
+      </main>
+    );
+  }
+
+  // =========================================
+  // VIEW: Connections - Seguindo / Seguidores (Figma 130:37 / 130:176 / 130:177)
+  // =========================================
+  if (view === 'connections') {
+    const isOwnConnections = connectionsOwnerId === 'me';
+    const ownerUser = isOwnConnections
+      ? null
+      : directoryUsers.find((u) => u.id === connectionsOwnerId);
+
+    const listUsers: DirectoryUser[] = isOwnConnections
+      ? connectionsTab === 'following'
+        ? directoryUsers.filter((u) => u.isFollowing)
+        : directoryUsers.filter((u) => ownFollowerIds.includes(u.id))
+      : // For other users, show other platform users as preview connections
+        directoryUsers.filter((u) => u.id !== connectionsOwnerId);
+
+    return (
+      <main className="nutium-screen">
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={() => {
+              setActiveConnMenuUserId(null);
+              setView(connectionsReturnView);
+            }}
+            aria-label="Voltar ao perfil"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polyline
+                points="15,5 8,12 15,19"
+                stroke="#FFFFFF"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          {renderBrandTitle()}
+          <span className="nutium-header-spacer" />
+        </header>
+
+        <div className="nutium-body nutium-connections-body">
+          {!isOwnConnections && ownerUser && (
+            <p className="nutium-connections-owner">{ownerUser.name}</p>
+          )}
+
+          {/* Toggle tabs: active is larger with solid #6E7EDA bg; inactive is smaller without bg */}
+          <div className="nutium-connections-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={connectionsTab === 'following'}
+              className={`nutium-conn-tab ${
+                connectionsTab === 'following'
+                  ? 'nutium-conn-tab--active'
+                  : 'nutium-conn-tab--inactive'
+              }`}
+              onClick={() => {
+                setConnectionsTab('following');
+                setActiveConnMenuUserId(null);
+              }}
+            >
+              Seguindo
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={connectionsTab === 'followers'}
+              className={`nutium-conn-tab ${
+                connectionsTab === 'followers'
+                  ? 'nutium-conn-tab--active'
+                  : 'nutium-conn-tab--inactive'
+              }`}
+              onClick={() => {
+                setConnectionsTab('followers');
+                setActiveConnMenuUserId(null);
+              }}
+            >
+              Seguidores
+            </button>
+          </div>
+
+          <section className="nutium-contacts-list" aria-label={connectionsTab === 'following' ? 'Lista de seguindo' : 'Lista de seguidores'}>
+            {listUsers.length === 0 ? (
+              <div className="nutium-empty-state">
+                {connectionsTab === 'following'
+                  ? 'Nenhum usuário seguido ainda.'
+                  : 'Nenhum seguidor ainda.'}
               </div>
-            ))}
+            ) : (
+              listUsers.map((user) => {
+                const isMenuOpen = activeConnMenuUserId === user.id;
+                return (
+                  <div key={user.id} className="nutium-conn-card-wrap">
+                    <button
+                      type="button"
+                      className="nutium-contact-card nutium-conn-card"
+                      onClick={() => {
+                        setActiveConnMenuUserId(null);
+                        setSelectedUserId(user.id);
+                        setView('other-profile');
+                      }}
+                    >
+                      <NutiumUserAvatar size={54} imageUrl={user.photoUrl} />
+                      <div className="nutium-contact-info">
+                        <span className="nutium-contact-name">{user.name}</span>
+                        <span className="nutium-contact-preview">{user.bio || 'Traditio'}</span>
+                      </div>
+                    </button>
+
+                    {isOwnConnections && (
+                      <div className="nutium-conn-dots-wrap">
+                        <button
+                          type="button"
+                          className="nutium-conn-dots-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveConnMenuUserId((prev) =>
+                              prev === user.id ? null : user.id,
+                            );
+                          }}
+                          aria-label="Opções"
+                        >
+                          <span className="nutium-v-dots nutium-v-dots--white">
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        </button>
+
+                        {isMenuOpen && (
+                          <div className="nutium-conn-menu" role="menu">
+                            {connectionsTab === 'following' ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="nutium-conn-menu-item"
+                                onClick={() => {
+                                  handleToggleFollowUser(user.id);
+                                  setActiveConnMenuUserId(null);
+                                }}
+                              >
+                                Deixar de seguir
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="nutium-conn-menu-item"
+                                onClick={() => handleRemoveFollower(user.id)}
+                              >
+                                Tirar de seguidor
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </section>
         </div>
 
@@ -2796,9 +3579,553 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   }
 
   // =========================================
+  // VIEW: Create Publicado (Figma 132:264)
+  // 1-3 photos carousel with triangles & dots, @mention captions, Destaque button
+  // =========================================
+  if (view === 'create-post') {
+    const canPublish = postDraftImages.length > 0;
+    const total = postDraftImages.length;
+    const currentIdx = Math.min(postCarouselIdx, Math.max(0, total - 1));
+    const currentImg = postDraftImages[currentIdx];
+
+    // Detect active @mention query at end of caption
+    const mentionMatch = postDraftCaption.match(/@([^\s]*)$/);
+    const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : null;
+    const mentionCandidates =
+      mentionQuery !== null
+        ? directoryUsers.filter((u) => {
+            const handle = sanitizeNutiumUsername(u.name).toLowerCase();
+            return handle.includes(mentionQuery) || u.name.toLowerCase().includes(mentionQuery);
+          })
+        : [];
+
+    function handleInsertMention(user: DirectoryUser) {
+      const handle = sanitizeNutiumUsername(user.name) || user.name.replace(/\s+/g, '');
+      setPostDraftCaption((prev) => prev.replace(/@([^\s]*)$/, `@${handle} `));
+    }
+
+    return (
+      <main className="nutium-screen">
+        <input
+          ref={postGalleryInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={handlePostImagesSelected}
+        />
+        <input
+          ref={postCameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={handlePostImagesSelected}
+        />
+
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-destaque-btn"
+            onClick={handleOpenStoryCreator}
+          >
+            Destaque
+          </button>
+
+          <h1 className="nutium-brand-text">NUTIUM</h1>
+
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={() => setView('home')}
+            aria-label="Fechar criador de publicado"
+          >
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <line x1="4" y1="4" x2="24" y2="24" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+              <line x1="24" y1="4" x2="4" y2="24" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <div className="nutium-body nutium-create-post-body">
+          {/* Carousel Box (1 to 3 photos) */}
+          <div className="nutium-carousel-box">
+            {currentImg ? (
+              <>
+                <img src={currentImg} alt="" className="nutium-carousel-img" />
+
+                {/* Left white triangle (shown when not on first image) */}
+                {currentIdx > 0 && (
+                  <button
+                    type="button"
+                    className="nutium-carousel-arrow nutium-carousel-arrow--left"
+                    onClick={() => setPostCarouselIdx((i) => Math.max(0, i - 1))}
+                    aria-label="Foto anterior"
+                  >
+                    <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                      <path d="M17 2L3 12L17 22V2Z" fill="#FFFFFF" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Right white triangle (shown when not on last image) */}
+                {currentIdx < total - 1 && (
+                  <button
+                    type="button"
+                    className="nutium-carousel-arrow nutium-carousel-arrow--right"
+                    onClick={() => setPostCarouselIdx((i) => Math.min(total - 1, i + 1))}
+                    aria-label="Próxima foto"
+                  >
+                    <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                      <path d="M3 2L17 12L3 22V2Z" fill="#FFFFFF" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Remove current photo */}
+                <button
+                  type="button"
+                  className="nutium-carousel-remove"
+                  onClick={() => {
+                    setPostDraftImages((prev) => prev.filter((_, idx) => idx !== currentIdx));
+                    setPostCarouselIdx((i) => Math.max(0, i - 1));
+                  }}
+                  aria-label="Remover foto"
+                >
+                  ×
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="nutium-carousel-empty"
+                onClick={() => postGalleryInputRef.current?.click()}
+              >
+                <span className="nutium-story-placeholder">Adicione de 1 a 3 fotos</span>
+              </button>
+            )}
+          </div>
+
+          {/* Pagination dots */}
+          {total > 1 && (
+            <div className="nutium-carousel-dots" aria-label="Fotos selecionadas">
+              {postDraftImages.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`nutium-carousel-dot ${
+                    idx === currentIdx ? 'nutium-carousel-dot--active' : ''
+                  }`}
+                  onClick={() => setPostCarouselIdx(idx)}
+                  aria-label={`Ver foto ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Mention autocomplete dropdown */}
+          {mentionCandidates.length > 0 && (
+            <div className="nutium-mention-dropdown" role="listbox">
+              {mentionCandidates.map((u) => {
+                const handle = sanitizeNutiumUsername(u.name) || u.name;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    className="nutium-mention-option"
+                    onClick={() => handleInsertMention(u)}
+                  >
+                    <NutiumUserAvatar size={28} imageUrl={u.photoUrl} />
+                    <span>@{handle}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Auto-expanding Caption input (max 300 chars with (xxx/300) counter) */}
+          <div className="nutium-caption-box-wrap">
+            <textarea
+              ref={postCaptionRef}
+              className="nutium-post-caption-input"
+              rows={2}
+              maxLength={POST_CAPTION_MAX_CHARS}
+              value={postDraftCaption}
+              onChange={(e) =>
+                setPostDraftCaption(e.target.value.slice(0, POST_CAPTION_MAX_CHARS))
+              }
+              placeholder="Escreva uma legenda... (use @ para marcar alguém)"
+            />
+            <span className="nutium-caption-counter">
+              ({postDraftCaption.length}/{POST_CAPTION_MAX_CHARS})
+            </span>
+          </div>
+        </div>
+
+        {/* Bottom toolbar */}
+        <div className="nutium-bottom-wrap">
+          <nav className="nutium-pill-bar" aria-label="Ações do publicado">
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => postCameraInputRef.current?.click()}
+              disabled={total >= 3}
+              aria-label="Tirar foto"
+            >
+              <NutiumCameraIcon />
+            </button>
+
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => postGalleryInputRef.current?.click()}
+              disabled={total >= 3}
+              aria-label="Selecionar fotos da galeria"
+            >
+              <NutiumGalleryIcon />
+            </button>
+
+            <button
+              type="button"
+              className={`nutium-pill-btn ${!canPublish ? 'nutium-pill-btn--dim' : ''}`}
+              onClick={handlePublishPost}
+              disabled={!canPublish}
+              aria-label="Publicar"
+            >
+              <NutiumSendPlaneIcon />
+            </button>
+          </nav>
+        </div>
+      </main>
+    );
+  }
+
+  // =========================================
+  // Shared Post Actions (3-dots, Comment bubble, Like + count)
+  // =========================================
+  function renderPostActions(post: NutiumPost) {
+    const isMine = post.authorId === 'me';
+    const isMenuOpen = activePostMenuId === post.id;
+
+    return (
+      <div className="nutium-post-actions">
+        {/* 3-dots menu */}
+        <div className="nutium-post-menu-wrap">
+          <button
+            type="button"
+            className="nutium-post-dots-btn"
+            onClick={() => setActivePostMenuId((prev) => (prev === post.id ? null : post.id))}
+            aria-label="Opções do publicado"
+          >
+            <span className="nutium-v-dots nutium-v-dots--small">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+
+          {isMenuOpen && (
+            <div className="nutium-conn-menu" role="menu">
+              {isMine ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="nutium-conn-menu-item nutium-conn-menu-item--normal"
+                    onClick={() => {
+                      setEditingPostId(post.id);
+                      setEditingPostCaption(post.caption);
+                      setActivePostMenuId(null);
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="nutium-conn-menu-item"
+                    onClick={() => handleDeletePost(post.id)}
+                  >
+                    Apagar
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="nutium-conn-menu-item"
+                  onClick={() => handleReportPost(post.id)}
+                >
+                  Denunciar
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Comment bubble button */}
+        <button
+          type="button"
+          className="nutium-post-comment-btn"
+          onClick={() => {
+            setCommentsPostId(post.id);
+            setCommentDraft('');
+          }}
+          aria-label="Abrir comentários"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M21 11.5C21 16.194 16.97 20 12 20C10.48 20 9.05 19.64 7.79 19L3 20.5L4.35 16.25C3.5 14.87 3 13.25 3 11.5C3 6.806 7.03 3 12 3C16.97 3 21 6.806 21 11.5Z"
+              stroke="#6E7EDA"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+
+        {/* Heart + likes count */}
+        <button
+          type="button"
+          className="nutium-post-like-btn"
+          onClick={() => handleToggleFavorite(post.id)}
+          aria-label="Curtir publicado"
+        >
+          <NutiumHeartIcon filled={post.favorited} size={22} />
+          <span className="nutium-post-like-count">{post.likesCount}</span>
+        </button>
+      </div>
+    );
+  }
+
+  function renderCommentsModal() {
+    if (!commentsPostId) return null;
+    const post = posts.find((p) => p.id === commentsPostId);
+    if (!post) return null;
+    const isOwnPost = post.authorId === 'me';
+    const postComments = post.comments ?? [];
+
+    return (
+      <div
+        className="nutium-comments-backdrop"
+        role="dialog"
+        aria-label="Comentários do publicado"
+        onClick={() => setCommentsPostId(null)}
+      >
+        <div
+          className="nutium-comments-sheet"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="nutium-comments-head">
+            <span className="nutium-comments-title">Comentários</span>
+            <button
+              type="button"
+              className="nutium-comments-close"
+              onClick={() => setCommentsPostId(null)}
+              aria-label="Fechar comentários"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="nutium-comments-list">
+            {postComments.length === 0 ? (
+              <p className="nutium-card-empty">Nenhum comentário ainda.</p>
+            ) : (
+              postComments.map((cmt) => (
+                <div key={cmt.id} className="nutium-comment-item">
+                  <div className="nutium-comment-content">
+                    <span className="nutium-comment-author">{cmt.authorName}</span>
+                    <span className="nutium-comment-text">{cmt.text}</span>
+                  </div>
+                  {/* Author of the publicado can delete comments from others */}
+                  {isOwnPost && (
+                    <button
+                      type="button"
+                      className="nutium-comment-del-btn"
+                      onClick={() => handleDeleteComment(post.id, cmt.id)}
+                      aria-label="Apagar comentário"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {isOwnPost ? (
+            <p className="nutium-comments-own-note">
+              Você não pode comentar no próprio publicado.
+            </p>
+          ) : (
+            <div className="nutium-comment-input-row">
+              <input
+                type="text"
+                className="nutium-inline-edit-input"
+                value={commentDraft}
+                onChange={(e) => setCommentDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddComment(post.id);
+                }}
+                placeholder="Escreva um comentário..."
+              />
+              <button
+                type="button"
+                className="nutium-msg-edit-save"
+                onClick={() => handleAddComment(post.id)}
+              >
+                Enviar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================
+  // VIEW: Single Publicado Detail (from profile grid)
+  // =========================================
+  if (view === 'view-post') {
+    const post = posts.find((p) => p.id === activePostId);
+    if (!post) {
+      setView('profile');
+      return null;
+    }
+    const idx = postSlideMap[post.id] ?? 0;
+    const total = post.images.length;
+
+    return (
+      <main className="nutium-screen">
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={() => setView('profile')}
+            aria-label="Voltar ao perfil"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polyline points="15,5 8,12 15,19" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {renderBrandTitle()}
+          <span className="nutium-header-spacer" />
+        </header>
+
+        <div className="nutium-body">
+          <article className="nutium-post-card">
+            <div className="nutium-post-head">
+              <div className="nutium-post-author">
+                <NutiumUserAvatar size={32} imageUrl={post.authorPhotoUrl} />
+                <span className="nutium-post-username">{post.authorName}</span>
+              </div>
+              {renderPostActions(post)}
+            </div>
+
+            <div className="nutium-carousel-box nutium-carousel-box--compact">
+              <img src={post.images[idx]} alt={post.caption} className="nutium-carousel-img" />
+              {idx > 0 && (
+                <button
+                  type="button"
+                  className="nutium-carousel-arrow nutium-carousel-arrow--left"
+                  onClick={() =>
+                    setPostSlideMap((prev) => ({ ...prev, [post.id]: Math.max(0, idx - 1) }))
+                  }
+                  aria-label="Foto anterior"
+                >
+                  <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                    <path d="M17 2L3 12L17 22V2Z" fill="#FFFFFF" />
+                  </svg>
+                </button>
+              )}
+              {idx < total - 1 && (
+                <button
+                  type="button"
+                  className="nutium-carousel-arrow nutium-carousel-arrow--right"
+                  onClick={() =>
+                    setPostSlideMap((prev) => ({
+                      ...prev,
+                      [post.id]: Math.min(total - 1, idx + 1),
+                    }))
+                  }
+                  aria-label="Próxima foto"
+                >
+                  <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                    <path d="M3 2L17 12L3 22V2Z" fill="#FFFFFF" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {total > 1 && (
+              <div className="nutium-carousel-dots">
+                {post.images.map((_, dIdx) => (
+                  <button
+                    key={dIdx}
+                    type="button"
+                    className={`nutium-carousel-dot ${
+                      dIdx === idx ? 'nutium-carousel-dot--active' : ''
+                    }`}
+                    onClick={() => setPostSlideMap((prev) => ({ ...prev, [post.id]: dIdx }))}
+                  />
+                ))}
+              </div>
+            )}
+
+            {editingPostId === post.id ? (
+              <div className="nutium-caption-box-wrap">
+                <textarea
+                  className="nutium-post-caption-input"
+                  rows={2}
+                  maxLength={POST_CAPTION_MAX_CHARS}
+                  value={editingPostCaption}
+                  onChange={(e) =>
+                    setEditingPostCaption(e.target.value.slice(0, POST_CAPTION_MAX_CHARS))
+                  }
+                />
+                <div className="nutium-post-edit-bar">
+                  <span className="nutium-caption-counter">
+                    ({editingPostCaption.length}/{POST_CAPTION_MAX_CHARS})
+                  </span>
+                  <div className="nutium-delete-actions">
+                    <button
+                      type="button"
+                      className="nutium-msg-edit-save"
+                      onClick={handleSaveEditedPostCaption}
+                    >
+                      Salvar
+                    </button>
+                    <button
+                      type="button"
+                      className="nutium-poll-control-btn"
+                      onClick={() => setEditingPostId(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : post.caption ? (
+              <p className="nutium-post-caption">{renderCaptionWithMentions(post.caption)}</p>
+            ) : null}
+          </article>
+        </div>
+        {renderCommentsModal()}
+      </main>
+    );
+  }
+
+  // =========================================
   // VIEW: Home (120:17) & Favoritados (120:19 / 120:20)
   // =========================================
-  const displayedPosts = view === 'favorites' ? favoritePosts : posts;
+  const now = Date.now();
+  const feedPosts = posts.filter(
+    (p) => now - p.createdAt < POST_FEED_TTL_MS && !reportedPostIds.includes(p.id),
+  );
+  const displayedPosts =
+    view === 'favorites'
+      ? favoritePosts.filter((p) => !reportedPostIds.includes(p.id))
+      : feedPosts;
 
   return (
     <main className="nutium-screen">
@@ -2806,8 +4133,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
         <button
           type="button"
           className="nutium-header-icon-btn"
-          onClick={handleOpenStoryCreator}
-          aria-label="Criar story"
+          onClick={handleOpenCreatePost}
+          aria-label="Criar publicado"
         >
           <span className="nutium-header-plus">+</span>
         </button>
@@ -2853,34 +4180,119 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                 : 'Nenhuma publicação por aqui ainda.'}
             </div>
           ) : (
-            displayedPosts.map((post) => (
-              <article key={post.id} className="nutium-post-card">
-                <div className="nutium-post-head">
-                  <div className="nutium-post-author">
-                    <span className="nutium-post-mini-avatar" aria-hidden="true" />
-                    <span className="nutium-post-username">{post.authorName}</span>
+            displayedPosts.map((post) => {
+              const idx = postSlideMap[post.id] ?? 0;
+              const total = post.images.length;
+              return (
+                <article key={post.id} className="nutium-post-card">
+                  <div className="nutium-post-head">
+                    <div className="nutium-post-author">
+                      <NutiumUserAvatar size={30} imageUrl={post.authorPhotoUrl} />
+                      <span className="nutium-post-username">{post.authorName}</span>
+                    </div>
+                    {renderPostActions(post)}
                   </div>
-                  <div className="nutium-post-actions">
-                    <button
-                      type="button"
-                      className="nutium-post-action-btn"
-                      onClick={() => handleToggleFavorite(post.id)}
-                      aria-label="Favoritar"
-                    >
-                      <NutiumHeartIcon filled={post.favorited} size={22} />
-                    </button>
+                  <div className="nutium-carousel-box nutium-carousel-box--compact">
+                    {post.images[idx] ? (
+                      <img src={post.images[idx]} alt={post.caption} className="nutium-carousel-img" />
+                    ) : (
+                      <span>Imagem</span>
+                    )}
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        className="nutium-carousel-arrow nutium-carousel-arrow--left"
+                        onClick={() =>
+                          setPostSlideMap((prev) => ({
+                            ...prev,
+                            [post.id]: Math.max(0, idx - 1),
+                          }))
+                        }
+                        aria-label="Foto anterior"
+                      >
+                        <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                          <path d="M17 2L3 12L17 22V2Z" fill="#FFFFFF" />
+                        </svg>
+                      </button>
+                    )}
+                    {idx < total - 1 && (
+                      <button
+                        type="button"
+                        className="nutium-carousel-arrow nutium-carousel-arrow--right"
+                        onClick={() =>
+                          setPostSlideMap((prev) => ({
+                            ...prev,
+                            [post.id]: Math.min(total - 1, idx + 1),
+                          }))
+                        }
+                        aria-label="Próxima foto"
+                      >
+                        <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+                          <path d="M3 2L17 12L3 22V2Z" fill="#FFFFFF" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
-                </div>
-                <div className="nutium-post-image">
-                  {post.imageUrl ? <img src={post.imageUrl} alt={post.caption} /> : <span>Imagem</span>}
-                </div>
-                <p className="nutium-post-caption">{post.caption}</p>
-                {post.topComment && <p className="nutium-post-comment">{post.topComment}</p>}
-              </article>
-            ))
+                  {total > 1 && (
+                    <div className="nutium-carousel-dots">
+                      {post.images.map((_, dIdx) => (
+                        <button
+                          key={dIdx}
+                          type="button"
+                          className={`nutium-carousel-dot ${
+                            dIdx === idx ? 'nutium-carousel-dot--active' : ''
+                          }`}
+                          onClick={() =>
+                            setPostSlideMap((prev) => ({ ...prev, [post.id]: dIdx }))
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {editingPostId === post.id ? (
+                    <div className="nutium-caption-box-wrap">
+                      <textarea
+                        className="nutium-post-caption-input"
+                        rows={2}
+                        maxLength={POST_CAPTION_MAX_CHARS}
+                        value={editingPostCaption}
+                        onChange={(e) =>
+                          setEditingPostCaption(e.target.value.slice(0, POST_CAPTION_MAX_CHARS))
+                        }
+                      />
+                      <div className="nutium-post-edit-bar">
+                        <span className="nutium-caption-counter">
+                          ({editingPostCaption.length}/{POST_CAPTION_MAX_CHARS})
+                        </span>
+                        <div className="nutium-delete-actions">
+                          <button
+                            type="button"
+                            className="nutium-msg-edit-save"
+                            onClick={handleSaveEditedPostCaption}
+                          >
+                            Salvar
+                          </button>
+                          <button
+                            type="button"
+                            className="nutium-poll-control-btn"
+                            onClick={() => setEditingPostId(null)}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : post.caption ? (
+                    <p className="nutium-post-caption">{renderCaptionWithMentions(post.caption)}</p>
+                  ) : null}
+                  {post.topComment && <p className="nutium-post-comment">{post.topComment}</p>}
+                </article>
+              );
+            })
           )}
         </section>
       </div>
+      {renderCommentsModal()}
 
       <div className="nutium-bottom-wrap">
         <div
