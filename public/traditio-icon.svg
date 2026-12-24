@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#002776" />
+  <g transform="translate(256, 256)">
+    <!-- Central Sun Circle -->
+    <circle cx="0" cy="0" r="64" fill="#FFDF00" />
+    <!-- Cardinal Rays (N, E, S, W) -->
+    <polygon points="0,-184 28,-132 0,-84 -28,-132" fill="#FFDF00" />
+    <polygon points="184,0 132,28 84,0 132,-28" fill="#FFDF00" />
+    <polygon points="0,184 28,132 0,84 -28,132" fill="#FFDF00" />
+    <polygon points="-184,0 -132,28 -84,0 -132,-28" fill="#FFDF00" />
+    <!-- Diagonal Rays (NE, SE, SW, NW) -->
+    <polygon points="0,-134 14,-106 0,-80 -14,-106" fill="#FFDF00" transform="rotate(45)" />
+    <polygon points="0,-134 14,-106 0,-80 -14,-106" fill="#FFDF00" transform="rotate(135)" />
+    <polygon points="0,-134 14,-106 0,-80 -14,-106" fill="#FFDF00" transform="rotate(225)" />
+    <polygon points="0,-134 14,-106 0,-80 -14,-106" fill="#FFDF00" transform="rotate(315)" />
+    <!-- Stars -->
+    <polygon
+      points="0,-24 6,-7 24,-7 10,4 15,21 0,11 -15,21 -10,4 -24,-7 -6,-7"
+      fill="#FFFFFF"
+      transform="translate(152, -118) scale(0.9)"
+    />
+    <polygon
+      points="0,-24 6,-7 24,-7 10,4 15,21 0,11 -15,21 -10,4 -24,-7 -6,-7"
+      fill="#FFFFFF"
+      transform="translate(-156, 120) scale(0.9)"
+    />
+  </g>
+</svg>
