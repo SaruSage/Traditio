@@ -65,12 +65,24 @@ export function subscribeToPosts(
   );
 }
 
+const MAX_AUTHOR_PHOTO_LEN = 60_000;
+const MAX_FIRESTORE_IMAGES_LEN = 800_000;
+
 export async function createPostInFirestore(
   post: Omit<FirestorePost, 'authorId'>,
 ): Promise<boolean> {
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
+    const totalImagesLen = post.images.reduce((sum, img) => sum + img.length, 0);
+    if (totalImagesLen > MAX_FIRESTORE_IMAGES_LEN) {
+      console.warn(
+        '[Traditio Firestore] Imagens excedem o limite seguro do documento Firestore:',
+        totalImagesLen,
+      );
+      return false;
+    }
+
     const payload: Record<string, unknown> = {
       id: post.id,
       authorId: user.uid,
@@ -81,26 +93,28 @@ export async function createPostInFirestore(
       comments: post.comments,
       createdAt: post.createdAt,
     };
-    if (post.authorPhotoUrl) {
+    if (post.authorPhotoUrl && post.authorPhotoUrl.length <= MAX_AUTHOR_PHOTO_LEN) {
       payload.authorPhotoUrl = post.authorPhotoUrl;
     }
     await setDoc(doc(db, 'posts', post.id), payload);
+    console.info('[Traditio Firestore] Publicado salvo no banco de dados:', post.id);
     return true;
   } catch (err) {
-    console.warn('[Traditio Firestore] Erro ao salvar publicado:', err);
+    console.error('[Traditio Firestore] Erro ao salvar publicado:', err);
     return false;
   }
 }
 
 export async function updatePostInFirestore(
   postId: string,
-  patch: Partial<Pick<FirestorePost, 'caption' | 'likesCount' | 'comments'>>,
+  patch: Partial<Pick<FirestorePost, 'caption' | 'images' | 'likesCount' | 'comments'>>,
 ): Promise<boolean> {
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
     const cleanPatch: Record<string, unknown> = {};
     if (patch.caption !== undefined) cleanPatch.caption = patch.caption.slice(0, 300);
+    if (patch.images !== undefined && patch.images.length > 0) cleanPatch.images = patch.images;
     if (patch.likesCount !== undefined) cleanPatch.likesCount = patch.likesCount;
     if (patch.comments !== undefined) cleanPatch.comments = patch.comments;
     await updateDoc(doc(db, 'posts', postId), cleanPatch);

@@ -3259,8 +3259,47 @@ button {
   right: 16px;
   bottom: 12px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
+}
+
+.nutium-contact-unread {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: #6e7eda;
+}
+
+.nutium-contact-options-panel {
+  margin: 10px 16px 0;
+  padding: 12px;
+  border: 2px solid #6e7eda;
+  border-radius: 22px;
+  background-color: #141724;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nutium-chat-blocked-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1.5px solid #4a4f63;
+  border-radius: 22px;
+  background-color: #1a1d28;
+}
+
+.nutium-chat-blocked-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.82);
+  text-align: center;
 }
 
 /* Chat Conversation View */
@@ -3343,8 +3382,34 @@ button {
 
 .nutium-msg-edit-box {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 190px;
+}
+
+.nutium-msg-edit-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #6e7eda;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.38;
+  min-height: calc(7 * 1.38em + 14px);
+  max-height: calc(7 * 1.38em + 14px);
+  overflow-y: auto;
+  resize: none;
+  outline: none;
+  color: #000000;
+  background-color: #ffffff;
+}
+
+.nutium-msg-edit-actions {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .nutium-msg-edit-input {
@@ -4270,6 +4335,62 @@ button {
   gap: 10px;
 }
 
+.nutium-post-edit-images {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.nutium-post-edit-images-list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nutium-post-edit-thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.nutium-post-edit-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+  display: block;
+}
+
+.nutium-post-edit-thumb-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background-color: #d93025;
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nutium-post-edit-images-hint {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
 /* Post actions: 3-dots menu, comment bubble, heart + count */
 .nutium-post-actions {
   display: flex;
@@ -4425,4 +4546,408 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* =========================================
+   Create Group (Figma 141:160) & Group Info
+   ========================================= */
+.nutium-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+.nutium-group-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nutium-group-form-card {
+  border: 2.5px solid #6e7eda;
+  border-radius: 30px;
+  padding: 20px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background-color: transparent;
+}
+
+.nutium-group-form-label {
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: #ffffff;
+  padding-left: 6px;
+}
+
+.nutium-group-name-input {
+  width: 100%;
+  height: 48px;
+  border: 2.5px solid #6e7eda;
+  border-radius: 999px;
+  background-color: transparent;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0 18px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.nutium-group-name-input:focus {
+  border-color: #93a2f2;
+}
+
+.nutium-group-create-btn {
+  align-self: center;
+  background: transparent;
+  border: none;
+  color: #6e7eda;
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  padding: 6px 18px;
+  border-radius: 999px;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.nutium-group-create-btn:hover:not(:disabled) {
+  background-color: rgba(110, 126, 218, 0.14);
+}
+
+.nutium-group-create-btn--disabled,
+.nutium-group-create-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.nutium-group-counter-pill {
+  border: 2.5px solid #6e7eda;
+  border-radius: 999px;
+  padding: 12px 18px;
+  text-align: center;
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: #ffffff;
+}
+
+.nutium-group-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nutium-group-user-card {
+  width: 100%;
+  border: 2.5px solid #6e7eda;
+  border-radius: 30px;
+  background-color: transparent;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.nutium-group-user-card:hover:not(:disabled) {
+  background-color: rgba(110, 126, 218, 0.08);
+}
+
+.nutium-group-user-card--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nutium-group-user-name {
+  flex: 1;
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nutium-group-checkbox {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.nutium-group-checkbox--checked {
+  background-color: #6e7eda;
+  border-color: #6e7eda;
+}
+
+.nutium-group-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+  color: #6e7eda;
+  border: 1.5px solid #6e7eda;
+  border-radius: 999px;
+  padding: 1px 7px;
+  vertical-align: middle;
+}
+
+.nutium-chat-peer--btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+.nutium-chat-peer-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.nutium-chat-peer-sub {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.nutium-msg-sender-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+  padding: 0 4px;
+}
+
+.nutium-msg-sender-name {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: #9bb0ff;
+}
+
+.nutium-msg-sender-adm {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.6rem;
+  color: #ffffff;
+  background-color: #6e7eda;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.nutium-msg-admin-del-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 3px;
+  cursor: pointer;
+}
+
+.nutium-group-info-header {
+  text-align: center;
+  padding: 6px 8px;
+}
+
+.nutium-group-info-title {
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: #ffffff;
+  margin: 0;
+}
+
+.nutium-group-info-count {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 4px 0 0;
+}
+
+.nutium-group-member-card {
+  border: 2px solid #6e7eda;
+  border-radius: 22px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nutium-group-member-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nutium-group-member-name {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nutium-group-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nutium-role-badge {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.62rem;
+  color: #ffffff;
+  background-color: #6e7eda;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.nutium-role-badge--creator {
+  background-color: #f4b400;
+  color: #000000;
+}
+
+.nutium-group-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nutium-group-action-btn {
+  border: 1.5px solid #6e7eda;
+  border-radius: 999px;
+  background: transparent;
+  color: #c5d0ff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.nutium-group-member-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nutium-group-action-btn--subtle {
+  border-color: rgba(255, 255, 255, 0.32);
+  background-color: #1f222e;
+  color: #ffffff;
+}
+
+.nutium-group-danger-zone {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.nutium-group-delete-btn {
+  width: 100%;
+  border: 2px solid #4a4f63;
+  border-radius: 999px;
+  background-color: #1a1d28;
+  color: #ffffff;
+  font-family: 'Krub', 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  padding: 12px 18px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.nutium-group-delete-btn:hover {
+  background-color: #262a3a;
+  border-color: #6e7eda;
+}
+
+.nutium-group-confirm-card {
+  width: 100%;
+  border: 2px solid #6e7eda;
+  border-radius: 22px;
+  background-color: #141724;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.nutium-group-confirm-text {
+  margin: 0;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #ffffff;
+  text-align: center;
+}
+
+.nutium-group-confirm-card .nutium-delete-actions {
+  width: 100%;
+  max-width: 260px;
+  display: flex;
+  gap: 12px;
+}
+
+.nutium-group-confirm-btn {
+  flex: 1;
+  border: 1.5px solid #6e7eda;
+  border-radius: 999px;
+  background-color: #6e7eda;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 8px 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.nutium-group-confirm-cancel-btn {
+  flex: 1;
+  border: 1.5px solid #4a4f63;
+  border-radius: 999px;
+  background-color: #222532;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 8px 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.nutium-empty-note {
+  text-align: center;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
+  margin: 6px 0;
 }

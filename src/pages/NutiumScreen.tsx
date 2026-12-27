@@ -44,6 +44,8 @@ type NutiumView =
   | 'profile-edit'
   | 'contacts'
   | 'chat'
+  | 'create-group'
+  | 'group-info'
   | 'discover'
   | 'other-profile'
   | 'connections';
@@ -86,6 +88,8 @@ interface ChatPoll {
 interface ChatMessage {
   id: string;
   sender: 'me' | 'other';
+  senderId?: string;
+  senderName?: string;
   text: string;
   createdAt: number;
   delivered?: boolean;
@@ -109,6 +113,11 @@ interface NutiumContact {
   name: string;
   photoUrl?: string;
   messages: ChatMessage[];
+  isGroup?: boolean;
+  creatorId?: string;
+  adminIds?: string[];
+  memberIds?: string[];
+  blocked?: boolean;
 }
 
 interface NutiumStory {
@@ -151,6 +160,7 @@ interface NutiumPost {
   comments?: PostComment[];
   topComment?: string;
   createdAt: number;
+  syncStatus?: 'pending' | 'synced' | 'local';
 }
 
 interface NutiumNotification {
@@ -210,9 +220,65 @@ function saveReportedPostIds(ids: string[]): void {
 }
 const POST_FEED_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours on general feed (permanent on profile!)
 const STORY_DURATION_MS = 30 * 1000; // 30 seconds
-const HOLD_CLOSE_APP_MS = 2000; // 2 seconds on NUTIUM title
+const DOUBLE_TAP_CLOSE_MS = 320; // 2 quick taps/clicks on NUTIUM title
 const HOLD_DELETE_STORY_MS = 3000; // 3 seconds on own story
 const MESSAGE_EDIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const GROUP_MIN_MEMBERS = 1;
+const GROUP_MAX_MEMBERS = 30;
+
+function compressImageFile(
+  file: File,
+  maxDimension: number,
+  quality: number,
+  maxChars: number,
+): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl) {
+        resolve('');
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawDataUrl);
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+
+          let scale = Math.min(1, maxDimension / Math.max(img.width, img.height, 1));
+          let q = quality;
+          let result = '';
+
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            canvas.width = w;
+            canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            result = canvas.toDataURL('image/jpeg', q);
+            if (result.length <= maxChars) break;
+            scale *= 0.78;
+            q = Math.max(0.45, q - 0.1);
+          }
+
+          resolve(result || rawDataUrl);
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 /**
  * Enforces Nutium username rule:
@@ -238,8 +304,8 @@ function loadPosts(): NutiumPost[] {
 function savePosts(posts: NutiumPost[]): void {
   try {
     window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
-  } catch {
-    // Ignore quota errors
+  } catch (err) {
+    console.warn('[Nutium] Erro ao salvar publicados no localStorage:', err);
   }
 }
 
@@ -495,6 +561,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   const [activePostMenuId, setActivePostMenuId] = useState<string | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editingPostCaption, setEditingPostCaption] = useState('');
+  const [editingPostImages, setEditingPostImages] = useState<string[]>([]);
   const [reportedPostIds, setReportedPostIds] = useState<string[]>(() =>
     loadReportedPostIds(),
   );
@@ -531,6 +598,16 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   const [contacts, setContacts] = useState<NutiumContact[]>(() => loadContacts());
   const [contactsSearch, setContactsSearch] = useState('');
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
+
+  // Create Group & Group Info state
+  const [groupNameDraft, setGroupNameDraft] = useState('');
+  const [groupSelectedIds, setGroupSelectedIds] = useState<string[]>([]);
+  const [groupAddSearch, setGroupAddSearch] = useState('');
+  const [isDeleteGroupConfirmOpen, setIsDeleteGroupConfirmOpen] = useState(false);
+  const [isLeaveGroupConfirmOpen, setIsLeaveGroupConfirmOpen] = useState(false);
+  const [removeTargetMemberId, setRemoveTargetMemberId] = useState<string | null>(null);
+  const [isContactOptionsOpen, setIsContactOptionsOpen] = useState(false);
+  const [isDeleteContactConfirmOpen, setIsDeleteContactConfirmOpen] = useState(false);
 
   // User discovery & other user profile state
   const [directoryUsers, setDirectoryUsers] = useState<DirectoryUser[]>(() =>
@@ -606,9 +683,9 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   const holdDeleteTimerRef = useRef<number | null>(null);
   const wasLongHoldRef = useRef(false);
 
-  // 2s hold timer for NUTIUM header brand close card
-  const brandHoldTimerRef = useRef<number | null>(null);
-  const brandDidHoldRef = useRef(false);
+  // Double-click/tap timer for NUTIUM header brand close card
+  const brandLastTapRef = useRef<number>(0);
+  const brandSingleTapTimerRef = useRef<number | null>(null);
 
   const ownStories = stories.filter((s) => s.isOwn);
   const hasOwnStory = ownStories.length > 0;
@@ -676,11 +753,53 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
         if (!active) return;
         setPosts((localPosts) => {
           const favMap = new Map(localPosts.map((p) => [p.id, p.favorited]));
-          return remotePosts.map((rp) => ({
+          const remoteIds = new Set(remotePosts.map((rp) => rp.id));
+
+          const syncedRemote: NutiumPost[] = remotePosts.map((rp) => ({
             ...rp,
             authorId: rp.authorId === user.uid ? 'me' : rp.authorId,
             favorited: favMap.get(rp.id) ?? false,
+            syncStatus: 'synced',
           }));
+
+          // Preserve local/pending/unsynced posts so they never vanish on snapshot updates
+          const unsyncedLocals = localPosts.filter(
+            (lp) => !remoteIds.has(lp.id) && lp.syncStatus !== 'synced',
+          );
+
+          return [...unsyncedLocals, ...syncedRemote].sort(
+            (a, b) => b.createdAt - a.createdAt,
+          );
+        });
+      });
+
+      // Retry syncing any locally-saved posts that failed previously
+      const pendingLocalPosts = loadPosts().filter(
+        (p) => p.authorId === 'me' && p.syncStatus === 'local',
+      );
+      pendingLocalPosts.forEach((p) => {
+        void createPostInFirestore({
+          id: p.id,
+          authorName: p.authorName,
+          authorPhotoUrl: p.authorPhotoUrl,
+          caption: p.caption,
+          images: p.images,
+          likesCount: p.likesCount,
+          comments: (p.comments ?? []).map((c) => ({
+            id: c.id,
+            authorId: c.authorId === 'me' ? user.uid : c.authorId,
+            authorName: c.authorName,
+            text: c.text,
+            createdAt: c.createdAt,
+          })),
+          createdAt: p.createdAt,
+        }).then((ok) => {
+          if (!active || !ok) return;
+          setPosts((prev) =>
+            prev.map((item) =>
+              item.id === p.id ? { ...item, syncStatus: 'synced' } : item,
+            ),
+          );
         });
       });
     });
@@ -738,39 +857,38 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   useEffect(() => {
     return () => {
       if (holdDeleteTimerRef.current) window.clearTimeout(holdDeleteTimerRef.current);
-      if (brandHoldTimerRef.current) window.clearTimeout(brandHoldTimerRef.current);
+      if (brandSingleTapTimerRef.current) window.clearTimeout(brandSingleTapTimerRef.current);
       if (msgHoldTimerRef.current) window.clearTimeout(msgHoldTimerRef.current);
       if (pollTitleHoldTimerRef.current) window.clearTimeout(pollTitleHoldTimerRef.current);
     };
   }, []);
 
   // =========================================
-  // Brand Header (Click = Home, Hold 2s = Close App card)
+  // Brand Header (Click = Home, Double-click/tap = Close App card)
   // =========================================
-  function handleBrandPressStart() {
-    brandDidHoldRef.current = false;
-    if (brandHoldTimerRef.current) window.clearTimeout(brandHoldTimerRef.current);
-    brandHoldTimerRef.current = window.setTimeout(() => {
-      brandDidHoldRef.current = true;
-      setIsCloseCardOpen(true);
-    }, HOLD_CLOSE_APP_MS);
-  }
-
-  function handleBrandPressEnd() {
-    if (brandHoldTimerRef.current) {
-      window.clearTimeout(brandHoldTimerRef.current);
-      brandHoldTimerRef.current = null;
-    }
-  }
-
   function handleBrandClick() {
-    if (brandDidHoldRef.current) {
-      brandDidHoldRef.current = false;
+    const now = Date.now();
+    if (now - brandLastTapRef.current <= DOUBLE_TAP_CLOSE_MS) {
+      if (brandSingleTapTimerRef.current) {
+        window.clearTimeout(brandSingleTapTimerRef.current);
+        brandSingleTapTimerRef.current = null;
+      }
+      brandLastTapRef.current = 0;
+      setIsCloseCardOpen(true);
       return;
     }
-    setIsCloseCardOpen(false);
-    setIsSearchExpanded(false);
-    setView('home');
+
+    brandLastTapRef.current = now;
+    if (brandSingleTapTimerRef.current) {
+      window.clearTimeout(brandSingleTapTimerRef.current);
+    }
+    brandSingleTapTimerRef.current = window.setTimeout(() => {
+      brandSingleTapTimerRef.current = null;
+      brandLastTapRef.current = 0;
+      setIsCloseCardOpen(false);
+      setIsSearchExpanded(false);
+      setView('home');
+    }, DOUBLE_TAP_CLOSE_MS);
   }
 
   // =========================================
@@ -830,13 +948,10 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     event.target.value = '';
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+    void compressImageFile(file, 320, 0.72, 45_000).then((dataUrl) => {
       if (!dataUrl) return;
       setProfile((prev) => ({ ...prev, photoUrl: dataUrl }));
-    };
-    reader.readAsDataURL(file);
+    });
   }
 
   function handleSelectLayout(layout: StoryLayout) {
@@ -1062,15 +1177,13 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     if (files.length === 0) return;
 
     const remainingSlots = Math.max(0, 3 - postDraftImages.length);
+    const maxPerImageChars = 240_000;
     files.slice(0, remainingSlots).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      void compressImageFile(file, 1080, 0.75, maxPerImageChars).then((dataUrl) => {
         if (dataUrl) {
           setPostDraftImages((prev) => (prev.length < 3 ? [...prev, dataUrl] : prev));
         }
-      };
-      reader.readAsDataURL(file);
+      });
     });
   }
 
@@ -1088,6 +1201,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       favorited: false,
       comments: [],
       createdAt: Date.now(),
+      syncStatus: 'pending',
     };
 
     setPosts((prev) => [newPost, ...prev]);
@@ -1100,6 +1214,12 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       likesCount: 0,
       comments: [],
       createdAt: newPost.createdAt,
+    }).then((ok) => {
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === newPost.id ? { ...p, syncStatus: ok ? 'synced' : 'local' } : p,
+        ),
+      );
     });
     setPostDraftImages([]);
     setPostDraftCaption('');
@@ -1174,15 +1294,77 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     }
   }
 
+  function handleRemoveEditingPostImage(index: number) {
+    setEditingPostImages((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
+  }
+
+  function handleCancelEditPost() {
+    setEditingPostId(null);
+    setEditingPostCaption('');
+    setEditingPostImages([]);
+  }
+
   function handleSaveEditedPostCaption() {
     if (!editingPostId) return;
     const cleanCaption = editingPostCaption.slice(0, POST_CAPTION_MAX_CHARS).trim();
+    const nextImages = editingPostImages.length > 0 ? editingPostImages : undefined;
     setPosts((prev) =>
-      prev.map((p) => (p.id === editingPostId ? { ...p, caption: cleanCaption } : p)),
+      prev.map((p) =>
+        p.id === editingPostId
+          ? { ...p, caption: cleanCaption, ...(nextImages ? { images: nextImages } : {}) }
+          : p,
+      ),
     );
-    void updatePostInFirestore(editingPostId, { caption: cleanCaption });
+    setPostSlideMap((prev) => ({ ...prev, [editingPostId]: 0 }));
+    void updatePostInFirestore(editingPostId, {
+      caption: cleanCaption,
+      ...(nextImages ? { images: nextImages } : {}),
+    });
     setEditingPostId(null);
     setEditingPostCaption('');
+    setEditingPostImages([]);
+  }
+
+  function getPostAuthorPhotoUrl(post: NutiumPost): string | undefined {
+    if (post.authorId === 'me') {
+      return profile.photoUrl || post.authorPhotoUrl || undefined;
+    }
+    const dirUser = directoryUsers.find((u) => u.id === post.authorId);
+    return dirUser?.photoUrl || post.authorPhotoUrl || undefined;
+  }
+
+  function renderPostEditImagesStrip() {
+    if (editingPostImages.length === 0) return null;
+    const canRemove = editingPostImages.length > 1;
+    return (
+      <div className="nutium-post-edit-images">
+        <div className="nutium-post-edit-images-list">
+          {editingPostImages.map((src, i) => (
+            <div key={`${src.slice(-16)}-${i}`} className="nutium-post-edit-thumb">
+              <img src={src} alt={`Foto ${i + 1}`} />
+              {canRemove && (
+                <button
+                  type="button"
+                  className="nutium-post-edit-thumb-remove"
+                  onClick={() => handleRemoveEditingPostImage(i)}
+                  aria-label={`Remover foto ${i + 1}`}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <span className="nutium-post-edit-images-hint">
+          {canRemove
+            ? 'Toque no × para apagar uma foto (mínimo de 1 foto).'
+            : 'Mínimo de 1 foto no publicado.'}
+        </span>
+      </div>
+    );
   }
 
   function handleReportPost(postId: string) {
@@ -1299,6 +1481,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     setActiveContactId(contactId);
     setChatDraft('');
     setEditingMsgId(null);
+    setIsContactOptionsOpen(false);
+    setIsDeleteContactConfirmOpen(false);
     // Mark incoming messages as read when entering the chat (turns → arrow blue!)
     setContacts((prev) =>
       prev.map((c) =>
@@ -1315,11 +1499,32 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     setView('chat');
   }
 
+  function handleToggleBlockContact(contactId: string) {
+    setContacts((prev) =>
+      prev.map((c) => (c.id === contactId ? { ...c, blocked: !c.blocked } : c)),
+    );
+    setIsChatPlusOpen(false);
+    setIsPollComposerOpen(false);
+    setIsDeleteContactConfirmOpen(false);
+    setIsContactOptionsOpen(false);
+  }
+
+  function handleDeleteContact(contactId: string) {
+    setContacts((prev) => prev.filter((c) => c.id !== contactId));
+    setIsDeleteContactConfirmOpen(false);
+    setIsContactOptionsOpen(false);
+    setActiveContactId(null);
+    setView('contacts');
+  }
+
   function handleSendChatMessage() {
     const trimmed = chatDraft.trim();
     if ((!trimmed && chatPendingPhotos.length === 0) || !activeContactId) return;
+    const targetContact = contacts.find((c) => c.id === activeContactId);
+    if (!targetContact || targetContact.blocked) return;
 
     const now = Date.now();
+    const mySenderName = sanitizeNutiumUsername(profile.displayName) || 'Você';
     const newMessages: ChatMessage[] = [];
 
     // Each image is sent as its OWN separate message
@@ -1327,6 +1532,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       newMessages.push({
         id: `${now}-img-${idx}-${Math.random().toString(36).slice(2, 6)}`,
         sender: 'me',
+        senderId: 'me',
+        senderName: mySenderName,
         text: '',
         createdAt: now + idx,
         delivered: true,
@@ -1340,6 +1547,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       newMessages.push({
         id: `${now}-txt-${Math.random().toString(36).slice(2, 6)}`,
         sender: 'me',
+        senderId: 'me',
+        senderName: mySenderName,
         text: trimmed,
         createdAt: now + chatPendingPhotos.length,
         delivered: true,
@@ -1386,10 +1595,14 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
         voted: false,
       }));
     if (!q || opts.length < 2 || !activeContactId) return;
+    const targetContact = contacts.find((c) => c.id === activeContactId);
+    if (!targetContact || targetContact.blocked) return;
 
     const newMsg: ChatMessage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       sender: 'me',
+      senderId: 'me',
+      senderName: sanitizeNutiumUsername(profile.displayName) || 'Você',
       text: '',
       createdAt: Date.now(),
       delivered: true,
@@ -1540,13 +1753,131 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     );
   }
 
+  function isUserGroupAdmin(group: NutiumContact | undefined, userId: string): boolean {
+    if (!group?.isGroup) return false;
+    return group.creatorId === userId || Boolean(group.adminIds?.includes(userId));
+  }
+
+  function handleOpenCreateGroup() {
+    setGroupNameDraft('');
+    setGroupSelectedIds([]);
+    setIsCloseCardOpen(false);
+    setView('create-group');
+  }
+
+  function handleToggleGroupMemberSelection(userId: string) {
+    setGroupSelectedIds((prev) => {
+      if (prev.includes(userId)) {
+        return prev.filter((id) => id !== userId);
+      }
+      if (prev.length >= GROUP_MAX_MEMBERS) {
+        return prev;
+      }
+      return [...prev, userId];
+    });
+  }
+
+  function handleCreateGroup() {
+    const cleanName = groupNameDraft.trim().slice(0, 40);
+    if (
+      !cleanName ||
+      groupSelectedIds.length < GROUP_MIN_MEMBERS ||
+      groupSelectedIds.length > GROUP_MAX_MEMBERS
+    ) {
+      return;
+    }
+
+    const groupId = `group-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newGroup: NutiumContact = {
+      id: groupId,
+      name: cleanName,
+      isGroup: true,
+      creatorId: 'me',
+      adminIds: ['me'],
+      memberIds: [...groupSelectedIds],
+      messages: [],
+    };
+
+    setContacts((prev) => [newGroup, ...prev]);
+    setActiveContactId(groupId);
+    setGroupNameDraft('');
+    setGroupSelectedIds([]);
+    setView('chat');
+  }
+
+  function handleToggleGroupAdmin(groupId: string, memberId: string) {
+    setContacts((prev) =>
+      prev.map((c) => {
+        if (c.id !== groupId || !c.isGroup || c.creatorId !== 'me') return c;
+        if (memberId === c.creatorId) return c;
+        const currentAdmins = c.adminIds ?? [];
+        const nextAdmins = currentAdmins.includes(memberId)
+          ? currentAdmins.filter((id) => id !== memberId)
+          : [...currentAdmins, memberId];
+        return { ...c, adminIds: nextAdmins };
+      }),
+    );
+  }
+
+  function handleRemoveGroupMember(groupId: string, memberId: string) {
+    setContacts((prev) =>
+      prev.map((c) => {
+        if (c.id !== groupId || !c.isGroup || !isUserGroupAdmin(c, 'me')) return c;
+        if (memberId === c.creatorId) return c;
+        const nextMembers = (c.memberIds ?? []).filter((id) => id !== memberId);
+        const nextAdmins = (c.adminIds ?? []).filter((id) => id !== memberId);
+        return { ...c, memberIds: nextMembers, adminIds: nextAdmins };
+      }),
+    );
+  }
+
+  function handleAddGroupMember(groupId: string, memberId: string) {
+    setContacts((prev) =>
+      prev.map((c) => {
+        if (c.id !== groupId || !c.isGroup || !isUserGroupAdmin(c, 'me')) return c;
+        const currentMembers = c.memberIds ?? [];
+        if (currentMembers.includes(memberId) || currentMembers.length >= GROUP_MAX_MEMBERS) {
+          return c;
+        }
+        return { ...c, memberIds: [...currentMembers, memberId] };
+      }),
+    );
+  }
+
+  function handleDeleteGroup(groupId: string) {
+    setContacts((prev) =>
+      prev.filter((c) => !(c.id === groupId && c.isGroup && isUserGroupAdmin(c, 'me'))),
+    );
+    setIsDeleteGroupConfirmOpen(false);
+    setIsLeaveGroupConfirmOpen(false);
+    setRemoveTargetMemberId(null);
+    setActiveContactId(null);
+    setView('contacts');
+  }
+
+  function handleLeaveGroup(groupId: string) {
+    setContacts((prev) =>
+      prev.filter((c) => !(c.id === groupId && c.isGroup && c.creatorId !== 'me')),
+    );
+    setIsLeaveGroupConfirmOpen(false);
+    setIsDeleteGroupConfirmOpen(false);
+    setRemoveTargetMemberId(null);
+    setActiveContactId(null);
+    setView('contacts');
+  }
+
   function handleMsgPressStart(msg: ChatMessage) {
-    if (msg.sender !== 'me' || msg.deleted) return;
-    if (Date.now() - msg.createdAt >= MESSAGE_EDIT_WINDOW_MS) return;
+    if (msg.deleted) return;
+    const activeGroup = contacts.find((c) => c.id === activeContactId);
+    const canAdminDelete = Boolean(activeGroup?.isGroup && isUserGroupAdmin(activeGroup, 'me'));
+    if (!canAdminDelete) {
+      if (msg.sender !== 'me') return;
+      if (Date.now() - msg.createdAt >= MESSAGE_EDIT_WINDOW_MS) return;
+    }
     if (msgHoldTimerRef.current) window.clearTimeout(msgHoldTimerRef.current);
     msgHoldTimerRef.current = window.setTimeout(() => {
       setDeleteTargetMsgId(msg.id);
-    }, 3000);
+    }, canAdminDelete ? 700 : 3000);
   }
 
   function handleMsgPressEnd() {
@@ -1636,12 +1967,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           className={`nutium-brand-trigger ${
             isCloseCardOpen ? 'nutium-brand-trigger--open' : ''
           }`}
-          onPointerDown={handleBrandPressStart}
-          onPointerUp={handleBrandPressEnd}
-          onPointerLeave={handleBrandPressEnd}
-          onPointerCancel={handleBrandPressEnd}
           onClick={handleBrandClick}
-          aria-label="Início do Nutium (segure 2 segundos para fechar o app)"
+          aria-label="Início do Nutium (clique 2 vezes rapidamente para fechar o app)"
         >
           <span
             className={`nutium-brand-text ${
@@ -2460,7 +2787,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           <button
             type="button"
             className="nutium-header-icon-btn nutium-header-group-btn"
-            aria-label="Novo grupo ou contato"
+            onClick={handleOpenCreateGroup}
+            aria-label="Criar grupo"
           >
             <NutiumGroupPlusIcon />
           </button>
@@ -2483,6 +2811,10 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           <section className="nutium-contacts-list" aria-label="Lista de contatos">
             {filteredContacts.map((contact) => {
               const lastMsg = contact.messages[contact.messages.length - 1];
+              const unreadCount = contact.messages.filter(
+                (m) => m.sender === 'other' && !m.read && !m.deleted,
+              ).length;
+              const unreadLabel = unreadCount > 0 ? String(Math.min(99, unreadCount)) : null;
               return (
                 <button
                   key={contact.id}
@@ -2493,7 +2825,12 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                   <NutiumUserAvatar size={56} imageUrl={contact.photoUrl} />
 
                   <div className="nutium-contact-info">
-                    <span className="nutium-contact-name">{contact.name}</span>
+                    <span className="nutium-contact-name">
+                      {contact.name}
+                      {contact.isGroup && (
+                        <span className="nutium-group-badge">Grupo</span>
+                      )}
+                    </span>
                     <span className="nutium-contact-preview">
                       {lastMsg
                         ? lastMsg.deleted
@@ -2507,13 +2844,18 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                     </span>
                   </div>
 
-                  {lastMsg && (
+                  {(lastMsg || unreadLabel) && (
                     <span className="nutium-contact-status">
-                      <NutiumDeliveryArrow
-                        direction={lastMsg.sender === 'me' ? 'out' : 'in'}
-                        delivered={Boolean(lastMsg.delivered)}
-                        read={Boolean(lastMsg.read)}
-                      />
+                      {unreadLabel && (
+                        <span className="nutium-contact-unread">{unreadLabel}</span>
+                      )}
+                      {lastMsg && (
+                        <NutiumDeliveryArrow
+                          direction={lastMsg.sender === 'me' ? 'out' : 'in'}
+                          delivered={Boolean(lastMsg.delivered)}
+                          read={Boolean(lastMsg.read)}
+                        />
+                      )}
                     </span>
                   )}
                 </button>
@@ -2566,6 +2908,402 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   }
 
   // =========================================
+  // VIEW: Create Group (Figma 141:160)
+  // =========================================
+  if (view === 'create-group') {
+    const canCreate =
+      groupNameDraft.trim().length > 0 &&
+      groupSelectedIds.length >= GROUP_MIN_MEMBERS &&
+      groupSelectedIds.length <= GROUP_MAX_MEMBERS;
+
+    return (
+      <main className="nutium-screen">
+        <header className="nutium-header">
+          <span className="nutium-header-spacer" />
+          {renderBrandTitle()}
+          <button
+            type="button"
+            className="nutium-header-icon-btn nutium-group-close-btn"
+            onClick={() => setView('contacts')}
+            aria-label="Fechar criação de grupo"
+          >
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <path
+                d="M5 5L21 21M21 5L5 21"
+                stroke="#FFFFFF"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </header>
+
+        <div className="nutium-body nutium-group-body">
+          <section className="nutium-group-form-card" aria-label="Criar novo grupo">
+            <label htmlFor="nutium-group-name-input" className="nutium-group-form-label">
+              Nome do grupo :
+            </label>
+            <input
+              id="nutium-group-name-input"
+              type="text"
+              className="nutium-group-name-input"
+              value={groupNameDraft}
+              onChange={(e) => setGroupNameDraft(e.target.value.slice(0, 40))}
+              placeholder=""
+              maxLength={40}
+              aria-label="Nome do grupo"
+            />
+            <button
+              type="button"
+              className={`nutium-group-create-btn ${
+                canCreate ? '' : 'nutium-group-create-btn--disabled'
+              }`}
+              disabled={!canCreate}
+              onClick={handleCreateGroup}
+            >
+              CRIAR GRUPO
+            </button>
+          </section>
+
+          <div className="nutium-group-counter-pill">
+            Selecione usuários - {groupSelectedIds.length} selecionados
+            {groupSelectedIds.length >= GROUP_MAX_MEMBERS ? ' (máx. 30)' : ''}
+          </div>
+
+          <section className="nutium-group-users-list" aria-label="Selecionar usuários">
+            {directoryUsers.map((user) => {
+              const isSelected = groupSelectedIds.includes(user.id);
+              const reachedMax = !isSelected && groupSelectedIds.length >= GROUP_MAX_MEMBERS;
+              return (
+                <button
+                  key={user.id}
+                  type="button"
+                  className={`nutium-group-user-card ${
+                    reachedMax ? 'nutium-group-user-card--disabled' : ''
+                  }`}
+                  onClick={() => handleToggleGroupMemberSelection(user.id)}
+                  disabled={reachedMax}
+                >
+                  <NutiumUserAvatar size={56} imageUrl={user.photoUrl} />
+                  <span className="nutium-group-user-name">{user.name}</span>
+                  <span
+                    className={`nutium-group-checkbox ${
+                      isSelected ? 'nutium-group-checkbox--checked' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isSelected && (
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path
+                          d="M3 8.5L6.5 12L13 4.5"
+                          stroke="#FFFFFF"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </section>
+        </div>
+
+        <div className="nutium-bottom-wrap">
+          <nav className="nutium-pill-bar" aria-label="Navegação Nutium">
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => setView('home')}
+              aria-label="Início"
+            >
+              <NutiumHomeIcon />
+            </button>
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => setView('contacts')}
+              aria-label="Mensagens"
+            >
+              <NutiumMsgBubbleIcon />
+            </button>
+            <button
+              type="button"
+              className="nutium-pill-btn"
+              onClick={() => {
+                setIsSearchExpanded(false);
+                setView('discover');
+              }}
+              aria-label="Pesquisar perfis"
+            >
+              <NutiumSearchIcon />
+            </button>
+          </nav>
+        </div>
+      </main>
+    );
+  }
+
+  // =========================================
+  // VIEW: Group Info & Admin Management
+  // =========================================
+  if (view === 'group-info') {
+    const activeGroup = contacts.find((c) => c.id === activeContactId && c.isGroup);
+    if (!activeGroup) {
+      setView('contacts');
+      return null;
+    }
+
+    const memberIds = activeGroup.memberIds ?? [];
+    const isCreator = activeGroup.creatorId === 'me';
+    const isAdmin = isUserGroupAdmin(activeGroup, 'me');
+    const allAvailableToAdd = directoryUsers.filter((u) => !memberIds.includes(u.id));
+    const availableToAdd = allAvailableToAdd.filter((u) => {
+      if (!groupAddSearch.trim()) return true;
+      return u.name.toLowerCase().includes(groupAddSearch.trim().toLowerCase());
+    });
+
+    return (
+      <main className="nutium-screen">
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={() => {
+              setIsDeleteGroupConfirmOpen(false);
+              setIsLeaveGroupConfirmOpen(false);
+              setRemoveTargetMemberId(null);
+              setGroupAddSearch('');
+              setView('chat');
+            }}
+            aria-label="Voltar ao grupo"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polyline
+                points="15,5 8,12 15,19"
+                stroke="#FFFFFF"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          {renderBrandTitle()}
+          <span className="nutium-header-spacer" />
+        </header>
+
+        <div className="nutium-body nutium-group-body">
+          <section className="nutium-group-info-header">
+            <h2 className="nutium-group-info-title">{activeGroup.name}</h2>
+            <p className="nutium-group-info-count">
+              {memberIds.length}/{GROUP_MAX_MEMBERS} usuários adicionados
+              {isCreator ? ' • Você é o criador' : isAdmin ? ' • Você é ADM' : ''}
+            </p>
+          </section>
+
+          <div className="nutium-group-counter-pill">Membros do grupo</div>
+
+          <section className="nutium-group-users-list">
+            {/* Current user row */}
+            <div className="nutium-group-member-card">
+              <NutiumUserAvatar size={46} imageUrl={profile.photoUrl || undefined} />
+              <div className="nutium-group-member-meta">
+                <span className="nutium-group-member-name">
+                  {sanitizeNutiumUsername(profile.displayName) || 'Você'} (Você)
+                </span>
+                <div className="nutium-group-badges">
+                  {isCreator && <span className="nutium-role-badge nutium-role-badge--creator">Criador</span>}
+                  {isAdmin && <span className="nutium-role-badge">ADM</span>}
+                </div>
+              </div>
+            </div>
+
+            {memberIds.map((memberId) => {
+              const user = directoryUsers.find((u) => u.id === memberId);
+              const memberName = user?.name ?? 'Usuário';
+              const memberIsAdmin = isUserGroupAdmin(activeGroup, memberId);
+              const memberIsCreator = activeGroup.creatorId === memberId;
+              const isConfirmingRemoval = removeTargetMemberId === memberId;
+
+              return (
+                <div key={memberId} className="nutium-group-member-wrap">
+                  <div className="nutium-group-member-card">
+                    <NutiumUserAvatar size={46} imageUrl={user?.photoUrl} />
+                    <div className="nutium-group-member-meta">
+                      <span className="nutium-group-member-name">{memberName}</span>
+                      <div className="nutium-group-badges">
+                        {memberIsCreator && (
+                          <span className="nutium-role-badge nutium-role-badge--creator">Criador</span>
+                        )}
+                        {memberIsAdmin && <span className="nutium-role-badge">ADM</span>}
+                      </div>
+                    </div>
+                    <div className="nutium-group-member-actions">
+                      {isCreator && !memberIsCreator && (
+                        <button
+                          type="button"
+                          className="nutium-group-action-btn"
+                          onClick={() => handleToggleGroupAdmin(activeGroup.id, memberId)}
+                        >
+                          {memberIsAdmin ? 'Tirar ADM' : 'Dar ADM'}
+                        </button>
+                      )}
+                      {isAdmin && !memberIsCreator && (
+                        <button
+                          type="button"
+                          className="nutium-group-action-btn nutium-group-action-btn--subtle"
+                          onClick={() =>
+                            setRemoveTargetMemberId(isConfirmingRemoval ? null : memberId)
+                          }
+                        >
+                          Remover
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {isConfirmingRemoval && (
+                    <div className="nutium-group-confirm-card">
+                      <p className="nutium-group-confirm-text">
+                        Remover {memberName} do grupo?
+                      </p>
+                      <div className="nutium-delete-actions">
+                        <button
+                          type="button"
+                          className="nutium-group-confirm-btn"
+                          onClick={() => {
+                            handleRemoveGroupMember(activeGroup.id, memberId);
+                            setRemoveTargetMemberId(null);
+                          }}
+                        >
+                          Remover
+                        </button>
+                        <button
+                          type="button"
+                          className="nutium-group-confirm-cancel-btn"
+                          onClick={() => setRemoveTargetMemberId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+
+          {isAdmin && memberIds.length < GROUP_MAX_MEMBERS && allAvailableToAdd.length > 0 && (
+            <>
+              <div className="nutium-group-counter-pill">Adicionar pessoas</div>
+              <div className="nutium-contacts-search">
+                <NutiumSearchIcon />
+                <input
+                  type="text"
+                  className="nutium-contacts-search-input"
+                  value={groupAddSearch}
+                  onChange={(e) => setGroupAddSearch(e.target.value)}
+                  placeholder="Buscar usuário para adicionar..."
+                  aria-label="Buscar usuário para adicionar"
+                />
+              </div>
+              <section className="nutium-group-users-list">
+                {availableToAdd.length === 0 ? (
+                  <p className="nutium-empty-note">Nenhum usuário encontrado para essa busca.</p>
+                ) : (
+                  availableToAdd.map((u) => (
+                    <div key={u.id} className="nutium-group-member-card">
+                      <NutiumUserAvatar size={44} imageUrl={u.photoUrl} />
+                      <div className="nutium-group-member-meta">
+                        <span className="nutium-group-member-name">{u.name}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="nutium-group-action-btn"
+                        onClick={() => handleAddGroupMember(activeGroup.id, u.id)}
+                      >
+                        + Adicionar
+                      </button>
+                    </div>
+                  ))
+                )}
+              </section>
+            </>
+          )}
+
+          {!isCreator && (
+            <div className="nutium-group-danger-zone">
+              {isLeaveGroupConfirmOpen ? (
+                <div className="nutium-group-confirm-card">
+                  <p className="nutium-group-confirm-text">Sair deste grupo?</p>
+                  <div className="nutium-delete-actions">
+                    <button
+                      type="button"
+                      className="nutium-group-confirm-btn"
+                      onClick={() => handleLeaveGroup(activeGroup.id)}
+                    >
+                      Sair
+                    </button>
+                    <button
+                      type="button"
+                      className="nutium-group-confirm-cancel-btn"
+                      onClick={() => setIsLeaveGroupConfirmOpen(false)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="nutium-group-delete-btn"
+                  onClick={() => setIsLeaveGroupConfirmOpen(true)}
+                >
+                  Sair do grupo
+                </button>
+              )}
+            </div>
+          )}
+
+          {isAdmin && (
+            <div className="nutium-group-danger-zone">
+              {isDeleteGroupConfirmOpen ? (
+                <div className="nutium-group-confirm-card">
+                  <p className="nutium-group-confirm-text">Apagar este grupo?</p>
+                  <div className="nutium-delete-actions">
+                    <button
+                      type="button"
+                      className="nutium-group-confirm-btn"
+                      onClick={() => handleDeleteGroup(activeGroup.id)}
+                    >
+                      Apagar
+                    </button>
+                    <button
+                      type="button"
+                      className="nutium-group-confirm-cancel-btn"
+                      onClick={() => setIsDeleteGroupConfirmOpen(false)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="nutium-group-delete-btn"
+                  onClick={() => setIsDeleteGroupConfirmOpen(true)}
+                >
+                  Apagar grupo
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  // =========================================
   // VIEW: Chat Conversation (Figma 123:35 / 125:36-38)
   // Blue bubbles = recipient, White bubbles = sender
   // Upright triangle (▲) edit button if sent < 1 hour ago
@@ -2577,6 +3315,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       setView('contacts');
       return null;
     }
+    const isGroupChat = Boolean(activeContact.isGroup);
+    const isCurrentUserGroupAdmin = isGroupChat && isUserGroupAdmin(activeContact, 'me');
 
     return (
       <main className="nutium-screen">
@@ -2606,6 +3346,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               setIsChatPlusOpen(false);
               setIsPollComposerOpen(false);
               setChatPendingPhotos([]);
+              setIsContactOptionsOpen(false);
+              setIsDeleteContactConfirmOpen(false);
               setView('contacts');
             }}
             aria-label="Voltar para contatos"
@@ -2621,13 +3363,110 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             </svg>
           </button>
 
-          <div className="nutium-chat-peer">
-            <NutiumUserAvatar size={38} imageUrl={activeContact.photoUrl} />
-            <span className="nutium-chat-peer-name">{activeContact.name}</span>
-          </div>
+          {isGroupChat ? (
+            <button
+              type="button"
+              className="nutium-chat-peer nutium-chat-peer--btn"
+              onClick={() => {
+                setGroupAddSearch('');
+                setIsDeleteGroupConfirmOpen(false);
+                setView('group-info');
+              }}
+              aria-label="Abrir informações do grupo"
+            >
+              <NutiumUserAvatar size={38} imageUrl={activeContact.photoUrl} />
+              <div className="nutium-chat-peer-stack">
+                <span className="nutium-chat-peer-name">{activeContact.name}</span>
+                <span className="nutium-chat-peer-sub">
+                  {(activeContact.memberIds?.length ?? 0)} usuários • Toque para gerenciar
+                </span>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="nutium-chat-peer nutium-chat-peer--btn"
+              onClick={() => {
+                setIsContactOptionsOpen((prev) => !prev);
+                setIsDeleteContactConfirmOpen(false);
+              }}
+              aria-label="Opções do contato"
+            >
+              <NutiumUserAvatar size={38} imageUrl={activeContact.photoUrl} />
+              <div className="nutium-chat-peer-stack">
+                <span className="nutium-chat-peer-name">{activeContact.name}</span>
+                {activeContact.blocked && (
+                  <span className="nutium-chat-peer-sub">Bloqueado</span>
+                )}
+              </div>
+            </button>
+          )}
 
-          <span className="nutium-header-spacer" />
+          {isGroupChat ? (
+            <button
+              type="button"
+              className="nutium-header-icon-btn"
+              onClick={() => {
+                setGroupAddSearch('');
+                setIsDeleteGroupConfirmOpen(false);
+                setView('group-info');
+              }}
+              aria-label="Configurações do grupo"
+            >
+              <span className="nutium-post-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            </button>
+          ) : (
+            <span className="nutium-header-spacer" />
+          )}
         </header>
+
+        {!isGroupChat && isContactOptionsOpen && (
+          <div className="nutium-contact-options-panel" role="dialog" aria-label="Opções do contato">
+            <button
+              type="button"
+              className="nutium-group-delete-btn"
+              onClick={() => handleToggleBlockContact(activeContact.id)}
+            >
+              {activeContact.blocked ? 'Desbloquear contato' : 'Bloquear contato'}
+            </button>
+
+            {isDeleteContactConfirmOpen ? (
+              <div className="nutium-group-confirm-card">
+                <p className="nutium-group-confirm-text">
+                  Excluir {activeContact.name} e apagar esta conversa?
+                </p>
+                <div className="nutium-delete-actions">
+                  <button
+                    type="button"
+                    className="nutium-group-confirm-btn"
+                    onClick={() => handleDeleteContact(activeContact.id)}
+                  >
+                    Excluir
+                  </button>
+                  <button
+                    type="button"
+                    className="nutium-group-confirm-cancel-btn"
+                    onClick={() => setIsDeleteContactConfirmOpen(false)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="nutium-group-delete-btn"
+                onClick={() => setIsDeleteContactConfirmOpen(true)}
+              >
+                Excluir contato
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="nutium-chat-body">
           {activeContact.messages.map((msg) => {
@@ -2670,6 +3509,30 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                   onPointerLeave={handleMsgPressEnd}
                   onPointerCancel={handleMsgPressEnd}
                 >
+                  {isGroupChat && !isMine && (
+                    <div className="nutium-msg-sender-row">
+                      <span className="nutium-msg-sender-name">
+                        {msg.senderName || activeContact.name}
+                      </span>
+                      {isUserGroupAdmin(activeContact, msg.senderId ?? '') && (
+                        <span className="nutium-msg-sender-adm">ADM</span>
+                      )}
+                      {isCurrentUserGroupAdmin && !msg.deleted && (
+                        <button
+                          type="button"
+                          className="nutium-msg-admin-del-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteTargetMsgId(msg.id);
+                          }}
+                          aria-label="Apagar mensagem como administrador"
+                          title="Apagar mensagem (ADM)"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {/* Photos stacked vertically as separate files OUTSIDE the text bubble (same single message) */}
                   {!msg.deleted && !msg.poll && msg.images && msg.images.length > 0 && (
                     <div className="nutium-msg-images-stack">
@@ -2839,35 +3702,40 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                         </div>
                       ) : isEditingThis ? (
                         <div className="nutium-msg-edit-box">
-                          <input
-                            type="text"
+                          <textarea
                             autoFocus
-                            className="nutium-msg-edit-input"
+                            className="nutium-msg-edit-textarea"
+                            rows={7}
                             value={editingMsgText}
                             onChange={(e) => setEditingMsgText(e.target.value)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSaveEditedMessage();
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleSaveEditedMessage();
+                              }
                               if (e.key === 'Escape') setEditingMsgId(null);
                             }}
                           />
-                          <button
-                            type="button"
-                            className="nutium-msg-edit-save"
-                            onClick={handleSaveEditedMessage}
-                          >
-                            OK
-                          </button>
-                          <button
-                            type="button"
-                            className="nutium-msg-edit-del"
-                            onClick={() => {
-                              setEditingMsgId(null);
-                              handleConfirmDeleteMessage(msg.id);
-                            }}
-                            aria-label="Apagar mensagem"
-                          >
-                            Apagar
-                          </button>
+                          <div className="nutium-msg-edit-actions">
+                            <button
+                              type="button"
+                              className="nutium-msg-edit-del"
+                              onClick={() => {
+                                setEditingMsgId(null);
+                                handleConfirmDeleteMessage(msg.id);
+                              }}
+                              aria-label="Apagar mensagem"
+                            >
+                              Apagar
+                            </button>
+                            <button
+                              type="button"
+                              className="nutium-msg-edit-save"
+                              onClick={handleSaveEditedMessage}
+                            >
+                              OK
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <p className="nutium-msg-text">{msg.text}</p>
@@ -3086,42 +3954,57 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             </div>
           )}
 
-          <div className="nutium-chat-input-bar">
-            <button
-              type="button"
-              className={`nutium-chat-plus-btn ${
-                isChatPlusOpen ? 'nutium-chat-plus-btn--open' : ''
-              }`}
-              onClick={() => setIsChatPlusOpen((prev) => !prev)}
-              aria-label="Adicionar foto ou enquete"
-            >
-              +
-            </button>
+          {!isGroupChat && activeContact.blocked ? (
+            <div className="nutium-chat-blocked-bar">
+              <span className="nutium-chat-blocked-text">
+                Conversa bloqueada. Desbloqueie para voltar a enviar mensagens.
+              </span>
+              <button
+                type="button"
+                className="nutium-group-confirm-btn"
+                onClick={() => handleToggleBlockContact(activeContact.id)}
+              >
+                Desbloquear
+              </button>
+            </div>
+          ) : (
+            <div className="nutium-chat-input-bar">
+              <button
+                type="button"
+                className={`nutium-chat-plus-btn ${
+                  isChatPlusOpen ? 'nutium-chat-plus-btn--open' : ''
+                }`}
+                onClick={() => setIsChatPlusOpen((prev) => !prev)}
+                aria-label="Adicionar foto ou enquete"
+              >
+                +
+              </button>
 
-            <input
-              type="text"
-              className="nutium-chat-input"
-              value={chatDraft}
-              onChange={(e) => setChatDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSendChatMessage();
-              }}
-              placeholder={
-                chatPendingPhotos.length > 0
-                  ? 'Adicione uma legenda (opcional)...'
-                  : 'Escreva uma mensagem...'
-              }
-              aria-label="Escreva uma mensagem"
-            />
-            <button
-              type="button"
-              className="nutium-chat-send-btn"
-              onClick={handleSendChatMessage}
-              aria-label="Enviar mensagem"
-            >
-              <NutiumSendPlaneIcon />
-            </button>
-          </div>
+              <input
+                type="text"
+                className="nutium-chat-input"
+                value={chatDraft}
+                onChange={(e) => setChatDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSendChatMessage();
+                }}
+                placeholder={
+                  chatPendingPhotos.length > 0
+                    ? 'Adicione uma legenda (opcional)...'
+                    : 'Escreva uma mensagem...'
+                }
+                aria-label="Escreva uma mensagem"
+              />
+              <button
+                type="button"
+                className="nutium-chat-send-btn"
+                onClick={handleSendChatMessage}
+                aria-label="Enviar mensagem"
+              >
+                <NutiumSendPlaneIcon />
+              </button>
+            </div>
+          )}
         </footer>
       </main>
     );
@@ -3835,6 +4718,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                     onClick={() => {
                       setEditingPostId(post.id);
                       setEditingPostCaption(post.caption);
+                      setEditingPostImages([...post.images]);
                       setActivePostMenuId(null);
                     }}
                   >
@@ -4016,7 +4900,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           <article className="nutium-post-card">
             <div className="nutium-post-head">
               <div className="nutium-post-author">
-                <NutiumUserAvatar size={32} imageUrl={post.authorPhotoUrl} />
+                <NutiumUserAvatar size={32} imageUrl={getPostAuthorPhotoUrl(post)} />
                 <span className="nutium-post-username">{post.authorName}</span>
               </div>
               {renderPostActions(post)}
@@ -4074,6 +4958,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
 
             {editingPostId === post.id ? (
               <div className="nutium-caption-box-wrap">
+                {renderPostEditImagesStrip()}
                 <textarea
                   className="nutium-post-caption-input"
                   rows={2}
@@ -4098,7 +4983,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                     <button
                       type="button"
                       className="nutium-poll-control-btn"
-                      onClick={() => setEditingPostId(null)}
+                      onClick={handleCancelEditPost}
                     >
                       Cancelar
                     </button>
@@ -4119,8 +5004,30 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   // VIEW: Home (120:17) & Favoritados (120:19 / 120:20)
   // =========================================
   const now = Date.now();
-  const feedPosts = posts.filter(
-    (p) => now - p.createdAt < POST_FEED_TTL_MS && !reportedPostIds.includes(p.id),
+  const followedUsers = directoryUsers.filter((u) => u.isFollowing);
+  const followingIds = new Set(followedUsers.map((u) => u.id));
+  const followingNames = new Set(
+    followedUsers.flatMap((u) => [
+      u.name.trim().toLowerCase(),
+      sanitizeNutiumUsername(u.name).toLowerCase(),
+    ]),
+  );
+
+  const feedPosts = posts.filter((p) => {
+    if (now - p.createdAt >= POST_FEED_TTL_MS) return false;
+    if (reportedPostIds.includes(p.id)) return false;
+    if (p.authorId === 'me') return true;
+    return (
+      followingIds.has(p.authorId) ||
+      followingNames.has(p.authorName.trim().toLowerCase()) ||
+      followingNames.has(sanitizeNutiumUsername(p.authorName).toLowerCase())
+    );
+  });
+  const followedStories = stories.filter(
+    (s) =>
+      !s.isOwn &&
+      (followingNames.has(s.authorName.trim().toLowerCase()) ||
+        followingNames.has(sanitizeNutiumUsername(s.authorName).toLowerCase())),
   );
   const displayedPosts =
     view === 'favorites'
@@ -4167,6 +5074,19 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                 imageUrl={latestOwnStoryThumb}
               />
             </button>
+            {followedStories.map((story) => (
+              <div
+                key={story.id}
+                className="nutium-story-bubble-btn"
+                aria-label={`Destaque de ${story.authorName}`}
+              >
+                <NutiumUserAvatar
+                  size={68}
+                  activeStory
+                  imageUrl={story.photos[0]}
+                />
+              </div>
+            ))}
           </section>
         )}
 
@@ -4181,13 +5101,13 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             </div>
           ) : (
             displayedPosts.map((post) => {
-              const idx = postSlideMap[post.id] ?? 0;
               const total = post.images.length;
+              const idx = Math.min(postSlideMap[post.id] ?? 0, Math.max(0, total - 1));
               return (
                 <article key={post.id} className="nutium-post-card">
                   <div className="nutium-post-head">
                     <div className="nutium-post-author">
-                      <NutiumUserAvatar size={30} imageUrl={post.authorPhotoUrl} />
+                      <NutiumUserAvatar size={30} imageUrl={getPostAuthorPhotoUrl(post)} />
                       <span className="nutium-post-username">{post.authorName}</span>
                     </div>
                     {renderPostActions(post)}
@@ -4251,6 +5171,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                   )}
                   {editingPostId === post.id ? (
                     <div className="nutium-caption-box-wrap">
+                      {renderPostEditImagesStrip()}
                       <textarea
                         className="nutium-post-caption-input"
                         rows={2}
@@ -4275,7 +5196,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                           <button
                             type="button"
                             className="nutium-poll-control-btn"
-                            onClick={() => setEditingPostId(null)}
+                            onClick={handleCancelEditPost}
                           >
                             Cancelar
                           </button>
