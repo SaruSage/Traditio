@@ -20,6 +20,8 @@ import {
   NutiumUserAvatar,
 } from '../components/NutiumIcons';
 import { ensureFirebaseAuth } from '../lib/firebase';
+import { loadSession } from '../utils/sessionStorage';
+import { loadManagedUsers, logActivity } from '../utils/adminStore';
 import {
   createPostInFirestore,
   deletePostInFirestore,
@@ -31,6 +33,17 @@ import {
 interface NutiumScreenProps {
   onClose: () => void;
   userName?: string;
+  phoneNumber?: string;
+  adminMode?: boolean;
+  isAccountSuspended?: boolean;
+  isChatSuspended?: boolean;
+  isPostingSuspended?: boolean;
+  onOpenDocumentation?: () => void;
+  onUpdateModeration?: (updates: {
+    nutiumSuspended?: boolean;
+    nutiumChatSuspended?: boolean;
+    nutiumPostingSuspended?: boolean;
+  }) => void;
 }
 
 type NutiumView =
@@ -128,6 +141,7 @@ interface NutiumStory {
   photos: string[]; // data URLs
   captions: StoryCaption[];
   createdAt: number;
+  deletedByGov?: boolean;
 }
 
 interface NutiumProfile {
@@ -161,6 +175,7 @@ interface NutiumPost {
   topComment?: string;
   createdAt: number;
   syncStatus?: 'pending' | 'synced' | 'local';
+  deletedByGov?: boolean;
 }
 
 interface NutiumNotification {
@@ -545,14 +560,29 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
+export function NutiumScreen({
+  onClose,
+  userName,
+  phoneNumber,
+  adminMode = false,
+  isAccountSuspended = false,
+  isChatSuspended = false,
+  isPostingSuspended = false,
+  onOpenDocumentation,
+  onUpdateModeration,
+}: NutiumScreenProps) {
   const [isNutiumLoggedIn, setIsNutiumLoggedIn] = useState<boolean>(() =>
-    loadNutiumLoggedIn(),
+    adminMode ? true : loadNutiumLoggedIn(),
   );
   const [loginHandleDraft, setLoginHandleDraft] = useState<string>(() =>
-    sanitizeNutiumUsername(userName ?? ''),
+    sanitizeNutiumUsername(loadProfile(userName).displayName || userName || ''),
+  );
+  const [loginAuthMode, setLoginAuthMode] = useState<'pin' | 'birthdate'>(() =>
+    loadSession()?.pin ? 'pin' : 'birthdate',
   );
   const [loginPinDraft, setLoginPinDraft] = useState('');
+  const [loginBirthDateDraft, setLoginBirthDateDraft] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const [view, setView] = useState<NutiumView>('home');
   const [isCloseCardOpen, setIsCloseCardOpen] = useState(false);
@@ -863,10 +893,86 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     };
   }, []);
 
+  // Close the brand close-app card when clicking/tapping anywhere outside it
+  useEffect(() => {
+    if (!isCloseCardOpen) return;
+
+    function handleOutsidePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.nutium-brand-container')) return;
+      setIsCloseCardOpen(false);
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+    };
+  }, [isCloseCardOpen]);
+
+  // Close the post options menu (... -> Editar/Apagar/Denunciar) when clicking outside
+  useEffect(() => {
+    if (!activePostMenuId) return;
+
+    function handleOutsidePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.nutium-post-menu-wrap')) return;
+      setActivePostMenuId(null);
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+    };
+  }, [activePostMenuId]);
+
+  const carouselSwipeRef = useRef<{
+    startX: number;
+    startY: number;
+    pointerId: number;
+  } | null>(null);
+
+  function getCarouselSwipeHandlers(
+    currentIdx: number,
+    total: number,
+    onChangeIndex: (nextIdx: number) => void,
+  ) {
+    if (total <= 1) return {};
+    return {
+      onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+        if ((e.target as HTMLElement | null)?.closest('button')) return;
+        carouselSwipeRef.current = {
+          startX: e.clientX,
+          startY: e.clientY,
+          pointerId: e.pointerId,
+        };
+        if (e.pointerType === 'mouse') {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
+      },
+      onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => {
+        const swipe = carouselSwipeRef.current;
+        if (!swipe || swipe.pointerId !== e.pointerId) return;
+        carouselSwipeRef.current = null;
+        const dx = e.clientX - swipe.startX;
+        const dy = e.clientY - swipe.startY;
+        if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0 && currentIdx < total - 1) {
+            onChangeIndex(currentIdx + 1);
+          } else if (dx > 0 && currentIdx > 0) {
+            onChangeIndex(currentIdx - 1);
+          }
+        }
+      },
+      onPointerCancel: () => {
+        carouselSwipeRef.current = null;
+      },
+    };
+  }
+
   // =========================================
   // Brand Header (Click = Home, Double-click/tap = Close App card)
   // =========================================
-  function handleBrandClick() {
+  function handleBrandClick(disableHomeNav = false) {
     const now = Date.now();
     if (now - brandLastTapRef.current <= DOUBLE_TAP_CLOSE_MS) {
       if (brandSingleTapTimerRef.current) {
@@ -886,8 +992,10 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       brandSingleTapTimerRef.current = null;
       brandLastTapRef.current = 0;
       setIsCloseCardOpen(false);
-      setIsSearchExpanded(false);
-      setView('home');
+      if (!disableHomeNav) {
+        setIsSearchExpanded(false);
+        setView('home');
+      }
     }, DOUBLE_TAP_CLOSE_MS);
   }
 
@@ -1086,6 +1194,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   }
 
   function handlePublishStory() {
+    if (adminMode || isPostingSuspended) return;
     const cleanCaptions = draftCaptions.filter((c) => c.text.trim().length > 0);
     if (draftPhotos.length === 0 && cleanCaptions.length === 0) return;
 
@@ -1177,17 +1286,22 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     if (files.length === 0) return;
 
     const remainingSlots = Math.max(0, 3 - postDraftImages.length);
+    if (remainingSlots === 0) return;
     const maxPerImageChars = 240_000;
-    files.slice(0, remainingSlots).forEach((file) => {
-      void compressImageFile(file, 1080, 0.75, maxPerImageChars).then((dataUrl) => {
-        if (dataUrl) {
-          setPostDraftImages((prev) => (prev.length < 3 ? [...prev, dataUrl] : prev));
-        }
-      });
+    const chosen = files.slice(0, remainingSlots);
+    void Promise.all(
+      chosen.map((file) => compressImageFile(file, 1080, 0.75, maxPerImageChars)),
+    ).then((results) => {
+      const valid = results.filter((d): d is string => Boolean(d));
+      if (valid.length === 0) return;
+      const newTotal = Math.min(3, postDraftImages.length + valid.length);
+      setPostDraftImages((prev) => [...prev, ...valid].slice(0, 3));
+      setPostCarouselIdx(newTotal - 1);
     });
   }
 
   function handlePublishPost() {
+    if (adminMode || isPostingSuspended) return;
     if (postDraftImages.length === 0) return;
 
     const newPost: NutiumPost = {
@@ -1268,11 +1382,48 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
 
   function handleNutiumLogin() {
     const cleanHandle = sanitizeNutiumUsername(loginHandleDraft);
-    if (!cleanHandle) return;
+    if (!cleanHandle) {
+      setLoginError('Informe um nome de usuário válido.');
+      return;
+    }
+
+    const activeSession = loadSession();
+
+    if (loginAuthMode === 'pin') {
+      const cleanPin = loginPinDraft.trim();
+      if (!cleanPin) {
+        setLoginError('Digite sua senha para entrar.');
+        return;
+      }
+      if (activeSession) {
+        if (!activeSession.pin) {
+          setLoginError(
+            'Senha não cadastrada neste dispositivo. Use sua data de aniversário para entrar.',
+          );
+          return;
+        }
+        if (cleanPin !== activeSession.pin) {
+          setLoginError('Senha incorreta. Tente novamente ou use sua data de aniversário.');
+          return;
+        }
+      }
+    } else {
+      if (!loginBirthDateDraft) {
+        setLoginError('Selecione sua data de aniversário para entrar.');
+        return;
+      }
+      if (activeSession?.birthDate && loginBirthDateDraft !== activeSession.birthDate) {
+        setLoginError('Data de aniversário incorreta.');
+        return;
+      }
+    }
+
+    setLoginError(null);
     setProfile((prev) => ({ ...prev, displayName: cleanHandle }));
     saveNutiumLoggedIn(true);
     setIsNutiumLoggedIn(true);
     setLoginPinDraft('');
+    setLoginBirthDateDraft('');
     setView('home');
   }
 
@@ -1281,6 +1432,9 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     setIsNutiumLoggedIn(false);
     setActivePostMenuId(null);
     setIsCloseCardOpen(false);
+    setLoginPinDraft('');
+    setLoginBirthDateDraft('');
+    setLoginError(null);
     setView('home');
   }
 
@@ -1517,7 +1671,73 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     setView('contacts');
   }
 
+  function handleGovToggleDeletePost(postId: string, shouldDelete: boolean) {
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, deletedByGov: shouldDelete } : p)),
+    );
+    logActivity(
+      'ADM Nacional',
+      'nutium',
+      shouldDelete
+        ? `Deletou publicado (${postId}) no Nutium de ${userName || profile.displayName}.`
+        : `Restaurou publicado (${postId}) no Nutium de ${userName || profile.displayName}.`,
+    );
+  }
+
+  function handleGovToggleDeleteStory(storyId: string, shouldDelete: boolean) {
+    setStories((prev) =>
+      prev.map((s) => (s.id === storyId ? { ...s, deletedByGov: shouldDelete } : s)),
+    );
+    logActivity(
+      'ADM Nacional',
+      'nutium',
+      shouldDelete
+        ? `Deletou destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`
+        : `Restaurou destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`,
+    );
+  }
+
+  function renderAdmModerationBar() {
+    if (!adminMode) return null;
+    return (
+      <div className="nutium-adm-bar" role="region" aria-label="Moderação ADM Nacional no Nutium">
+        <div className="nutium-adm-bar-top">
+          <span className="nutium-adm-bar-title">
+            MODO ADM — {userName || profile.displayName}
+          </span>
+          <button type="button" className="nutium-adm-back-btn" onClick={onClose}>
+            Voltar ao ADM
+          </button>
+        </div>
+        <div className="nutium-adm-bar-toggles">
+          <button
+            type="button"
+            className={`nutium-adm-chip ${isAccountSuspended ? 'nutium-adm-chip--active' : ''}`}
+            onClick={() => onUpdateModeration?.({ nutiumSuspended: !isAccountSuspended })}
+          >
+            {isAccountSuspended ? 'Reativar conta' : 'Suspender conta'}
+          </button>
+          <button
+            type="button"
+            className={`nutium-adm-chip ${isChatSuspended ? 'nutium-adm-chip--active' : ''}`}
+            onClick={() => onUpdateModeration?.({ nutiumChatSuspended: !isChatSuspended })}
+          >
+            {isChatSuspended ? 'Liberar chat' : 'Suspender chat'}
+          </button>
+          <button
+            type="button"
+            className={`nutium-adm-chip ${isPostingSuspended ? 'nutium-adm-chip--active' : ''}`}
+            onClick={() => onUpdateModeration?.({ nutiumPostingSuspended: !isPostingSuspended })}
+          >
+            {isPostingSuspended ? 'Liberar posts/destaques' : 'Suspender posts/destaques'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function handleSendChatMessage() {
+    if (adminMode || isChatSuspended) return;
     const trimmed = chatDraft.trim();
     if ((!trimmed && chatPendingPhotos.length === 0) || !activeContactId) return;
     const targetContact = contacts.find((c) => c.id === activeContactId);
@@ -1959,7 +2179,10 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
     return p.authorName.toLowerCase().includes(q) || p.caption.toLowerCase().includes(q);
   });
 
-  function renderBrandTitle() {
+  function renderBrandTitle(options?: { textClassName?: string; disableHomeNav?: boolean }) {
+    const textClassName = options?.textClassName ?? '';
+    const disableHomeNav = options?.disableHomeNav ?? false;
+
     return (
       <div className="nutium-brand-container">
         <button
@@ -1967,13 +2190,17 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           className={`nutium-brand-trigger ${
             isCloseCardOpen ? 'nutium-brand-trigger--open' : ''
           }`}
-          onClick={handleBrandClick}
-          aria-label="Início do Nutium (clique 2 vezes rapidamente para fechar o app)"
+          onClick={() => handleBrandClick(disableHomeNav)}
+          aria-label={
+            disableHomeNav
+              ? 'Nutium (clique 2 vezes rapidamente para fechar o app)'
+              : 'Início do Nutium (clique 2 vezes rapidamente para fechar o app)'
+          }
         >
           <span
-            className={`nutium-brand-text ${
+            className={`nutium-brand-text ${textClassName} ${
               isCloseCardOpen ? 'nutium-brand-text--white-outline' : ''
-            }`}
+            }`.trim()}
           >
             NUTIUM
           </span>
@@ -2004,10 +2231,58 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
   }
 
   // =========================================
+  // VIEW: Suspended Account Notice (normal user mode only)
+  // =========================================
+  if (!adminMode && isAccountSuspended) {
+    return (
+      <main className="nutium-screen nutium-login-screen">
+        <header className="nutium-header">
+          <button
+            type="button"
+            className="nutium-header-icon-btn"
+            onClick={onClose}
+            aria-label="Voltar para o console"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polyline
+                points="15,5 8,12 15,19"
+                stroke="#FFFFFF"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <span className="nutium-header-spacer" />
+        </header>
+
+        <section className="nutium-suspended-screen" role="alert">
+          {renderBrandTitle({ textClassName: 'nutium-login-brand', disableHomeNav: true })}
+          <div className="nutium-suspended-card">
+            <p className="nutium-suspended-text">
+              Sua conta foi suspensa pelo governo soberano de Traditio. Para reavê-la, abra uma
+              solicitação em Documentação.
+            </p>
+            {onOpenDocumentation && (
+              <button
+                type="button"
+                className="nutium-login-submit"
+                onClick={onOpenDocumentation}
+              >
+                Ir para Documentação
+              </button>
+            )}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  // =========================================
   // VIEW: First-Time Nutium Login (Figma 134:265)
   // Shown only on first entry or after logging out in profile-edit (121:33)
   // =========================================
-  if (!isNutiumLoggedIn) {
+  if (!adminMode && !isNutiumLoggedIn) {
     return (
       <main className="nutium-screen nutium-login-screen">
         <header className="nutium-header">
@@ -2031,7 +2306,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
         </header>
 
         <section className="nutium-login-body">
-          <h1 className="nutium-brand-text nutium-login-brand">NUTIUM</h1>
+          {renderBrandTitle({ textClassName: 'nutium-login-brand', disableHomeNav: true })}
 
           <div className="nutium-login-card">
             <div className="nutium-login-field">
@@ -2054,25 +2329,90 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             </div>
 
             <div className="nutium-login-field">
-              <label htmlFor="nutium-login-pin" className="nutium-login-label">
-                Senha
-              </label>
-              <input
-                id="nutium-login-pin"
-                type="password"
-                className="nutium-login-input"
-                value={loginPinDraft}
-                onChange={(e) => setLoginPinDraft(e.target.value)}
-                placeholder="Digite sua senha"
-                autoComplete="current-password"
-              />
+              <div className="nutium-login-mode-toggle" role="tablist" aria-label="Método de confirmação">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginAuthMode === 'pin'}
+                  className={`nutium-login-mode-btn ${
+                    loginAuthMode === 'pin' ? 'nutium-login-mode-btn--active' : ''
+                  }`}
+                  onClick={() => {
+                    setLoginAuthMode('pin');
+                    setLoginError(null);
+                  }}
+                >
+                  Senha
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginAuthMode === 'birthdate'}
+                  className={`nutium-login-mode-btn ${
+                    loginAuthMode === 'birthdate' ? 'nutium-login-mode-btn--active' : ''
+                  }`}
+                  onClick={() => {
+                    setLoginAuthMode('birthdate');
+                    setLoginError(null);
+                  }}
+                >
+                  Data de aniversário
+                </button>
+              </div>
             </div>
+
+            {loginAuthMode === 'pin' ? (
+              <div className="nutium-login-field">
+                <label htmlFor="nutium-login-pin" className="nutium-login-label">
+                  Senha
+                </label>
+                <input
+                  id="nutium-login-pin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  className="nutium-login-input"
+                  value={loginPinDraft}
+                  onChange={(e) => {
+                    setLoginPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="Digite sua senha"
+                  autoComplete="current-password"
+                />
+              </div>
+            ) : (
+              <div className="nutium-login-field">
+                <label htmlFor="nutium-login-birthdate" className="nutium-login-label">
+                  Data de aniversário
+                </label>
+                <input
+                  id="nutium-login-birthdate"
+                  type="date"
+                  className="nutium-login-input nutium-login-date-input"
+                  value={loginBirthDateDraft}
+                  onChange={(e) => {
+                    setLoginBirthDateDraft(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                />
+              </div>
+            )}
+
+            {loginError && (
+              <p className="nutium-login-error" role="status">
+                {loginError}
+              </p>
+            )}
 
             <button
               type="button"
               className="nutium-login-submit"
               onClick={handleNutiumLogin}
-              disabled={!loginHandleDraft.trim()}
+              disabled={
+                !loginHandleDraft.trim() ||
+                (loginAuthMode === 'pin' ? !loginPinDraft.trim() : !loginBirthDateDraft)
+              }
             >
               ENTRAR
             </button>
@@ -2111,7 +2451,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
 
         <header className="nutium-header">
           <span className="nutium-header-spacer" />
-          <h1 className="nutium-brand-text">NUTIUM</h1>
+          {renderBrandTitle()}
           <button
             type="button"
             className="nutium-header-icon-btn"
@@ -2375,18 +2715,52 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               })}
             </div>
 
-            {Array.from({ length: activeStory.layout }).map((_, idx) => {
-              const photo = activeStory.photos[idx];
-              return (
-                <div key={idx} className="nutium-story-slot nutium-story-slot--view">
-                  {photo ? (
-                    <img src={photo} alt="" className="nutium-story-img" />
-                  ) : idx === 0 && activeStory.photos.length === 0 ? (
-                    <span className="nutium-story-placeholder">Foto</span>
-                  ) : null}
-                </div>
-              );
-            })}
+            {activeStory.deletedByGov ? (
+              <div className="nutium-gov-deleted-story">
+                <p>
+                  Esse destaque foi deletado pelo governo soberano de Traditio. Para qualquer
+                  dúvida ou recorrer da decisão, abra uma solicitação.
+                </p>
+                {adminMode && (
+                  <button
+                    type="button"
+                    className="nutium-adm-restore-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleGovToggleDeleteStory(activeStory.id, false);
+                    }}
+                  >
+                    Restaurar destaque
+                  </button>
+                )}
+              </div>
+            ) : (
+              Array.from({ length: activeStory.layout }).map((_, idx) => {
+                const photo = activeStory.photos[idx];
+                return (
+                  <div key={idx} className="nutium-story-slot nutium-story-slot--view">
+                    {photo ? (
+                      <img src={photo} alt="" className="nutium-story-img" />
+                    ) : idx === 0 && activeStory.photos.length === 0 ? (
+                      <span className="nutium-story-placeholder">Foto</span>
+                    ) : null}
+                  </div>
+                );
+              })
+            )}
+
+            {adminMode && !activeStory.deletedByGov && (
+              <button
+                type="button"
+                className="nutium-adm-delete-story-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleGovToggleDeleteStory(activeStory.id, true);
+                }}
+              >
+                Deletar destaque (Governo)
+              </button>
+            )}
 
             {/* Positioned captions at saved x/y/rotation/scale */}
             {activeStory.captions.map((cap) => (
@@ -2658,7 +3032,9 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               {/* Phone & Message Permission Card (auto-saved) */}
               <section className="nutium-profile-card">
                 <p className="nutium-card-heading">SEU NÚMERO DE TELEFONE</p>
-                <p className="nutium-card-value">{profile.phone}</p>
+                <p className="nutium-card-value">
+                  {phoneNumber?.trim() || loadSession()?.phoneNumber?.trim() || profile.phone}
+                </p>
 
                 <p className="nutium-card-heading nutium-card-heading--spaced">
                   PERMISSÃO DE MENSAGENS
@@ -4188,6 +4564,18 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
           </section>
 
           {(() => {
+            const managedTarget = loadManagedUsers().find(
+              (m) =>
+                m.nutiumUsername.toLowerCase() === targetUser.name.toLowerCase() ||
+                m.fullName.toLowerCase() === targetUser.name.toLowerCase(),
+            );
+            if (managedTarget?.nutiumSuspended) {
+              return (
+                <div className="nutium-gov-deleted-box" role="alert">
+                  Conta Suspensa por decisão do governo soberano de Traditio
+                </div>
+              );
+            }
             const userPosts = posts.filter((p) => p.authorId === targetUser.id);
             if (userPosts.length === 0) {
               return (
@@ -4515,7 +4903,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
             Destaque
           </button>
 
-          <h1 className="nutium-brand-text">NUTIUM</h1>
+          {renderBrandTitle()}
 
           <button
             type="button"
@@ -4532,10 +4920,15 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
 
         <div className="nutium-body nutium-create-post-body">
           {/* Carousel Box (1 to 3 photos) */}
-          <div className="nutium-carousel-box">
+          <div
+            className="nutium-carousel-box"
+            {...getCarouselSwipeHandlers(currentIdx, total, (nextIdx) =>
+              setPostCarouselIdx(nextIdx),
+            )}
+          >
             {currentImg ? (
               <>
-                <img src={currentImg} alt="" className="nutium-carousel-img" />
+                <img src={currentImg} alt="" className="nutium-carousel-img" draggable={false} />
 
                 {/* Left white triangle (shown when not on first image) */}
                 {currentIdx > 0 && (
@@ -4577,6 +4970,18 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                 >
                   ×
                 </button>
+
+                {/* Add another photo (max 3) */}
+                {total < 3 && (
+                  <button
+                    type="button"
+                    className="nutium-carousel-add"
+                    onClick={() => postGalleryInputRef.current?.click()}
+                    aria-label="Adicionar mais fotos"
+                  >
+                    +
+                  </button>
+                )}
               </>
             ) : (
               <button
@@ -4906,8 +5311,18 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               {renderPostActions(post)}
             </div>
 
-            <div className="nutium-carousel-box nutium-carousel-box--compact">
-              <img src={post.images[idx]} alt={post.caption} className="nutium-carousel-img" />
+            <div
+              className="nutium-carousel-box nutium-carousel-box--compact"
+              {...getCarouselSwipeHandlers(idx, total, (nextIdx) =>
+                setPostSlideMap((prev) => ({ ...prev, [post.id]: nextIdx })),
+              )}
+            >
+              <img
+                src={post.images[idx]}
+                alt={post.caption}
+                className="nutium-carousel-img"
+                draggable={false}
+              />
               {idx > 0 && (
                 <button
                   type="button"
@@ -5036,11 +5451,17 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
 
   return (
     <main className="nutium-screen">
+      {renderAdmModerationBar()}
+
       <header className="nutium-header">
         <button
           type="button"
           className="nutium-header-icon-btn"
-          onClick={handleOpenCreatePost}
+          onClick={() => {
+            if (adminMode || isPostingSuspended) return;
+            handleOpenCreatePost();
+          }}
+          disabled={adminMode || isPostingSuspended}
           aria-label="Criar publicado"
         >
           <span className="nutium-header-plus">+</span>
@@ -5059,6 +5480,16 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
       </header>
 
       <div className="nutium-body">
+        {!adminMode && (isPostingSuspended || isChatSuspended) && (
+          <div className="nutium-restriction-banner" role="alert">
+            {isPostingSuspended && isChatSuspended
+              ? 'Publicações, destaques e envio de mensagens estão suspensos pelo governo soberano de Traditio.'
+              : isPostingSuspended
+                ? 'Envio de publicados e destaques suspenso pelo governo soberano de Traditio.'
+                : 'Envio de mensagens no chat suspenso pelo governo soberano de Traditio.'}
+          </div>
+        )}
+
         {view === 'home' && (
           <section className="nutium-stories-row" aria-label="Stories">
             <button
@@ -5068,7 +5499,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
               aria-label={hasOwnStory ? 'Ver seu story' : 'Criar seu story'}
             >
               <NutiumUserAvatar
-                size={68}
+                size={78}
                 activeStory={hasOwnStory}
                 showAddBadge
                 imageUrl={latestOwnStoryThumb}
@@ -5081,7 +5512,7 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                 aria-label={`Destaque de ${story.authorName}`}
               >
                 <NutiumUserAvatar
-                  size={68}
+                  size={78}
                   activeStory
                   imageUrl={story.photos[0]}
                 />
@@ -5110,11 +5541,40 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                       <NutiumUserAvatar size={30} imageUrl={getPostAuthorPhotoUrl(post)} />
                       <span className="nutium-post-username">{post.authorName}</span>
                     </div>
-                    {renderPostActions(post)}
+                    {adminMode ? (
+                      <button
+                        type="button"
+                        className={`nutium-adm-post-btn ${
+                          post.deletedByGov ? 'nutium-adm-post-btn--restore' : ''
+                        }`}
+                        onClick={() => handleGovToggleDeletePost(post.id, !post.deletedByGov)}
+                      >
+                        {post.deletedByGov ? 'Restaurar' : 'Deletar (Gov)'}
+                      </button>
+                    ) : (
+                      renderPostActions(post)
+                    )}
                   </div>
-                  <div className="nutium-carousel-box nutium-carousel-box--compact">
+                  {post.deletedByGov ? (
+                    <div className="nutium-gov-deleted-box">
+                      Esse publicado foi deletado pelo governo soberano de Traditio. Para qualquer
+                      dúvida ou recorrer da decisão, abra uma solicitação.
+                    </div>
+                  ) : (
+                    <>
+                  <div
+                    className="nutium-carousel-box nutium-carousel-box--compact"
+                    {...getCarouselSwipeHandlers(idx, total, (nextIdx) =>
+                      setPostSlideMap((prev) => ({ ...prev, [post.id]: nextIdx })),
+                    )}
+                  >
                     {post.images[idx] ? (
-                      <img src={post.images[idx]} alt={post.caption} className="nutium-carousel-img" />
+                      <img
+                        src={post.images[idx]}
+                        alt={post.caption}
+                        className="nutium-carousel-img"
+                        draggable={false}
+                      />
                     ) : (
                       <span>Imagem</span>
                     )}
@@ -5207,6 +5667,8 @@ export function NutiumScreen({ onClose, userName }: NutiumScreenProps) {
                     <p className="nutium-post-caption">{renderCaptionWithMentions(post.caption)}</p>
                   ) : null}
                   {post.topComment && <p className="nutium-post-comment">{post.topComment}</p>}
+                    </>
+                  )}
                 </article>
               );
             })

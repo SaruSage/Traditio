@@ -1,0 +1,467 @@
+import type { AppId } from '../components/TraditioApps';
+import {
+  computeTraditioPhone,
+  generateUniqueRegistrationNumber,
+  loadSession,
+  saveSession,
+  type TraditioSession,
+} from './sessionStorage';
+
+export type DocRequestStatus =
+  | 'Em análise'
+  | 'Atendida (concedida)'
+  | 'Atendida (Não consedida em totalidade)'
+  | 'Rejeitada';
+
+export type ProposedChangeField = 'fullName' | 'birthDate' | 'photoUrl';
+
+export interface ProposedDataChanges {
+  fullName?: string;
+  birthDate?: string;
+  photoUrl?: string;
+}
+
+export interface DocChangeRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  protocol: string; // XXXAXX
+  description: string;
+  status: DocRequestStatus;
+  createdAt: number;
+  proposedChanges?: ProposedDataChanges;
+  approvedFields?: ProposedChangeField[];
+}
+
+export interface ManagedUser {
+  id: string;
+  fullName: string;
+  nutiumUsername: string;
+  birthDate: string; // YYYY-MM-DD
+  firstTraditionYear: string;
+  pin: string;
+  photoUrl?: string;
+  phoneNumber?: string;
+  registrationNumber?: string;
+  citizenshipYear?: string;
+  politicalPermission: boolean;
+  role: string; // Cargo ocupado
+  isAdmin: boolean;
+  restrictedApps: AppId[];
+  bankFrozen: boolean;
+  bankBalance: number;
+  nutiumSuspended: boolean;
+  nutiumChatSuspended: boolean;
+  nutiumPostingSuspended: boolean;
+  createdAt: number;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  timestamp: number;
+  actorName: string;
+  category: 'auth' | 'docs' | 'banco' | 'nutium' | 'adm';
+  summary: string;
+}
+
+const USERS_REGISTRY_KEY = 'traditio_users_registry_v1';
+export const DOC_REQUESTS_STORAGE_KEY = 'traditio_doc_requests_v1';
+const ACTIVITY_LOG_KEY = 'traditio_activity_log_v1';
+const BANK_BALANCE_KEY = 'traditio_bank_balance_v1';
+
+function sanitizeHandle(name: string): string {
+  const first = name.trim().split(/\s+/)[0] ?? 'Usuario';
+  return first.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 10) || 'Usuario';
+}
+
+function readLegacyBankBalance(): number {
+  try {
+    const raw = window.localStorage.getItem(BANK_BALANCE_KEY);
+    if (!raw) return 0;
+    const parsed = Number.parseFloat(raw);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  } catch {
+    return 0;
+  }
+}
+
+export function loadManagedUsers(): ManagedUser[] {
+  let users: ManagedUser[] = [];
+  try {
+    const raw = window.localStorage.getItem(USERS_REGISTRY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        users = parsed;
+      }
+    }
+  } catch {
+    users = [];
+  }
+
+  // Ensure the active Traditio session user is always synced into the registry
+  const activeSession = loadSession();
+  if (activeSession) {
+    const id = activeSession.userId || `user-${activeSession.createdAt}`;
+    const idx = users.findIndex((u) => u.id === id);
+    const syncedUser: ManagedUser = {
+      id,
+      fullName: activeSession.fullName,
+      nutiumUsername: users[idx]?.nutiumUsername || sanitizeHandle(activeSession.fullName),
+      birthDate: activeSession.birthDate,
+      firstTraditionYear: activeSession.firstTraditionYear,
+      pin: activeSession.pin || users[idx]?.pin || '',
+      photoUrl: activeSession.photoUrl ?? users[idx]?.photoUrl,
+      phoneNumber: activeSession.phoneNumber ?? users[idx]?.phoneNumber,
+      registrationNumber: activeSession.registrationNumber,
+      citizenshipYear: activeSession.citizenshipYear,
+      politicalPermission: Boolean(activeSession.politicalPermission),
+      role: activeSession.role ?? users[idx]?.role ?? 'Nenhum declarado',
+      isAdmin: Boolean(activeSession.isAdmin),
+      restrictedApps: activeSession.restrictedApps ?? users[idx]?.restrictedApps ?? [],
+      bankFrozen: Boolean(activeSession.bankFrozen),
+      bankBalance:
+        typeof activeSession.bankBalance === 'number'
+          ? activeSession.bankBalance
+          : (users[idx]?.bankBalance ?? readLegacyBankBalance()),
+      nutiumSuspended: Boolean(activeSession.nutiumSuspended),
+      nutiumChatSuspended: Boolean(activeSession.nutiumChatSuspended),
+      nutiumPostingSuspended: Boolean(activeSession.nutiumPostingSuspended),
+      createdAt: activeSession.createdAt,
+    };
+
+    if (idx >= 0) {
+      users[idx] = syncedUser;
+    } else {
+      users = [syncedUser, ...users];
+    }
+    saveManagedUsers(users);
+  }
+
+  return users;
+}
+
+export function saveManagedUsers(users: ManagedUser[]): void {
+  try {
+    window.localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
+  const users = loadManagedUsers();
+  const id = session.userId || `user-${session.createdAt}`;
+  const idx = users.findIndex((u) => u.id === id);
+  const nextUser: ManagedUser = {
+    id,
+    fullName: session.fullName,
+    nutiumUsername: users[idx]?.nutiumUsername || sanitizeHandle(session.fullName),
+    birthDate: session.birthDate,
+    firstTraditionYear: session.firstTraditionYear,
+    pin: session.pin || users[idx]?.pin || '',
+    photoUrl: session.photoUrl,
+    phoneNumber: session.phoneNumber,
+    registrationNumber: session.registrationNumber,
+    citizenshipYear: session.citizenshipYear,
+    politicalPermission: Boolean(session.politicalPermission),
+    role: session.role ?? users[idx]?.role ?? 'Nenhum declarado',
+    isAdmin: Boolean(session.isAdmin),
+    restrictedApps: session.restrictedApps ?? [],
+    bankFrozen: Boolean(session.bankFrozen),
+    bankBalance:
+      typeof session.bankBalance === 'number'
+        ? session.bankBalance
+        : (users[idx]?.bankBalance ?? readLegacyBankBalance()),
+    nutiumSuspended: Boolean(session.nutiumSuspended),
+    nutiumChatSuspended: Boolean(session.nutiumChatSuspended),
+    nutiumPostingSuspended: Boolean(session.nutiumPostingSuspended),
+    createdAt: session.createdAt,
+  };
+
+  if (idx >= 0) {
+    users[idx] = nextUser;
+  } else {
+    users.unshift(nextUser);
+  }
+  saveManagedUsers(users);
+  return nextUser;
+}
+
+export function updateManagedUser(
+  userId: string,
+  updates: Partial<ManagedUser> & { revokeCitizenship?: boolean; grantCitizenship?: boolean },
+): ManagedUser[] {
+  const users = loadManagedUsers();
+  const activeSession = loadSession();
+  const nextUsers = users.map((user) => {
+    if (user.id !== userId) return user;
+
+    let nextNR = user.registrationNumber;
+    let nextCitYear = user.citizenshipYear;
+    let nextPolitical =
+      updates.politicalPermission !== undefined
+        ? updates.politicalPermission
+        : user.politicalPermission;
+
+    if (updates.revokeCitizenship) {
+      nextNR = undefined;
+      nextCitYear = undefined;
+      nextPolitical = false;
+    } else if (updates.grantCitizenship) {
+      nextNR = user.registrationNumber || generateUniqueRegistrationNumber();
+      nextCitYear = user.citizenshipYear || String(new Date().getFullYear());
+      nextPolitical = true;
+    }
+
+    const nextBirthDate = updates.birthDate !== undefined ? updates.birthDate : user.birthDate;
+    let nextPhone = updates.phoneNumber !== undefined ? updates.phoneNumber : user.phoneNumber;
+    if (updates.phoneNumber === undefined && nextPhone && updates.birthDate && nextBirthDate) {
+      nextPhone = computeTraditioPhone(nextBirthDate) || nextPhone;
+    }
+
+    const updated: ManagedUser = {
+      ...user,
+      ...updates,
+      birthDate: nextBirthDate,
+      phoneNumber: nextPhone,
+      registrationNumber: nextNR,
+      citizenshipYear: nextCitYear,
+      politicalPermission: nextPolitical,
+    };
+
+    // If this user is the currently logged-in Traditio session, sync back immediately!
+    if (activeSession && (activeSession.userId === user.id || `user-${activeSession.createdAt}` === user.id)) {
+      saveSession({
+        ...activeSession,
+        userId: updated.id,
+        fullName: updated.fullName,
+        birthDate: updated.birthDate,
+        firstTraditionYear: updated.firstTraditionYear,
+        pin: updated.pin,
+        photoUrl: updated.photoUrl,
+        phoneNumber: updated.phoneNumber,
+        registrationNumber: updated.registrationNumber,
+        citizenshipYear: updated.citizenshipYear,
+        politicalPermission: updated.politicalPermission,
+        role: updated.role,
+        isAdmin: updated.isAdmin,
+        restrictedApps: updated.restrictedApps,
+        bankFrozen: updated.bankFrozen,
+        bankBalance: updated.bankBalance,
+        nutiumSuspended: updated.nutiumSuspended,
+        nutiumChatSuspended: updated.nutiumChatSuspended,
+        nutiumPostingSuspended: updated.nutiumPostingSuspended,
+      });
+      if (typeof updated.bankBalance === 'number') {
+        try {
+          window.localStorage.setItem(BANK_BALANCE_KEY, String(updated.bankBalance));
+        } catch {
+          // Ignore
+        }
+      }
+    }
+
+    return updated;
+  });
+
+  saveManagedUsers(nextUsers);
+  return nextUsers;
+}
+
+export function createManagedUser(input: {
+  fullName: string;
+  nutiumUsername?: string;
+  birthDate?: string;
+  pin?: string;
+  role?: string;
+}): ManagedUser {
+  const users = loadManagedUsers();
+  const now = Date.now();
+  const birthDate = input.birthDate || '2000-01-01';
+  const created: ManagedUser = {
+    id: `user-${now}`,
+    fullName: input.fullName.trim(),
+    nutiumUsername: sanitizeHandle(input.nutiumUsername || input.fullName),
+    birthDate,
+    firstTraditionYear: String(new Date().getFullYear()),
+    pin: (input.pin || '0000').replace(/\D/g, '').slice(0, 4).padStart(4, '0'),
+    phoneNumber: computeTraditioPhone(birthDate),
+    politicalPermission: false,
+    role: input.role?.trim() || 'Nenhum declarado',
+    isAdmin: false,
+    restrictedApps: [],
+    bankFrozen: false,
+    bankBalance: 0,
+    nutiumSuspended: false,
+    nutiumChatSuspended: false,
+    nutiumPostingSuspended: false,
+    createdAt: now,
+  };
+  saveManagedUsers([created, ...users]);
+  logActivity('ADM Nacional', 'adm', `Criou conta Nutium/Traditio para ${created.fullName} (@${created.nutiumUsername}).`);
+  return created;
+}
+
+export function loadAllDocRequests(): DocChangeRequest[] {
+  try {
+    const raw = window.localStorage.getItem(DOC_REQUESTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const active = loadSession();
+    return parsed.map((item: Partial<DocChangeRequest>) => ({
+      id: typeof item.id === 'string' ? item.id : `req-${Date.now()}`,
+      userId:
+        typeof item.userId === 'string'
+          ? item.userId
+          : (active?.userId || `user-${active?.createdAt || 0}`),
+      userName:
+        typeof item.userName === 'string' ? item.userName : (active?.fullName || 'Usuário'),
+      protocol: typeof item.protocol === 'string' ? item.protocol : '000A00',
+      description: typeof item.description === 'string' ? item.description : '',
+      status:
+        item.status === 'Atendida (concedida)' ||
+        item.status === 'Atendida (Não consedida em totalidade)' ||
+        item.status === 'Rejeitada'
+          ? item.status
+          : 'Em análise',
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+      proposedChanges: item.proposedChanges,
+      approvedFields: Array.isArray(item.approvedFields) ? item.approvedFields : undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function saveAllDocRequests(requests: DocChangeRequest[]): void {
+  try {
+    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(requests));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function resolveProposedChangesRequest(
+  requestId: string,
+  approvedFields: ProposedChangeField[],
+): { requests: DocChangeRequest[]; status: DocRequestStatus } {
+  const all = loadAllDocRequests();
+  let resolvedStatus: DocRequestStatus = 'Rejeitada';
+  let targetReq: DocChangeRequest | undefined;
+
+  const updated = all.map((req) => {
+    if (req.id !== requestId) return req;
+    const pc = req.proposedChanges;
+    const availableFields: ProposedChangeField[] = [];
+    if (pc?.fullName) availableFields.push('fullName');
+    if (pc?.birthDate) availableFields.push('birthDate');
+    if (pc?.photoUrl) availableFields.push('photoUrl');
+
+    const validApproved = approvedFields.filter((f) => availableFields.includes(f));
+    if (validApproved.length === 0) {
+      resolvedStatus = 'Rejeitada';
+    } else if (validApproved.length >= availableFields.length) {
+      resolvedStatus = 'Atendida (concedida)';
+    } else {
+      resolvedStatus = 'Atendida (Não consedida em totalidade)';
+    }
+
+    targetReq = {
+      ...req,
+      status: resolvedStatus,
+      approvedFields: validApproved,
+    };
+    return targetReq;
+  });
+
+  saveAllDocRequests(updated);
+
+  if (targetReq && targetReq.proposedChanges && targetReq.approvedFields?.length) {
+    const pc = targetReq.proposedChanges;
+    const approved = new Set(targetReq.approvedFields);
+    updateManagedUser(targetReq.userId, {
+      ...(approved.has('fullName') && pc.fullName ? { fullName: pc.fullName } : {}),
+      ...(approved.has('birthDate') && pc.birthDate ? { birthDate: pc.birthDate } : {}),
+      ...(approved.has('photoUrl') && pc.photoUrl ? { photoUrl: pc.photoUrl } : {}),
+    });
+  }
+
+  if (targetReq) {
+    logActivity(
+      'ADM Nacional',
+      'docs',
+      `Analisou protocolo ${targetReq.protocol} (${targetReq.userName}): "${resolvedStatus}".`,
+    );
+  }
+
+  return { requests: updated, status: resolvedStatus };
+}
+
+export function updateDocRequestStatus(
+  requestId: string,
+  newStatus: DocRequestStatus,
+): DocChangeRequest[] {
+  const all = loadAllDocRequests();
+  let targetReq: DocChangeRequest | undefined;
+
+  const updated = all.map((req) => {
+    if (req.id !== requestId) return req;
+    targetReq = { ...req, status: newStatus };
+    return targetReq;
+  });
+
+  saveAllDocRequests(updated);
+
+  if (targetReq) {
+    // If approved ("Atendida (concedida)") and it carries proposed data changes, apply them automatically!
+    if (newStatus === 'Atendida (concedida)' && targetReq.proposedChanges) {
+      const pc = targetReq.proposedChanges;
+      updateManagedUser(targetReq.userId, {
+        ...(pc.fullName ? { fullName: pc.fullName } : {}),
+        ...(pc.birthDate ? { birthDate: pc.birthDate } : {}),
+        ...(pc.photoUrl ? { photoUrl: pc.photoUrl } : {}),
+      });
+    }
+    logActivity(
+      'ADM Nacional',
+      'docs',
+      `Alterou protocolo ${targetReq.protocol} (${targetReq.userName}) para "${newStatus}".`,
+    );
+  }
+
+  return updated;
+}
+
+export function loadActivityLog(): ActivityLogEntry[] {
+  try {
+    const raw = window.localStorage.getItem(ACTIVITY_LOG_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function logActivity(
+  actorName: string,
+  category: ActivityLogEntry['category'],
+  summary: string,
+): void {
+  try {
+    const existing = loadActivityLog();
+    const entry: ActivityLogEntry = {
+      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: Date.now(),
+      actorName,
+      category,
+      summary,
+    };
+    const next = [entry, ...existing].slice(0, 150);
+    window.localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+}

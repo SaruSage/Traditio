@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { WelcomeScreen } from './pages/WelcomeScreen';
 import { CreateAccountScreen } from './pages/CreateAccountScreen';
+import { LoginScreen } from './pages/LoginScreen';
 import { GuestHomeScreen } from './pages/GuestHomeScreen';
 import { ALL_APP_IDS, type AppId } from './components/TraditioApps';
 import {
+  isAdminSession,
+  isSessionUnlocked,
   loadSession,
+  lockSession,
+  updateSessionProfile,
   updateSessionQuickApps,
+  type ProfileUpdates,
   type TraditioSession,
 } from './utils/sessionStorage';
+import { syncSessionToRegistry } from './utils/adminStore';
 
-type Screen = 'welcome' | 'create-account' | 'guest-home' | 'user-home';
+type Screen = 'welcome' | 'create-account' | 'login' | 'guest-home' | 'user-home';
 
 const GUEST_QUICK_APPS: AppId[] = ['perfil', 'consultatio', 'mapas', 'tradutor'];
 const GUEST_AVAILABLE_APPS: AppId[] = [
@@ -24,13 +31,36 @@ const USER_QUICK_APPS: AppId[] = ['perfil', 'banco', 'mapas', 'nutium'];
 
 export function App() {
   const [session, setSession] = useState<TraditioSession | null>(() => loadSession());
-  const [screen, setScreen] = useState<Screen>(() =>
-    loadSession() ? 'user-home' : 'welcome',
-  );
+  const [screen, setScreen] = useState<Screen>(() => {
+    const existing = loadSession();
+    if (existing && isSessionUnlocked(existing)) {
+      return 'user-home';
+    }
+    return 'welcome';
+  });
 
   function handleAccountCreated(newSession: TraditioSession) {
     setSession(newSession);
     setScreen('user-home');
+  }
+
+  function handleLoginSuccess(unlockedSession: TraditioSession) {
+    setSession(unlockedSession);
+    setScreen('user-home');
+  }
+
+  function handleExitFromUserHome() {
+    const locked = lockSession();
+    if (locked) {
+      setSession(locked);
+    }
+    setScreen('welcome');
+  }
+
+  function handleCloseAppKeepLoggedIn() {
+    // Keep the 48h session unlocked so returning enters directly without login
+    window.close();
+    setScreen('welcome');
   }
 
   function handleQuickAppsSaved(apps: AppId[]) {
@@ -38,11 +68,28 @@ export function App() {
     setSession((prev) => (prev ? { ...prev, quickApps: apps } : prev));
   }
 
+  function handleProfileUpdated(updates: ProfileUpdates) {
+    const updated = updateSessionProfile(updates);
+    syncSessionToRegistry(updated);
+    setSession(updated);
+  }
+
+  function handleSessionSynced() {
+    setSession(loadSession());
+  }
+
   return (
     <div className="app-shell">
       {screen === 'welcome' && (
         <WelcomeScreen
-          onEnterLogin={() => setScreen('create-account')}
+          isReturningUser={Boolean(session)}
+          onEnterLogin={() => {
+            if (session && isSessionUnlocked(session)) {
+              setScreen('user-home');
+            } else {
+              setScreen(session ? 'login' : 'create-account');
+            }
+          }}
           onEnterWithoutLogin={() => setScreen('guest-home')}
         />
       )}
@@ -53,11 +100,34 @@ export function App() {
           onAccountCreated={handleAccountCreated}
         />
       )}
+      {screen === 'login' && session && (
+        <LoginScreen
+          registeredSession={session}
+          onBackToWelcome={() => setScreen('welcome')}
+          onContinueWithoutLogin={() => setScreen('guest-home')}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      )}
       {screen === 'guest-home' && (
         <GuestHomeScreen
           key="guest"
           initialQuickApps={GUEST_QUICK_APPS}
           availableApps={GUEST_AVAILABLE_APPS}
+          userProfile={
+            session
+              ? {
+                  fullName: session.fullName,
+                  birthDate: session.birthDate,
+                  firstTraditionYear: session.firstTraditionYear,
+                  photoUrl: session.photoUrl,
+                  phoneNumber: session.phoneNumber,
+                  registrationNumber: session.registrationNumber,
+                  citizenshipYear: session.citizenshipYear,
+                  politicalPermission: session.politicalPermission,
+                }
+              : undefined
+          }
+          onProfileUpdated={handleProfileUpdated}
           onBackToWelcome={() => setScreen('welcome')}
         />
       )}
@@ -71,8 +141,33 @@ export function App() {
           }
           availableApps={ALL_APP_IDS}
           userName={session?.fullName}
+          userProfile={
+            session
+              ? {
+                  fullName: session.fullName,
+                  birthDate: session.birthDate,
+                  firstTraditionYear: session.firstTraditionYear,
+                  photoUrl: session.photoUrl,
+                  phoneNumber: session.phoneNumber,
+                  registrationNumber: session.registrationNumber,
+                  citizenshipYear: session.citizenshipYear,
+                  politicalPermission: session.politicalPermission,
+                  role: session.role,
+                }
+              : undefined
+          }
+          isAdmin={isAdminSession(session)}
+          restrictedApps={session?.restrictedApps}
+          bankFrozen={session?.bankFrozen}
+          bankBalance={session?.bankBalance}
+          nutiumSuspended={session?.nutiumSuspended}
+          nutiumChatSuspended={session?.nutiumChatSuspended}
+          nutiumPostingSuspended={session?.nutiumPostingSuspended}
+          onSessionSynced={handleSessionSynced}
+          onProfileUpdated={handleProfileUpdated}
           onQuickAppsSaved={handleQuickAppsSaved}
-          onBackToWelcome={() => setScreen('welcome')}
+          onBackToWelcome={handleExitFromUserHome}
+          onExitKeepLoggedIn={handleCloseAppKeepLoggedIn}
         />
       )}
     </div>

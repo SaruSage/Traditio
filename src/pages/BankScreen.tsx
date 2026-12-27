@@ -3,14 +3,20 @@ import QRCode from 'qrcode';
 
 export interface BankUserProfile {
   fullName?: string;
+  photoUrl?: string;
   accountStatus?: string;
   phoneNumber?: string;
-  rp?: string;
+  nr?: string;
 }
 
 interface BankScreenProps {
   onClose: () => void;
   userProfile?: BankUserProfile;
+  initialBalance?: number;
+  isFrozen?: boolean;
+  adminMode?: boolean;
+  onToggleFreeze?: (frozen: boolean) => void;
+  onAdjustBalance?: (newBalance: number) => void;
 }
 
 type BankTab = 'mandar' | 'receber' | 'extrato' | null;
@@ -250,12 +256,26 @@ function FingerprintIcon() {
   );
 }
 
-export function BankScreen({ onClose, userProfile }: BankScreenProps) {
-  const [balance] = useState<number>(0);
+export function BankScreen({
+  onClose,
+  userProfile,
+  initialBalance = 0,
+  isFrozen = false,
+  adminMode = false,
+  onToggleFreeze,
+  onAdjustBalance,
+}: BankScreenProps) {
+  const [balance, setBalance] = useState<number>(initialBalance);
+  const [admBalanceInput, setAdmBalanceInput] = useState<string>(initialBalance.toFixed(2));
   const [activeTab, setActiveTab] = useState<BankTab>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [showExitButton, setShowExitButton] = useState(false);
   const [transactions] = useState<BankTransaction[]>([]);
+
+  useEffect(() => {
+    setBalance(initialBalance);
+    setAdmBalanceInput(initialBalance.toFixed(2));
+  }, [initialBalance]);
 
   // Mandar state
   const [recipient, setRecipient] = useState('');
@@ -310,9 +330,30 @@ export function BankScreen({ onClose, userProfile }: BankScreenProps) {
   }, [sendFeedback]);
 
   function handleSelectTab(tab: Exclude<BankTab, null>) {
+    if (adminMode && (tab === 'mandar' || tab === 'receber')) {
+      setSendFeedback('No modo ADM Nacional não é permitido realizar transferências.');
+      return;
+    }
+    if (!adminMode && isFrozen && (tab === 'mandar' || tab === 'receber')) {
+      setSendFeedback(
+        'Conta congelada pelo governo soberano de Traditio. Envios e recebimentos bloqueados.',
+      );
+      return;
+    }
     setActiveTab((prev) => (prev === tab ? null : tab));
     setShowExitButton(false);
     setSendFeedback(null);
+  }
+
+  function handleAdmApplyBalance() {
+    const normalized = admBalanceInput.replace(',', '.').replace(/[^0-9.]/g, '');
+    const parsed = Number.parseFloat(normalized);
+    if (Number.isNaN(parsed) || parsed < 0) return;
+    const rounded = Math.round(parsed * 100) / 100;
+    setBalance(rounded);
+    setAdmBalanceInput(rounded.toFixed(2));
+    onAdjustBalance?.(rounded);
+    setSendFeedback(`Saldo atualizado para S$ ${formatCurrency(rounded)}.`);
   }
 
   function handleBrandClick() {
@@ -330,6 +371,16 @@ export function BankScreen({ onClose, userProfile }: BankScreenProps) {
 
   function handleSendSubmit(event: FormEvent) {
     event.preventDefault();
+    if (adminMode) {
+      setSendFeedback('No modo ADM Nacional não é permitido realizar transferências.');
+      return;
+    }
+    if (isFrozen) {
+      setSendFeedback(
+        'Conta congelada pelo governo soberano de Traditio. Envios e recebimentos bloqueados.',
+      );
+      return;
+    }
     const amount = parseAmountInput(sendAmountRaw);
 
     if (!recipient.trim()) {
@@ -390,22 +441,89 @@ export function BankScreen({ onClose, userProfile }: BankScreenProps) {
           onClick={handleProfileClick}
           aria-label="Abrir perfil do usuário no banco"
         >
-          <svg
-            width="38"
-            height="38"
-            viewBox="0 0 36 36"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <circle cx="18" cy="11.2" r="5.6" fill="#4E7454" />
-            <path
-              d="M7.6 29.2C7.6 22.8 12.2 18.8 18 18.8C23.8 18.8 28.4 22.8 28.4 29.2C28.4 30.3 27.5 31.2 26.4 31.2H9.6C8.5 31.2 7.6 30.3 7.6 29.2Z"
-              fill="#4E7454"
+          {userProfile?.photoUrl ? (
+            <img
+              src={userProfile.photoUrl}
+              alt="Foto de perfil"
+              className="bank-avatar-img"
             />
-          </svg>
+          ) : (
+            <svg
+              width="38"
+              height="38"
+              viewBox="0 0 36 36"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <circle cx="18" cy="11.2" r="5.6" fill="#4E7454" />
+              <path
+                d="M7.6 29.2C7.6 22.8 12.2 18.8 18 18.8C23.8 18.8 28.4 22.8 28.4 29.2C28.4 30.3 27.5 31.2 26.4 31.2H9.6C8.5 31.2 7.6 30.3 7.6 29.2Z"
+                fill="#4E7454"
+              />
+            </svg>
+          )}
         </button>
       </header>
+
+      {/* ADM Nacional Controls Bar (Freeze + Balance Adjustment only) */}
+      {adminMode && (
+        <div className="bank-adm-bar" role="region" aria-label="Controles ADM Nacional no Banco">
+          <div className="bank-adm-top">
+            <span className="bank-adm-title">
+              MODO ADM — {userProfile?.fullName || 'Usuário'}
+            </span>
+            <button type="button" className="bank-adm-back-btn" onClick={onClose}>
+              Voltar ao ADM
+            </button>
+          </div>
+
+          <div className="bank-adm-controls">
+            <button
+              type="button"
+              className={`bank-adm-freeze-btn ${
+                isFrozen ? 'bank-adm-freeze-btn--frozen' : ''
+              }`}
+              onClick={() => onToggleFreeze?.(!isFrozen)}
+            >
+              {isFrozen ? 'Descongelar conta' : 'Congelar conta'}
+            </button>
+
+            <div className="bank-adm-balance-row">
+              <span className="bank-adm-balance-prefix">S$</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                className="bank-adm-balance-input"
+                value={admBalanceInput}
+                onChange={(e) => setAdmBalanceInput(e.target.value)}
+                aria-label="Novo saldo bancário"
+              />
+              <button
+                type="button"
+                className="bank-adm-apply-btn"
+                onClick={handleAdmApplyBalance}
+              >
+                Definir saldo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Frozen Account Notice for User */}
+      {!adminMode && isFrozen && (
+        <div className="bank-frozen-banner" role="alert">
+          Conta congelada pelo governo soberano de Traditio. Você pode consultar seu saldo, mas não
+          pode receber nem enviar valores.
+        </div>
+      )}
+
+      {sendFeedback && !activeTab && (
+        <div className="bank-toast-banner" role="status">
+          {sendFeedback}
+        </div>
+      )}
 
       {/* Profile View (Figma 115:9) */}
       {isProfileOpen ? (
@@ -428,14 +546,14 @@ export function BankScreen({ onClose, userProfile }: BankScreenProps) {
             <div className="bank-profile-field">
               <p className="bank-profile-label">Número de Telefone registrado:</p>
               <p className="bank-profile-value">
-                {userProfile?.phoneNumber?.trim() || 'Pendente'}
+                {userProfile?.phoneNumber?.trim() || '(Não possui)'}
               </p>
             </div>
 
             <div className="bank-profile-field">
-              <p className="bank-profile-label">RP do usuário:</p>
+              <p className="bank-profile-label">NR do usuário:</p>
               <p className="bank-profile-value">
-                {userProfile?.rp?.trim() || 'Pendente'}
+                {userProfile?.nr?.trim() || '(Não possui)'}
               </p>
             </div>
           </div>

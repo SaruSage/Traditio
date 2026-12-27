@@ -1,7 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { CustomSelect } from '../components/CustomSelect';
-import { saveSession, type TraditioSession } from '../utils/sessionStorage';
+import {
+  BIRTH_YEAR_OPTIONS,
+  compressImageToDataUrl,
+  DAY_OPTIONS,
+  MONTH_OPTIONS,
+  TRADITION_YEAR_OPTIONS,
+} from '../utils/formHelpers';
+import {
+  AUTH_DURATION_MS,
+  isMasterAdminCredentials,
+  saveSession,
+  type TraditioSession,
+} from '../utils/sessionStorage';
+import { logActivity, syncSessionToRegistry } from '../utils/adminStore';
 
 interface CreateAccountScreenProps {
   onBackToWelcome: () => void;
@@ -9,33 +22,26 @@ interface CreateAccountScreenProps {
   onAccountCreated: (session: TraditioSession) => void;
 }
 
-const CURRENT_YEAR = new Date().getFullYear();
-const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => {
-  const day = String(i + 1).padStart(2, '0');
-  return { value: day, label: day };
-});
-const MONTH_OPTIONS = [
-  { value: '01', label: 'Jan' },
-  { value: '02', label: 'Fev' },
-  { value: '03', label: 'Mar' },
-  { value: '04', label: 'Abr' },
-  { value: '05', label: 'Mai' },
-  { value: '06', label: 'Jun' },
-  { value: '07', label: 'Jul' },
-  { value: '08', label: 'Ago' },
-  { value: '09', label: 'Set' },
-  { value: '10', label: 'Out' },
-  { value: '11', label: 'Nov' },
-  { value: '12', label: 'Dez' },
-];
-const BIRTH_YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1919 }, (_, i) => {
-  const year = String(CURRENT_YEAR - i);
-  return { value: year, label: year };
-});
-const TRADITION_YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1949 }, (_, i) => {
-  const year = String(CURRENT_YEAR - i);
-  return { value: year, label: year };
-});
+function ProfileCameraOutlineIcon() {
+  return (
+    <svg
+      width="32"
+      height="26"
+      viewBox="0 0 36 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M5 8.5H10.2L12.5 5H23.5L25.8 8.5H31C32.6569 8.5 34 9.84315 34 11.5V23C34 24.6569 32.6569 26 31 26H5C3.34315 26 2 24.6569 2 23V11.5C2 9.84315 3.34315 8.5 5 8.5Z"
+        stroke="#6E7EDA"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      <circle cx="18" cy="17.2" r="5" stroke="#6E7EDA" strokeWidth="2.4" />
+    </svg>
+  );
+}
 
 export function CreateAccountScreen({
   onBackToWelcome,
@@ -49,9 +55,104 @@ export function CreateAccountScreen({
   const [firstTraditionYear, setFirstTraditionYear] = useState('');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null,
   );
+
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const fallbackCameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  function stopCameraStream() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsLiveCameraOpen(false);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isLiveCameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => {});
+    }
+  }, [isLiveCameraOpen]);
+
+  async function handleOpenLiveCamera() {
+    setCameraError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      fallbackCameraInputRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setIsLiveCameraOpen(true);
+    } catch {
+      setCameraError(
+        'Não foi possível abrir a câmera ao vivo. Você pode usar a câmera do sistema ou escolher da galeria.',
+      );
+      fallbackCameraInputRef.current?.click();
+    }
+  }
+
+  function handleCaptureLivePhoto() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size) / 2;
+    const sy = (video.videoHeight - size) / 2;
+
+    const canvas = document.createElement('canvas');
+    const outSize = 480;
+    canvas.width = outSize;
+    canvas.height = outSize;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(video, sx, sy, size, size, 0, 0, outSize, outSize);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      setPhotoUrl(dataUrl);
+    }
+    stopCameraStream();
+    setIsPhotoModalOpen(false);
+  }
+
+  function handleFileSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    void compressImageToDataUrl(file, 480).then((dataUrl) => {
+      if (dataUrl) {
+        setPhotoUrl(dataUrl);
+        stopCameraStream();
+        setIsPhotoModalOpen(false);
+      }
+    });
+  }
+
+  function handleClosePhotoModal() {
+    stopCameraStream();
+    setCameraError(null);
+    setIsPhotoModalOpen(false);
+  }
 
   function handlePinChange(value: string, setter: (next: string) => void) {
     setter(value.replace(/\D/g, '').slice(0, 4));
@@ -84,20 +185,136 @@ export function CreateAccountScreen({
       setFeedback({ type: 'error', text: 'As senhas não coincidem.' });
       return;
     }
+    if (!photoUrl) {
+      setFeedback({ type: 'error', text: 'Adicione uma foto de perfil para criar sua conta.' });
+      return;
+    }
 
     setFeedback(null);
+    const now = Date.now();
+    const isAdm = isMasterAdminCredentials(fullName, pin);
     const newSession: TraditioSession = {
+      userId: `user-${now}`,
       fullName: fullName.trim(),
       birthDate: `${birthYear}-${birthMonth}-${birthDay}`,
       firstTraditionYear,
-      createdAt: Date.now(),
+      pin,
+      photoUrl,
+      isAdmin: isAdm,
+      role: isAdm ? 'ADM Nacional' : 'Nenhum declarado',
+      authExpiresAt: now + AUTH_DURATION_MS,
+      createdAt: now,
     };
     saveSession(newSession);
+    syncSessionToRegistry(newSession);
+    logActivity(newSession.fullName, 'auth', 'Criou conta no Traditio.');
     onAccountCreated(newSession);
   }
 
   return (
     <main className="signup-screen">
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={handleFileSelected}
+      />
+      <input
+        ref={fallbackCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        hidden
+        onChange={handleFileSelected}
+      />
+
+      {/* Profile Photo Modal */}
+      {isPhotoModalOpen && (
+        <div
+          className="signup-photo-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Selecionar foto de perfil"
+        >
+          <div className="signup-photo-modal">
+            <h2 className="signup-photo-modal-title">Foto de perfil</h2>
+
+            <p className="signup-photo-warning">
+              Aviso: utilize uma foto sua. Se a foto não for reconhecida como sendo de você
+              mesmo(a), uma revisão poderá retirar sua foto.
+            </p>
+
+            {isLiveCameraOpen ? (
+              <div className="signup-camera-wrap">
+                <video
+                  ref={videoRef}
+                  className="signup-camera-video"
+                  autoPlay
+                  playsInline
+                  muted
+                />
+                <div className="signup-photo-modal-actions">
+                  <button
+                    type="button"
+                    className="signup-photo-action-btn signup-photo-action-btn--primary"
+                    onClick={handleCaptureLivePhoto}
+                  >
+                    Capturar foto
+                  </button>
+                  <button
+                    type="button"
+                    className="signup-photo-action-btn"
+                    onClick={stopCameraStream}
+                  >
+                    Cancelar câmera
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="signup-photo-modal-actions">
+                <button
+                  type="button"
+                  className="signup-photo-action-btn signup-photo-action-btn--primary"
+                  onClick={() => void handleOpenLiveCamera()}
+                >
+                  Tirar foto ao vivo
+                </button>
+                <button
+                  type="button"
+                  className="signup-photo-action-btn"
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  Escolher da galeria
+                </button>
+                {photoUrl && (
+                  <button
+                    type="button"
+                    className="signup-photo-action-btn signup-photo-action-btn--danger"
+                    onClick={() => {
+                      setPhotoUrl(undefined);
+                      handleClosePhotoModal();
+                    }}
+                  >
+                    Remover foto atual
+                  </button>
+                )}
+              </div>
+            )}
+
+            {cameraError && <p className="signup-photo-error">{cameraError}</p>}
+
+            <button
+              type="button"
+              className="signup-photo-close-link"
+              onClick={handleClosePhotoModal}
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <header className="guest-header signup-header">
         <button
@@ -160,9 +377,18 @@ export function CreateAccountScreen({
       {/* White Rounded Form Sheet */}
       <section className="signup-sheet">
         <div className="signup-title-row">
-          <div className="signup-avatar-circle" aria-hidden="true">
-            <NavUserIcon />
-          </div>
+          <button
+            type="button"
+            className="signup-avatar-circle signup-avatar-circle--btn"
+            onClick={() => setIsPhotoModalOpen(true)}
+            aria-label="Selecionar ou tirar foto de perfil"
+          >
+            {photoUrl ? (
+              <img src={photoUrl} alt="Prévia da foto de perfil" className="signup-avatar-img" />
+            ) : (
+              <NavUserIcon />
+            )}
+          </button>
           <h1 className="signup-title">Crie sua conta</h1>
         </div>
 
@@ -304,6 +530,16 @@ export function CreateAccountScreen({
           </div>
 
           <div className="signup-footer">
+            <button
+              type="button"
+              className="signup-photo-trigger"
+              onClick={() => setIsPhotoModalOpen(true)}
+            >
+              <span>FOTO</span>
+              <ProfileCameraOutlineIcon />
+              <span>PERFIL</span>
+            </button>
+
             <button
               type="button"
               className="signup-skip-link"

@@ -1,0 +1,856 @@
+import { useState } from 'react';
+import { NavUserIcon } from '../components/GuestNavIcons';
+import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
+import { formatBirthDateDisplay } from '../utils/formHelpers';
+import {
+  createManagedUser,
+  loadActivityLog,
+  loadAllDocRequests,
+  loadManagedUsers,
+  logActivity,
+  resolveProposedChangesRequest,
+  updateDocRequestStatus,
+  updateManagedUser,
+  type ActivityLogEntry,
+  type DocChangeRequest,
+  type DocRequestStatus,
+  type ManagedUser,
+  type ProposedChangeField,
+} from '../utils/adminStore';
+import { BankScreen } from './BankScreen';
+import { NutiumScreen } from './NutiumScreen';
+
+interface AdminPanelScreenProps {
+  onClose: () => void;
+  onSessionSynced: () => void;
+}
+
+type AdminView = 'users' | 'requests' | 'activities' | 'user-detail' | 'create-user';
+type InspectApp = null | 'bank' | 'nutium';
+
+const ALL_REQUEST_STATUSES: DocRequestStatus[] = [
+  'Em análise',
+  'Atendida (concedida)',
+  'Atendida (Não consedida em totalidade)',
+  'Rejeitada',
+];
+
+function getStatusBadgeClass(status: DocRequestStatus): string {
+  switch (status) {
+    case 'Atendida (concedida)':
+      return 'docs-protocol-badge--granted';
+    case 'Atendida (Não consedida em totalidade)':
+      return 'docs-protocol-badge--partial';
+    case 'Rejeitada':
+      return 'docs-protocol-badge--rejected';
+    default:
+      return 'docs-protocol-badge--pending';
+  }
+}
+
+export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenProps) {
+  const [view, setView] = useState<AdminView>('users');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [users, setUsers] = useState<ManagedUser[]>(() => loadManagedUsers());
+  const [requests, setRequests] = useState<DocChangeRequest[]>(() => loadAllDocRequests());
+  const [activities, setActivities] = useState<ActivityLogEntry[]>(() => loadActivityLog());
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [inspectApp, setInspectApp] = useState<InspectApp>(null);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [reqFieldSelections, setReqFieldSelections] = useState<
+    Record<string, ProposedChangeField[]>
+  >({});
+
+  // Create Nutium / User Account form state
+  const [newFullName, setNewFullName] = useState('');
+  const [newHandle, setNewHandle] = useState('');
+  const [newBirthDate, setNewBirthDate] = useState('2000-01-01');
+  const [newPin, setNewPin] = useState('1234');
+  const [newRole, setNewRole] = useState('');
+
+  // Editable drafts for selected user
+  const [draftName, setDraftName] = useState('');
+  const [draftHandle, setDraftHandle] = useState('');
+  const [draftBirthDate, setDraftBirthDate] = useState('');
+  const [draftPin, setDraftPin] = useState('');
+  const [draftFirstYear, setDraftFirstYear] = useState('');
+  const [draftPhone, setDraftPhone] = useState('');
+  const [draftRole, setDraftRole] = useState('');
+
+  function refreshAll() {
+    setUsers(loadManagedUsers());
+    setRequests(loadAllDocRequests());
+    setActivities(loadActivityLog());
+    onSessionSynced();
+  }
+
+  function showToast(msg: string) {
+    setSaveToast(msg);
+    window.setTimeout(() => setSaveToast(null), 2400);
+  }
+
+  function openUserDetail(user: ManagedUser) {
+    setSelectedUserId(user.id);
+    setDraftName(user.fullName);
+    setDraftHandle(user.nutiumUsername);
+    setDraftBirthDate(user.birthDate);
+    setDraftPin(user.pin);
+    setDraftFirstYear(user.firstTraditionYear);
+    setDraftPhone(user.phoneNumber || '');
+    setDraftRole(user.role || '');
+    setView('user-detail');
+  }
+
+  const selectedUser = users.find((u) => u.id === selectedUserId) ?? null;
+
+  function applyUserUpdate(
+    userId: string,
+    updates: Parameters<typeof updateManagedUser>[1],
+    logMsg?: string,
+  ) {
+    const nextUsers = updateManagedUser(userId, updates);
+    setUsers(nextUsers);
+    if (logMsg) {
+      logActivity('ADM Nacional', 'adm', logMsg);
+      setActivities(loadActivityLog());
+    }
+    onSessionSynced();
+  }
+
+  function handleSaveUserFields() {
+    if (!selectedUser || !draftName.trim()) return;
+    applyUserUpdate(
+      selectedUser.id,
+      {
+        fullName: draftName.trim(),
+        nutiumUsername: draftHandle.trim() || selectedUser.nutiumUsername,
+        birthDate: draftBirthDate,
+        pin: draftPin.replace(/\D/g, '').slice(0, 4),
+        firstTraditionYear: draftFirstYear.replace(/\D/g, '').slice(0, 4),
+        phoneNumber: draftPhone.trim() || undefined,
+        role: draftRole.trim() || 'Nenhum declarado',
+      },
+      `Editou dados oficiais/cargo de ${draftName.trim()}.`,
+    );
+    showToast('Dados do usuário atualizados.');
+  }
+
+  function handleToggleRestrictedApp(appId: AppId) {
+    if (!selectedUser) return;
+    const current = selectedUser.restrictedApps || [];
+    const exists = current.includes(appId);
+    const next = exists ? current.filter((id) => id !== appId) : [...current, appId];
+    applyUserUpdate(
+      selectedUser.id,
+      { restrictedApps: next },
+      exists
+        ? `Liberou acesso de ${selectedUser.fullName} ao app ${ALL_APPS[appId].label.replace('\n', ' ')}.`
+        : `Restringiu acesso de ${selectedUser.fullName} ao app ${ALL_APPS[appId].label.replace('\n', ' ')}.`,
+    );
+  }
+
+  function handleChangeRequestStatus(requestId: string, newStatus: DocRequestStatus) {
+    const nextReqs = updateDocRequestStatus(requestId, newStatus);
+    setRequests(nextReqs);
+    refreshAll();
+    showToast(`Status alterado para "${newStatus}".`);
+  }
+
+  function getSelectedFieldsForRequest(req: DocChangeRequest): ProposedChangeField[] {
+    if (reqFieldSelections[req.id]) return reqFieldSelections[req.id];
+    return req.approvedFields ?? [];
+  }
+
+  function handleToggleRequestField(req: DocChangeRequest, field: ProposedChangeField) {
+    const current = getSelectedFieldsForRequest(req);
+    const exists = current.includes(field);
+    const next = exists ? current.filter((f) => f !== field) : [...current, field];
+    setReqFieldSelections((prev) => ({ ...prev, [req.id]: next }));
+  }
+
+  function handleConfirmProposedFields(req: DocChangeRequest) {
+    const selected = getSelectedFieldsForRequest(req);
+    const { requests: nextReqs, status } = resolveProposedChangesRequest(req.id, selected);
+    setRequests(nextReqs);
+    refreshAll();
+    showToast(`Protocolo ${req.protocol}: ${status}.`);
+  }
+
+  function handleCreateAccount() {
+    if (!newFullName.trim()) return;
+    const created = createManagedUser({
+      fullName: newFullName,
+      nutiumUsername: newHandle,
+      birthDate: newBirthDate,
+      pin: newPin,
+      role: newRole,
+    });
+    setNewFullName('');
+    setNewHandle('');
+    setNewRole('');
+    refreshAll();
+    openUserDetail(created);
+    showToast('Conta criada com sucesso.');
+  }
+
+  // Inspecting user's Bank in ADM Mode
+  if (inspectApp === 'bank' && selectedUser) {
+    return (
+      <BankScreen
+        adminMode
+        isFrozen={selectedUser.bankFrozen}
+        initialBalance={selectedUser.bankBalance}
+        userProfile={{
+          fullName: selectedUser.fullName,
+          photoUrl: selectedUser.photoUrl,
+          accountStatus: selectedUser.bankFrozen
+            ? 'Congelada'
+            : selectedUser.registrationNumber
+              ? 'Ativa'
+              : 'Pendente',
+          phoneNumber: selectedUser.phoneNumber,
+          nr: selectedUser.registrationNumber,
+        }}
+        onToggleFreeze={(frozen) => {
+          applyUserUpdate(
+            selectedUser.id,
+            { bankFrozen: frozen },
+            frozen
+              ? `Congelou a conta bancária de ${selectedUser.fullName}.`
+              : `Descongelou a conta bancária de ${selectedUser.fullName}.`,
+          );
+        }}
+        onAdjustBalance={(newBalance) => {
+          applyUserUpdate(
+            selectedUser.id,
+            { bankBalance: newBalance },
+            `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)}.`,
+          );
+        }}
+        onClose={() => {
+          setInspectApp(null);
+          refreshAll();
+        }}
+      />
+    );
+  }
+
+  // Inspecting user's Nutium in ADM Mode
+  if (inspectApp === 'nutium' && selectedUser) {
+    return (
+      <NutiumScreen
+        adminMode
+        userName={selectedUser.nutiumUsername || selectedUser.fullName}
+        phoneNumber={selectedUser.phoneNumber}
+        isAccountSuspended={selectedUser.nutiumSuspended}
+        isChatSuspended={selectedUser.nutiumChatSuspended}
+        isPostingSuspended={selectedUser.nutiumPostingSuspended}
+        onUpdateModeration={(updates) => {
+          const actions: string[] = [];
+          if (updates.nutiumSuspended !== undefined) {
+            actions.push(updates.nutiumSuspended ? 'suspendeu conta' : 'reativou conta');
+          }
+          if (updates.nutiumChatSuspended !== undefined) {
+            actions.push(updates.nutiumChatSuspended ? 'suspendeu chat' : 'liberou chat');
+          }
+          if (updates.nutiumPostingSuspended !== undefined) {
+            actions.push(
+              updates.nutiumPostingSuspended
+                ? 'suspendeu publicados/destaques'
+                : 'liberou publicados/destaques',
+            );
+          }
+          applyUserUpdate(
+            selectedUser.id,
+            updates,
+            `No Nutium de ${selectedUser.fullName}: ${actions.join(', ')}.`,
+          );
+        }}
+        onClose={() => {
+          setInspectApp(null);
+          refreshAll();
+        }}
+      />
+    );
+  }
+
+  const openRequestsCount = requests.filter((r) => r.status === 'Em análise').length;
+  // Sorted oldest to newest (da mais antiga para a mais nova em baixo)
+  const sortedRequestsOldestFirst = [...requests].sort((a, b) => a.createdAt - b.createdAt);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredUsers = users.filter((u) => {
+    if (!normalizedQuery) return true;
+    return (
+      u.fullName.toLowerCase().includes(normalizedQuery) ||
+      u.nutiumUsername.toLowerCase().includes(normalizedQuery) ||
+      (u.registrationNumber || '').toLowerCase().includes(normalizedQuery) ||
+      (u.phoneNumber || '').toLowerCase().includes(normalizedQuery) ||
+      (u.role || '').toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  return (
+    <main className="adm-screen" aria-label="Painel ADM Nacional">
+      {/* Top Header: Left Exit | Center Search Bar | Right Requests Queue Button */}
+      <header className="adm-header">
+        <button
+          type="button"
+          className="adm-header-btn"
+          onClick={() => {
+            if (view === 'user-detail' || view === 'create-user') {
+              setView('users');
+            } else {
+              onClose();
+            }
+          }}
+          aria-label={view === 'users' ? 'Sair do ADM Nacional' : 'Voltar para lista de usuários'}
+        >
+          ←
+        </button>
+
+        <input
+          type="search"
+          className="adm-search-input"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            if (view !== 'users') setView('users');
+          }}
+          placeholder="Pesquisar usuário, NR ou cargo..."
+          aria-label="Pesquisar usuário"
+        />
+
+        <button
+          type="button"
+          className={`adm-header-btn adm-header-req-btn ${
+            view === 'requests' ? 'adm-header-btn--active' : ''
+          }`}
+          onClick={() => setView(view === 'requests' ? 'users' : 'requests')}
+          aria-label="Ver solicitações (mais antiga para mais nova)"
+          title="Solicitações"
+        >
+          📋
+          {openRequestsCount > 0 && <span className="adm-req-badge">{openRequestsCount}</span>}
+        </button>
+      </header>
+
+      {/* Secondary Navigation Strip */}
+      <nav className="adm-subnav" aria-label="Seções do ADM Nacional">
+        <button
+          type="button"
+          className={`adm-subnav-btn ${view === 'users' || view === 'user-detail' ? 'adm-subnav-btn--active' : ''}`}
+          onClick={() => setView('users')}
+        >
+          Usuários ({users.length})
+        </button>
+        <button
+          type="button"
+          className={`adm-subnav-btn ${view === 'requests' ? 'adm-subnav-btn--active' : ''}`}
+          onClick={() => setView('requests')}
+        >
+          Solicitações ({openRequestsCount})
+        </button>
+        <button
+          type="button"
+          className={`adm-subnav-btn ${view === 'activities' ? 'adm-subnav-btn--active' : ''}`}
+          onClick={() => {
+            setActivities(loadActivityLog());
+            setView('activities');
+          }}
+        >
+          Atividades
+        </button>
+        <button
+          type="button"
+          className={`adm-subnav-btn ${view === 'create-user' ? 'adm-subnav-btn--active' : ''}`}
+          onClick={() => setView('create-user')}
+        >
+          + Conta
+        </button>
+      </nav>
+
+      {saveToast && (
+        <div className="adm-toast" role="status">
+          {saveToast}
+        </div>
+      )}
+
+      <div className="adm-body">
+        {/* VIEW: Users Cards List */}
+        {view === 'users' && (
+          <section className="adm-users-list" aria-label="Lista de usuários">
+            {filteredUsers.length === 0 ? (
+              <p className="adm-empty-text">Nenhum usuário encontrado.</p>
+            ) : (
+              filteredUsers.map((user) => {
+                const openCount = requests.filter(
+                  (r) => r.userId === user.id && r.status === 'Em análise',
+                ).length;
+
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    className="adm-user-card"
+                    onClick={() => openUserDetail(user)}
+                  >
+                    <div className="adm-user-avatar">
+                      {user.photoUrl ? (
+                        <img src={user.photoUrl} alt="" className="profile-photo-img" />
+                      ) : (
+                        <NavUserIcon />
+                      )}
+                    </div>
+
+                    <div className="adm-user-info">
+                      <div className="adm-user-name-row">
+                        <span className="adm-user-name">{user.fullName}</span>
+                        {user.isAdmin && <span className="adm-tag adm-tag--adm">ADM</span>}
+                        {user.nutiumSuspended && (
+                          <span className="adm-tag adm-tag--danger">Suspenso</span>
+                        )}
+                      </div>
+                      <p className="adm-user-meta">
+                        Nascimento: <strong>{formatBirthDateDisplay(user.birthDate)}</strong> •
+                        Senha: <strong>{user.pin || '—'}</strong>
+                      </p>
+                      <p className="adm-user-meta">
+                        Cargo: <strong>{user.role || 'Nenhum declarado'}</strong>
+                      </p>
+                      <p className="adm-user-meta">
+                        Solicitações em aberto: <strong>{openCount}</strong>
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </section>
+        )}
+
+        {/* VIEW: All Requests (Oldest -> Newest) */}
+        {view === 'requests' && (
+          <section className="adm-requests-list" aria-label="Solicitações em ordem cronológica">
+            <h2 className="adm-section-title">
+              Solicitações (mais antiga → mais nova)
+            </h2>
+            {sortedRequestsOldestFirst.length === 0 ? (
+              <p className="adm-empty-text">Nenhuma solicitação registrada.</p>
+            ) : (
+              sortedRequestsOldestFirst.map((req) => {
+                const pc = req.proposedChanges;
+                const hasProposedFields = Boolean(pc && (pc.fullName || pc.birthDate || pc.photoUrl));
+                const selectedFields = getSelectedFieldsForRequest(req);
+
+                return (
+                  <article key={req.id} className="adm-request-card">
+                    <div className="adm-request-head">
+                      <span className="adm-request-protocol">
+                        Protocolo – {req.protocol}
+                      </span>
+                      <span className={`docs-protocol-badge ${getStatusBadgeClass(req.status)}`}>
+                        {req.status}
+                      </span>
+                    </div>
+                    <p className="adm-request-author">
+                      Usuário: <strong>{req.userName}</strong> •{' '}
+                      {new Date(req.createdAt).toLocaleString('pt-BR')}
+                    </p>
+                    <p className="adm-request-desc">{req.description}</p>
+
+                    {hasProposedFields && pc ? (
+                      <div className="adm-proposed-approval">
+                        <p className="adm-proposed-hint">
+                          Selecione os itens liberados para aplicação:
+                        </p>
+
+                        <div className="adm-proposed-list">
+                          {pc.fullName && (
+                            <button
+                              type="button"
+                              className={`adm-proposed-item ${
+                                selectedFields.includes('fullName')
+                                  ? 'adm-proposed-item--selected'
+                                  : ''
+                              }`}
+                              onClick={() => handleToggleRequestField(req, 'fullName')}
+                            >
+                              <span className="adm-proposed-check" aria-hidden="true">
+                                {selectedFields.includes('fullName') ? '✓' : ''}
+                              </span>
+                              <span className="adm-proposed-text">
+                                <strong>Nome completo:</strong> {pc.fullName}
+                              </span>
+                            </button>
+                          )}
+
+                          {pc.birthDate && (
+                            <button
+                              type="button"
+                              className={`adm-proposed-item ${
+                                selectedFields.includes('birthDate')
+                                  ? 'adm-proposed-item--selected'
+                                  : ''
+                              }`}
+                              onClick={() => handleToggleRequestField(req, 'birthDate')}
+                            >
+                              <span className="adm-proposed-check" aria-hidden="true">
+                                {selectedFields.includes('birthDate') ? '✓' : ''}
+                              </span>
+                              <span className="adm-proposed-text">
+                                <strong>Data de nascimento:</strong>{' '}
+                                {formatBirthDateDisplay(pc.birthDate)}
+                              </span>
+                            </button>
+                          )}
+
+                          {pc.photoUrl && (
+                            <button
+                              type="button"
+                              className={`adm-proposed-item ${
+                                selectedFields.includes('photoUrl')
+                                  ? 'adm-proposed-item--selected'
+                                  : ''
+                              }`}
+                              onClick={() => handleToggleRequestField(req, 'photoUrl')}
+                            >
+                              <span className="adm-proposed-check" aria-hidden="true">
+                                {selectedFields.includes('photoUrl') ? '✓' : ''}
+                              </span>
+                              <img
+                                src={pc.photoUrl}
+                                alt="Nova foto proposta"
+                                className="adm-proposed-thumb"
+                              />
+                              <span className="adm-proposed-text">
+                                <strong>Foto de Perfil/Registro</strong>
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="adm-proposed-actions">
+                          <button
+                            type="button"
+                            className="adm-primary-btn adm-proposed-confirm-btn"
+                            onClick={() => handleConfirmProposedFields(req)}
+                          >
+                            {selectedFields.length === 0
+                              ? 'Rejeitar solicitação'
+                              : 'Confirmar liberação'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="adm-status-actions">
+                        {ALL_REQUEST_STATUSES.map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            className={`adm-status-btn ${
+                              req.status === st ? 'adm-status-btn--active' : ''
+                            }`}
+                            onClick={() => handleChangeRequestStatus(req.id, st)}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </section>
+        )}
+
+        {/* VIEW: Activity Log */}
+        {view === 'activities' && (
+          <section className="adm-activities-list" aria-label="Registro de atividades">
+            <h2 className="adm-section-title">Atividades da Plataforma</h2>
+            {activities.length === 0 ? (
+              <p className="adm-empty-text">Nenhuma atividade registrada ainda.</p>
+            ) : (
+              activities.map((entry) => (
+                <div key={entry.id} className="adm-activity-item">
+                  <div className="adm-activity-top">
+                    <span className="adm-activity-actor">{entry.actorName}</span>
+                    <span className="adm-activity-time">
+                      {new Date(entry.timestamp).toLocaleString('pt-BR')}
+                    </span>
+                  </div>
+                  <p className="adm-activity-summary">{entry.summary}</p>
+                </div>
+              ))
+            )}
+          </section>
+        )}
+
+        {/* VIEW: Create Nutium / User Account */}
+        {view === 'create-user' && (
+          <section className="adm-detail-card" aria-label="Criar nova conta Nutium">
+            <h2 className="adm-section-title">Criar nova conta (Traditio / Nutium)</h2>
+            <div className="adm-form-grid">
+              <label className="adm-field">
+                <span>Nome completo</span>
+                <input
+                  type="text"
+                  className="adm-input"
+                  value={newFullName}
+                  onChange={(e) => setNewFullName(e.target.value)}
+                  placeholder="Nome do usuário"
+                />
+              </label>
+              <label className="adm-field">
+                <span>Usuário Nutium (até 10 caracteres)</span>
+                <input
+                  type="text"
+                  maxLength={10}
+                  className="adm-input"
+                  value={newHandle}
+                  onChange={(e) => setNewHandle(e.target.value.replace(/\s+/g, ''))}
+                  placeholder="Ex: MariaSilva"
+                />
+              </label>
+              <label className="adm-field">
+                <span>Data de nascimento</span>
+                <input
+                  type="date"
+                  className="adm-input"
+                  value={newBirthDate}
+                  onChange={(e) => setNewBirthDate(e.target.value)}
+                />
+              </label>
+              <label className="adm-field">
+                <span>Senha (4 dígitos)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  className="adm-input"
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                />
+              </label>
+              <label className="adm-field">
+                <span>Cargo inicial</span>
+                <input
+                  type="text"
+                  className="adm-input"
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value)}
+                  placeholder="Ex: Ministro, Cidadão..."
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="adm-primary-btn"
+              onClick={handleCreateAccount}
+              disabled={!newFullName.trim()}
+            >
+              Criar conta
+            </button>
+          </section>
+        )}
+
+        {/* VIEW: User Detail Inspector */}
+        {view === 'user-detail' && selectedUser && (
+          <section className="adm-detail-wrap" aria-label={`Detalhes de ${selectedUser.fullName}`}>
+            {/* App Inspection Launchers (Nutium & Banco) */}
+            <div className="adm-app-launch-row">
+              <button
+                type="button"
+                className="adm-app-btn adm-app-btn--nutium"
+                onClick={() => setInspectApp('nutium')}
+              >
+                Abrir Nutium
+              </button>
+              <button
+                type="button"
+                className="adm-app-btn adm-app-btn--bank"
+                onClick={() => setInspectApp('bank')}
+              >
+                Abrir Banco
+              </button>
+            </div>
+
+            {/* Editable Profile, Documentation & Nutium Data */}
+            <div className="adm-detail-card">
+              <h2 className="adm-section-title">Dados Gerais, Perfil e Cargo</h2>
+              <div className="adm-form-grid">
+                <label className="adm-field">
+                  <span>Nome completo</span>
+                  <input
+                    type="text"
+                    className="adm-input"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Usuário Nutium</span>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    className="adm-input"
+                    value={draftHandle}
+                    onChange={(e) => setDraftHandle(e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Data de nascimento</span>
+                  <input
+                    type="date"
+                    className="adm-input"
+                    value={draftBirthDate}
+                    onChange={(e) => setDraftBirthDate(e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Senha (4 dígitos)</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    className="adm-input"
+                    value={draftPin}
+                    onChange={(e) => setDraftPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Primeiro ano na Tradição</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    className="adm-input"
+                    value={draftFirstYear}
+                    onChange={(e) =>
+                      setDraftFirstYear(e.target.value.replace(/\D/g, '').slice(0, 4))
+                    }
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Telefone</span>
+                  <input
+                    type="text"
+                    className="adm-input"
+                    value={draftPhone}
+                    onChange={(e) => setDraftPhone(e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Cargo / Ocupação</span>
+                  <input
+                    type="text"
+                    className="adm-input"
+                    value={draftRole}
+                    onChange={(e) => setDraftRole(e.target.value)}
+                    placeholder="Atribuir ou editar cargo..."
+                  />
+                </label>
+              </div>
+              <p className="adm-readonly-meta">
+                NR: <strong>{selectedUser.registrationNumber || '(Não possui)'}</strong> • Saldo
+                Bancário: <strong>S$ {selectedUser.bankBalance.toFixed(2)}</strong>
+              </p>
+              <button type="button" className="adm-primary-btn" onClick={handleSaveUserFields}>
+                Salvar alterações de dados
+              </button>
+            </div>
+
+            {/* Citizenship, Political Permission & Admin Privilege */}
+            <div className="adm-detail-card">
+              <h2 className="adm-section-title">Cidadania, Política e Privilégios</h2>
+              <div className="adm-toggle-grid">
+                <button
+                  type="button"
+                  className={`adm-toggle-btn ${
+                    selectedUser.registrationNumber ? 'adm-toggle-btn--danger' : 'adm-toggle-btn--ok'
+                  }`}
+                  onClick={() => {
+                    if (selectedUser.registrationNumber) {
+                      applyUserUpdate(
+                        selectedUser.id,
+                        { revokeCitizenship: true },
+                        `Revogou a cidadania de ${selectedUser.fullName}.`,
+                      );
+                    } else {
+                      applyUserUpdate(
+                        selectedUser.id,
+                        { grantCitizenship: true },
+                        `Concedeu cidadania a ${selectedUser.fullName}.`,
+                      );
+                    }
+                  }}
+                >
+                  {selectedUser.registrationNumber ? 'Revogar cidadania' : 'Conceder cidadania'}
+                </button>
+
+                <button
+                  type="button"
+                  className={`adm-toggle-btn ${
+                    selectedUser.politicalPermission ? 'adm-toggle-btn--danger' : 'adm-toggle-btn--ok'
+                  }`}
+                  onClick={() =>
+                    applyUserUpdate(
+                      selectedUser.id,
+                      { politicalPermission: !selectedUser.politicalPermission },
+                      selectedUser.politicalPermission
+                        ? `Suspendeu permissão política de ${selectedUser.fullName}.`
+                        : `Restaurou permissão política de ${selectedUser.fullName}.`,
+                    )
+                  }
+                >
+                  {selectedUser.politicalPermission
+                    ? 'Suspender permissão política'
+                    : 'Liberar permissão política'}
+                </button>
+
+                <button
+                  type="button"
+                  className={`adm-toggle-btn ${selectedUser.isAdmin ? 'adm-toggle-btn--ok' : ''}`}
+                  onClick={() =>
+                    applyUserUpdate(
+                      selectedUser.id,
+                      { isAdmin: !selectedUser.isAdmin },
+                      selectedUser.isAdmin
+                        ? `Removeu privilégio ADM Nacional de ${selectedUser.fullName}.`
+                        : `Concedeu privilégio ADM Nacional a ${selectedUser.fullName}.`,
+                    )
+                  }
+                >
+                  {selectedUser.isAdmin ? 'Remover ADM Nacional' : 'Tornar ADM Nacional'}
+                </button>
+              </div>
+            </div>
+
+            {/* App Access Restrictions */}
+            <div className="adm-detail-card">
+              <h2 className="adm-section-title">Restrição de Aplicativos</h2>
+              <p className="adm-hint">Toque para restringir (vermelho) ou liberar acesso:</p>
+              <div className="adm-app-chips">
+                {ALL_APP_IDS.map((appId) => {
+                  const restricted = selectedUser.restrictedApps.includes(appId);
+                  return (
+                    <button
+                      key={appId}
+                      type="button"
+                      className={`adm-app-chip ${restricted ? 'adm-app-chip--blocked' : ''}`}
+                      onClick={() => handleToggleRestrictedApp(appId)}
+                    >
+                      {ALL_APPS[appId].label.replace('\n', ' ')}
+                      {restricted ? ' (Bloqueado)' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
