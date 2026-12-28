@@ -21,6 +21,7 @@ export interface PoliticalParty {
   presidentUserId?: string;
   members: PartyMember[];
   blockedByAdmin: boolean;
+  createdByAdmin?: boolean;
   createdAt: number;
 }
 
@@ -109,14 +110,20 @@ export function findUserParty(
   return parties.find((p) => isMemberOfParty(p, userId, nr)) ?? null;
 }
 
+export function isPartyBelowMinMembers(party: PoliticalParty): boolean {
+  if (party.createdByAdmin) return false;
+  return party.members.length < 2;
+}
+
 export function isPartyLegallyActive(party: PoliticalParty): boolean {
-  return party.members.length >= 2 && !party.blockedByAdmin;
+  return !isPartyBelowMinMembers(party) && !party.blockedByAdmin;
 }
 
 export function createPoliticalParty(input: {
   acronym: string;
   name: string;
   creatorUserId?: string;
+  isAdmin?: boolean;
   founders: { fullName: string; registrationNumber: string; userId?: string }[];
 }): { ok: true; party: PoliticalParty; parties: PoliticalParty[] } | { ok: false; error: string } {
   const acronym = input.acronym.trim().toUpperCase();
@@ -128,8 +135,18 @@ export function createPoliticalParty(input: {
   if (!name) {
     return { ok: false, error: 'Informe o nome do partido.' };
   }
-  if (input.founders.length !== 3) {
+
+  const effectiveFounders = input.isAdmin
+    ? input.founders.filter(
+        (f, idx) => idx === 0 || Boolean(f.fullName.trim() || normalizeNR(f.registrationNumber)),
+      )
+    : input.founders;
+
+  if (!input.isAdmin && effectiveFounders.length !== 3) {
     return { ok: false, error: 'São necessários 3 fundadores (você + 2 pessoas).' };
+  }
+  if (effectiveFounders.length < 1) {
+    return { ok: false, error: 'Informe ao menos o fundador principal.' };
   }
 
   const existing = loadParties();
@@ -141,8 +158,8 @@ export function createPoliticalParty(input: {
   const now = Date.now();
   const members: PartyMember[] = [];
 
-  for (let i = 0; i < input.founders.length; i += 1) {
-    const f = input.founders[i];
+  for (let i = 0; i < effectiveFounders.length; i += 1) {
+    const f = effectiveFounders[i];
     const fullName = f.fullName.trim();
     const normNr = normalizeNR(f.registrationNumber);
 
@@ -156,7 +173,7 @@ export function createPoliticalParty(input: {
       };
     }
     if (seenNRs.has(normNr)) {
-      return { ok: false, error: 'Os 3 Números de Registro (NR) devem ser diferentes.' };
+      return { ok: false, error: 'Os Números de Registro (NR) devem ser diferentes.' };
     }
     seenNRs.add(normNr);
 
@@ -186,6 +203,7 @@ export function createPoliticalParty(input: {
     presidentUserId: input.creatorUserId || members[0].userId,
     members,
     blockedByAdmin: false,
+    createdByAdmin: Boolean(input.isAdmin),
     createdAt: now,
   };
 

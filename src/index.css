@@ -5086,11 +5086,11 @@ button {
 .profile-body {
   flex: 1;
   min-height: 0;
-  padding: clamp(10px, 1.5dvh, 14px) 20px calc(clamp(10px, 1.6dvh, 16px) + env(safe-area-inset-bottom));
+  padding: clamp(6px, 1dvh, 12px) 20px calc(clamp(12px, 1.8dvh, 18px) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(6px, 1.1dvh, 12px);
+  justify-content: space-evenly;
+  gap: clamp(8px, 1.2dvh, 14px);
   overflow: hidden;
 }
 
@@ -9447,4 +9447,410 @@ button {
 .partidos-confirm-actions {
   display: flex;
   gap: 8px;
+}
+
+.partidos-flag-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.partidos-logo-word {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: #1da8a4;
+  margin-top: -2px;
+}
+
+.partidos-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  display: block;
+}
+
+.partidos-flag-box--sm {
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+}
+
+.partidos-manage-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.partidos-manage-logo-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.partidos-outline-btn--sm {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.partidos-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd7ec;
+  background-color: #f8faff;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.84rem;
+  color: #162442;
+  resize: vertical;
+}
+
+.partidos-cand-option-btn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1.5px solid #cbd7ec;
+  background-color: #f6f9ff;
+  color: #1e3578;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
+  text-align: left;
+}
+
+.partidos-cand-option-btn--active {
+  background-color: #2463eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+/* =========================================
+   Seu Partido — Full-Screen Party Detail View
+   ========================================= */
+
+.partido-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top)) 18px 8px;
+  flex-shrink: 0;
+}
+
+.partido-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #1e3578;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.98rem;
+  box-shadow: 0 4px 14px rgba(26, 45, 109, 0.08);
+}
+
+.partido-detail-page-title {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.7rem;
+  color: #1e3578;
+}
+
+.partido-detail-body {
+  gap: 14px;
+  padding-bottom: 18px;
+}
+
+.partido-hero-card {
+  background-color: #ffffff;
+  border-radius: 28px;
+  padding: 24px 20px 22px;
+  box-shadow: 0 8px 24px rgba(26, 45, 109, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.partido-hero-logo-box {
+  width: 112px;
+  height: 112px;
+  border-radius: 22px;
+  background-color: #eef4fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.partido-hero-acronym {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.55rem;
+  line-height: 1.15;
+  color: #1e3578;
+}
+
+.partido-hero-name {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 400;
+  font-size: 1.02rem;
+  color: #7c89a3;
+}
+
+.partido-action-pill {
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 20px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(26, 45, 109, 0.1);
+}
+
+.partido-action-pill--join {
+  background-color: #11b0bd;
+  color: #ffffff;
+}
+
+.partido-action-pill--affiliated {
+  background-color: #e6f5ec;
+  border: 2px solid #1f7443;
+  color: #165c34;
+}
+
+.partido-action-pill--manage {
+  background-color: #1e3578;
+  color: #ffffff;
+}
+
+.partido-info-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.partido-info-label {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  color: #1e3578;
+  text-transform: uppercase;
+}
+
+.partido-info-pill {
+  width: 100%;
+  min-height: 50px;
+  background-color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 44px;
+  box-shadow: 0 6px 18px rgba(26, 45, 109, 0.05);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.partido-info-pill-icon {
+  position: absolute;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.partido-info-pill-text {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 1.02rem;
+  color: #1e3578;
+}
+
+.partido-statute-card {
+  width: 100%;
+  min-height: 150px;
+  background-color: #ffffff;
+  border-radius: 26px;
+  padding: 18px 20px 20px 48px;
+  box-shadow: 0 6px 18px rgba(26, 45, 109, 0.05);
+  position: relative;
+}
+
+.partido-statute-icon {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.partido-statute-text {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 400;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: #1e3578;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: center;
+  padding-right: 26px;
+}
+
+.partido-members-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.partido-select-banner {
+  background-color: #e4ecff;
+  border: 1.5px solid #2463eb;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.78rem;
+  color: #162442;
+  line-height: 1.4;
+}
+
+.partido-members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.partido-member-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 22px;
+  padding: 12px 16px;
+  box-shadow: 0 6px 18px rgba(26, 45, 109, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border: 2px solid transparent;
+  transition: border-color 140ms ease, transform 120ms ease;
+}
+
+.partido-member-card--selectable {
+  border-color: #93b4f7;
+  cursor: pointer;
+}
+
+.partido-member-card--selectable:active {
+  transform: scale(0.985);
+}
+
+.partido-member-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #eff3f9;
+  border: 2px solid #dce5f7;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.partido-member-avatar svg {
+  width: 32px;
+  height: 32px;
+}
+
+.partido-member-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.partido-member-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.partido-member-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.04rem;
+  color: #1e3578;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.partido-candidate-tag {
+  align-self: flex-start;
+  background-color: #e4ecff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+}
+
+.partido-blocked-tag {
+  align-self: flex-start;
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.66rem;
+}
+
+.partido-detail-footer {
+  padding: 10px 18px calc(16px + env(safe-area-inset-bottom));
+  flex-shrink: 0;
+}
+
+.partido-select-cand-btn {
+  width: 100%;
+  height: 58px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #2a6df4 0%, #1d56d8 100%);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(36, 99, 235, 0.3);
+}
+
+.partido-select-cand-btn--done {
+  background: linear-gradient(180deg, #1f7443 0%, #165c34 100%);
+}
+
+.partido-select-cand-btn:disabled {
+  background: #a8b5cf;
+  box-shadow: none;
+  cursor: not-allowed;
 }
