@@ -25,6 +25,7 @@ interface ParliamentPlenaryScreenProps {
   currentUserId: string;
   currentUserName: string;
   currentUserRole?: string;
+  isAdmin?: boolean;
   initialBillId?: string | null;
   onExit: () => void;
 }
@@ -71,10 +72,14 @@ export function ParliamentPlenaryScreen({
   currentUserId,
   currentUserName,
   currentUserRole,
+  isAdmin = false,
   initialBillId = null,
   onExit,
 }: ParliamentPlenaryScreenProps) {
-  const isPM = isPrimeMinisterRole(currentUserRole);
+  const isActualParliamentMember = isParliamentMemberRole(currentUserRole);
+  const isActualPM = isPrimeMinisterRole(currentUserRole);
+  // ADM can see and perform all Prime Minister actions without occupying the PM seat/role
+  const isPM = isActualPM || isAdmin;
 
   const [bills, setBills] = useState<ParliamentBill[]>(() => loadParliamentBills());
   const [selectedBillId, setSelectedBillId] = useState<string | null>(() => {
@@ -125,12 +130,12 @@ export function ParliamentPlenaryScreen({
     isPrimeMinister: isPrimeMinisterRole(u.role),
   }));
 
-  if (!seats.some((s) => s.id === currentUserId)) {
+  if (isActualParliamentMember && !seats.some((s) => s.id === currentUserId)) {
     seats.unshift({
       id: currentUserId,
       fullName: currentUserName,
-      roleTitle: isPM ? 'Primeiro Ministro' : 'Parlamentar',
-      isPrimeMinister: isPM,
+      roleTitle: isActualPM ? 'Primeiro Ministro' : 'Parlamentar',
+      isPrimeMinister: isActualPM,
     });
   }
 
@@ -835,42 +840,95 @@ export function ParliamentPlenaryScreen({
       {/* Bottom Hamburger Menu (EXACT 3 OPTIONS: Conferir lista de pautas, Criar pauta, Sair) */}
       {isMenuOpen && (
         <div
-          className="plenary-modal-backdrop"
+          className="plenary-modal-backdrop plenary-menu-backdrop"
           role="dialog"
           aria-modal="true"
           aria-label="Menu da Plenária"
           onClick={() => setIsMenuOpen(false)}
         >
           <div className="plenary-modal plenary-menu-sheet" onClick={(e) => e.stopPropagation()}>
-            <h2 className="plenary-modal-title">Plenária</h2>
-            <button
-              type="button"
-              className="plenary-menu-action"
-              onClick={() => {
-                setIsMenuOpen(false);
-                setAgendaTab('priorities');
-                setIsAgendaSheetOpen(true);
-              }}
-            >
-              Conferir lista de pautas
-            </button>
-            <button
-              type="button"
-              className="plenary-menu-action"
-              onClick={() => {
-                setIsMenuOpen(false);
-                setIsCreateBillOpen(true);
-              }}
-            >
-              Criar pauta
-            </button>
-            <button
-              type="button"
-              className="plenary-menu-action plenary-menu-action--danger"
-              onClick={onExit}
-            >
-              Sair
-            </button>
+            <div className="plenary-menu-header">
+              <div className="plenary-menu-header-text">
+                <span className="plenary-menu-eyebrow">SESSÃO LEGISLATIVA</span>
+                <h2 className="plenary-menu-title">PLENÁRIA</h2>
+              </div>
+              <button
+                type="button"
+                className="plenary-menu-close"
+                onClick={() => setIsMenuOpen(false)}
+                aria-label="Fechar menu"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="plenary-menu-body">
+              <button
+                type="button"
+                className="plenary-menu-btn"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  setAgendaTab('priorities');
+                  setIsAgendaSheetOpen(true);
+                }}
+              >
+                <span className="plenary-menu-btn-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <rect x="3" y="2.5" width="14" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
+                    <line x1="6.5" y1="7" x2="13.5" y2="7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    <line x1="6.5" y1="10.5" x2="13.5" y2="10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    <line x1="6.5" y1="14" x2="10.5" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span className="plenary-menu-btn-label">Conferir lista de pautas</span>
+                <span className="plenary-menu-btn-chevron" aria-hidden="true">›</span>
+              </button>
+
+              <button
+                type="button"
+                className="plenary-menu-btn"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  setIsCreateBillOpen(true);
+                }}
+              >
+                <span className="plenary-menu-btn-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <path d="M10 4.5V15.5M4.5 10H15.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span className="plenary-menu-btn-label">Criar pauta</span>
+                <span className="plenary-menu-btn-chevron" aria-hidden="true">›</span>
+              </button>
+
+              <div className="plenary-menu-divider" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="plenary-menu-btn plenary-menu-btn--exit"
+                onClick={onExit}
+              >
+                <span className="plenary-menu-btn-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <path
+                      d="M8 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V14.5C3.5 15.6 4.4 16.5 5.5 16.5H8"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M12.5 6.5L16 10L12.5 13.5M15.5 10H8"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className="plenary-menu-btn-label">Sair</span>
+                <span className="plenary-menu-btn-chevron" aria-hidden="true">›</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1154,9 +1212,18 @@ export function ParliamentPlenaryScreen({
           onClick={() => setIsMenuOpen(true)}
           aria-label="Abrir menu da Plenária"
         >
-          <span />
-          <span />
-          <span />
+          <svg
+            width="26"
+            height="21"
+            viewBox="0 0 26 21"
+            fill="none"
+            aria-hidden="true"
+            className="plenary-hamburger-svg"
+          >
+            <rect x="0" y="2" width="26" height="3" rx="1.5" fill="#d4b46a" />
+            <rect x="0" y="9" width="26" height="3" rx="1.5" fill="#d4b46a" />
+            <rect x="0" y="16" width="26" height="3" rx="1.5" fill="#d4b46a" />
+          </svg>
         </button>
       </footer>
     </main>

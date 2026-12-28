@@ -5141,11 +5141,11 @@ export function NutiumScreen({
             onClick={() => setActivePostMenuId((prev) => (prev === post.id ? null : post.id))}
             aria-label="Opções do publicado"
           >
-            <span className="nutium-v-dots nutium-v-dots--small">
-              <span />
-              <span />
-              <span />
-            </span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="5.2" r="2.1" fill="#6E7EDA" />
+              <circle cx="12" cy="12" r="2.1" fill="#6E7EDA" />
+              <circle cx="12" cy="18.8" r="2.1" fill="#6E7EDA" />
+            </svg>
           </button>
 
           {isMenuOpen && (
@@ -5200,7 +5200,7 @@ export function NutiumScreen({
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
-              d="M21 11.5C21 16.194 16.97 20 12 20C10.48 20 9.05 19.64 7.79 19L3 20.5L4.35 16.25C3.5 14.87 3 13.25 3 11.5C3 6.806 7.03 3 12 3C16.97 3 21 6.806 21 11.5Z"
+              d="M20.5 11.7C20.5 16.1 16.7 19.7 12 19.7C10.56 19.7 9.21 19.36 8.02 18.76L3.5 20.2L4.78 16.18C3.97 14.88 3.5 13.34 3.5 11.7C3.5 7.3 7.3 3.7 12 3.7C16.7 3.7 20.5 7.3 20.5 11.7Z"
               stroke="#6E7EDA"
               strokeWidth="2"
               strokeLinejoin="round"
@@ -5215,7 +5215,15 @@ export function NutiumScreen({
           onClick={() => handleToggleFavorite(post.id)}
           aria-label="Curtir publicado"
         >
-          <NutiumHeartIcon filled={post.favorited} size={22} />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 20.2L10.65 18.96C5.85 14.62 2.7 11.75 2.7 8.3C2.7 5.5 4.92 3.6 7.65 3.6C9.22 3.6 10.75 4.35 12 5.55C13.25 4.35 14.78 3.6 16.35 3.6C19.08 3.6 21.3 5.5 21.3 8.3C21.3 11.75 18.15 14.62 13.35 18.96L12 20.2Z"
+              fill={post.favorited ? '#FFFFFF' : 'none'}
+              stroke={post.favorited ? '#FFFFFF' : '#6E7EDA'}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span className="nutium-post-like-count">{post.likesCount}</span>
         </button>
       </div>

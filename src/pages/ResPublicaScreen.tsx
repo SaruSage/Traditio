@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createParliamentBill,
   deleteParliamentBill,
@@ -8,6 +8,13 @@ import {
   type ParliamentBill,
 } from '../utils/parliamentStore';
 import { loadManagedUsers, logActivity } from '../utils/adminStore';
+import {
+  hasUserVotedInElections,
+  isElectionsClosedByAdmin,
+  resetElections,
+} from '../utils/electionsStore';
+import { ElectionResultsScreen } from './ElectionResultsScreen';
+import { ElectionsScreen } from './ElectionsScreen';
 import { ParliamentPlenaryScreen } from './ParliamentPlenaryScreen';
 import { PoliticalPartiesScreen } from './PoliticalPartiesScreen';
 
@@ -28,13 +35,202 @@ type ParlamentoSubSection = 'acessar' | 'historico' | 'pautas' | 'sugerir';
 const RES_PUBLICA_ITEMS: {
   id: ResPublicaSection;
   label: string;
-  imageSrc: string;
+  line1: string;
+  line2?: string;
+  variant: 'parlamento' | 'eleicoes' | 'resultados' | 'filiacao';
 }[] = [
-  { id: 'parlamento', label: 'Parlamento', imageSrc: '/respublica/parlamento.png' },
-  { id: 'eleicoes', label: 'Eleições', imageSrc: '/respublica/eleicoes.png' },
-  { id: 'resultados', label: 'Resultados', imageSrc: '/respublica/resultados.png' },
-  { id: 'filiacao', label: 'Filiação', imageSrc: '/respublica/filiacao.png' },
+  { id: 'parlamento', label: 'Parlamento', line1: 'PARLAMENTO', variant: 'parlamento' },
+  { id: 'eleicoes', label: 'Eleições', line1: 'ELEIÇÕES', variant: 'eleicoes' },
+  {
+    id: 'resultados',
+    label: 'Resultados das Eleições',
+    line1: 'RESULTADOS',
+    line2: 'DAS ELEIÇÕES',
+    variant: 'resultados',
+  },
+  {
+    id: 'filiacao',
+    label: 'Partido Político',
+    line1: 'PARTIDO',
+    line2: 'POLÍTICO',
+    variant: 'filiacao',
+  },
 ];
+
+function ResPublicaSunIcon() {
+  return (
+    <svg width="52" height="52" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="9.5" fill="#F6BE28" />
+      {/* 4 cardinal diamond rays */}
+      <path d="M32 6L35.4 15.5L32 19L28.6 15.5L32 6Z" fill="#F6BE28" />
+      <path d="M32 58L35.4 48.5L32 45L28.6 48.5L32 58Z" fill="#F6BE28" />
+      <path d="M6 32L15.5 28.6L19 32L15.5 35.4L6 32Z" fill="#F6BE28" />
+      <path d="M58 32L48.5 28.6L45 32L48.5 35.4L58 32Z" fill="#F6BE28" />
+      {/* 4 diagonal smaller rays */}
+      <path d="M13.6 13.6L21.5 18.2L22.2 22.2L18.2 21.5L13.6 13.6Z" fill="#F6BE28" />
+      <path d="M50.4 13.6L45.8 21.5L41.8 22.2L42.5 18.2L50.4 13.6Z" fill="#F6BE28" />
+      <path d="M13.6 50.4L18.2 42.5L22.2 41.8L21.5 45.8L13.6 50.4Z" fill="#F6BE28" />
+      <path d="M50.4 50.4L42.5 45.8L41.8 41.8L45.8 42.5L50.4 50.4Z" fill="#F6BE28" />
+    </svg>
+  );
+}
+
+function ResPublicaCardIcon({ variant }: { variant: 'parlamento' | 'eleicoes' | 'resultados' | 'filiacao' }) {
+  if (variant === 'parlamento') {
+    return (
+      <svg width="54" height="54" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+        {/* Left wing palace */}
+        <rect x="6" y="32" width="32" height="19" rx="1" fill="#FFFFFF" />
+        <rect x="8" y="27" width="4" height="5" fill="#FFFFFF" />
+        <rect x="14" y="29" width="3" height="3" fill="#FFFFFF" />
+        <rect x="20" y="29" width="3" height="3" fill="#FFFFFF" />
+        <rect x="26" y="29" width="3" height="3" fill="#FFFFFF" />
+        <rect x="31" y="26" width="5" height="6" fill="#FFFFFF" />
+        {/* Windows left wing */}
+        <rect x="9" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="13.5" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="18" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="22.5" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="27" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="31.5" y="36" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="9" y="42" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="13.5" y="42" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="18" y="42" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="22.5" y="42" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="27" y="42" width="2.5" height="3.2" fill="#14502B" />
+        <rect x="31.5" y="42" width="2.5" height="3.2" fill="#14502B" />
+        {/* Clock tower (Big Ben style) */}
+        <path d="M46 7L49.5 16H42.5L46 7Z" fill="#FFFFFF" />
+        <rect x="40" y="16" width="12" height="35" rx="1" fill="#FFFFFF" />
+        <rect x="38.5" y="18" width="15" height="11" rx="1" fill="#FFFFFF" />
+        <circle cx="46" cy="23.5" r="4.2" fill="#F6BE28" stroke="#14502B" strokeWidth="1.2" />
+        <path d="M46 21V23.5L47.8 24.5" stroke="#14502B" strokeWidth="1.2" strokeLinecap="round" />
+        <rect x="42" y="32" width="2.2" height="4" fill="#14502B" />
+        <rect x="45" y="32" width="2.2" height="4" fill="#14502B" />
+        <rect x="48" y="32" width="2.2" height="4" fill="#14502B" />
+        <rect x="42" y="38.5" width="2.2" height="4" fill="#14502B" />
+        <rect x="45" y="38.5" width="2.2" height="4" fill="#14502B" />
+        <rect x="48" y="38.5" width="2.2" height="4" fill="#14502B" />
+        <rect x="42" y="45" width="2.2" height="4" fill="#14502B" />
+        <rect x="45" y="45" width="2.2" height="4" fill="#14502B" />
+        <rect x="48" y="45" width="2.2" height="4" fill="#14502B" />
+      </svg>
+    );
+  }
+
+  if (variant === 'eleicoes') {
+    return (
+      <svg width="54" height="54" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+        {/* Ballot paper */}
+        <rect x="20" y="9" width="20" height="20" rx="2.5" fill="#FFFFFF" />
+        <path
+          d="M25.5 19L28.8 22.3L35 15.8"
+          stroke="#F6BE28"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Box top */}
+        <path d="M10 30L15 23H45L50 30H10Z" fill="#B8D2F2" />
+        <rect x="21" y="25.5" width="18" height="2.4" rx="1.2" fill="#1E3C8A" />
+        {/* Box body */}
+        <rect x="11" y="30" width="38" height="20" rx="3" fill="#DAE8FA" />
+        <rect x="11" y="30" width="38" height="4.5" fill="#9BBCE8" />
+      </svg>
+    );
+  }
+
+  if (variant === 'resultados') {
+    return (
+      <svg width="54" height="54" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+        {/* Chart bars rising from ballot box */}
+        <rect x="17" y="20" width="7" height="12" rx="1.2" fill="#FFFFFF" />
+        <rect x="26.5" y="14" width="7" height="18" rx="1.2" fill="#F6BE28" />
+        <rect x="36" y="10" width="7" height="22" rx="1.2" fill="#78C6DF" />
+        <path
+          d="M38 14.5L39.6 16.1L42.5 13"
+          stroke="#FFFFFF"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Ballot box split */}
+        <rect x="10" y="32" width="40" height="4.5" rx="1.5" fill="#F6BE28" />
+        <path d="M12 36.5H30V50H14C12.9 50 12 49.1 12 48V36.5Z" fill="#FFFFFF" />
+        <path d="M30 36.5H48V48C48 49.1 47.1 50 46 50H30V36.5Z" fill="#78C6DF" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg width="54" height="54" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+      {/* Flagpole */}
+      <line x1="12" y1="11" x2="21" y2="51" stroke="#F6BE28" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="12" cy="10.5" r="2.6" fill="#F6BE28" />
+      {/* Waving flag body */}
+      <path
+        d="M14 13C22 10 29 15 36 16C42 17 47 14 51 12L55 34C50 37 44 39 38 38C31 37 24 33 18 36L14 13Z"
+        fill="#FFFFFF"
+      />
+      {/* Gold stripes */}
+      <path
+        d="M32 16C39 17 45 16 51 13.5L51.8 17.5C46 20 39.5 21 32.8 20L32 16Z"
+        fill="#F6BE28"
+      />
+      <path
+        d="M33.4 22.8C40 23.8 46.5 22.8 52.6 20.4L53.4 24.2C47.5 26.6 41 27.6 34.2 26.6L33.4 22.8Z"
+        fill="#F6BE28"
+      />
+      <path
+        d="M17.2 31.2C23.5 28.6 30.5 31.8 37.5 32.8C43.5 33.6 49 32 54.4 29.6L55 33.2C49.5 35.8 44 37.2 38 36.4C31 35.4 24 32.2 17.8 34.8L17.2 31.2Z"
+        fill="#F6BE28"
+      />
+      {/* Canton stars */}
+      <path
+        d="M23.5 18L24.6 20.4L27.2 20.7L25.2 22.4L25.8 25L23.5 23.7L21.2 25L21.8 22.4L19.8 20.7L22.4 20.4L23.5 18Z"
+        fill="#F6BE28"
+      />
+      <circle cx="19" cy="17.5" r="1.3" fill="#4A8FE7" />
+      <circle cx="28" cy="18.2" r="1.3" fill="#4A8FE7" />
+      <circle cx="19.5" cy="25.5" r="1.3" fill="#4A8FE7" />
+      <circle cx="28.2" cy="25.8" r="1.3" fill="#4A8FE7" />
+    </svg>
+  );
+}
+
+function ResPublicaArrowIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 12H19M19 12L13 6M19 12L13 18"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ResPublicaExitIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M14 7.5V6C14 4.9 13.1 4 12 4H6.5C5.4 4 4.5 4.9 4.5 6V18C4.5 19.1 5.4 20 6.5 20H12C13.1 20 14 19.1 14 18V16.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 12H19.5M19.5 12L16.3 8.8M19.5 12L16.3 15.2"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 const BILL_MAX_CHARS = 600;
 
@@ -163,14 +359,63 @@ export function ResPublicaScreen({
   const [plenaryInitialBillId, setPlenaryInitialBillId] = useState<string | null>(null);
   const [bills, setBills] = useState<ParliamentBill[]>(() => loadParliamentBills());
   const [selectedHistoryBill, setSelectedHistoryBill] = useState<ParliamentBill | null>(null);
+  const [resPublicaToast, setResPublicaToast] = useState<string | null>(null);
+  const [isResetElectionsModalOpen, setIsResetElectionsModalOpen] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
   const lastHistoryTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  function showResPublicaToast(message: string) {
+    setResPublicaToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setResPublicaToast(null);
+      toastTimerRef.current = null;
+    }, 4000);
+  }
+
+  function handleSelectResPublicaItem(id: ResPublicaSection) {
+    if (id === 'eleicoes') {
+      if (isElectionsClosedByAdmin()) {
+        showResPublicaToast('As eleições foram encerradas.');
+        return;
+      }
+      const voterId = currentUser?.id || 'guest';
+      if (hasUserVotedInElections(voterId)) {
+        showResPublicaToast('Você já votou nas eleições.');
+        return;
+      }
+    }
+    setActiveSection(id);
+  }
+
+  function handleConfirmResetElections() {
+    if (!isAdmin) return;
+    resetElections();
+    setIsResetElectionsModalOpen(false);
+    logActivity(
+      currentUser?.fullName || 'ADM Nacional',
+      'adm',
+      'Reiniciou as eleições (votos e pesquisas zerados).',
+    );
+    showResPublicaToast('Eleições reiniciadas com sucesso.');
+  }
 
   // Sugerir Pauta form state
   const [billTitle, setBillTitle] = useState('');
   const [billDesc, setBillDesc] = useState('');
   const [billFeedback, setBillFeedback] = useState<string | null>(null);
 
-  const canAccessParliament = isParliamentMemberRole(currentUser?.role);
+  const canAccessParliament = isParliamentMemberRole(currentUser?.role) || isAdmin;
 
   function refreshBills() {
     setBills(loadParliamentBills());
@@ -251,6 +496,27 @@ export function ResPublicaScreen({
     refreshBills();
   }
 
+  // Full-screen Resultados das Eleições
+  if (activeSection === 'resultados') {
+    return (
+      <ElectionResultsScreen
+        currentUserName={currentUser?.fullName}
+        isAdmin={isAdmin}
+        onClose={() => setActiveSection(null)}
+      />
+    );
+  }
+
+  // Full-screen Eleições (Pesquisa -> Parlamentar -> Presidente -> Fim)
+  if (activeSection === 'eleicoes') {
+    return (
+      <ElectionsScreen
+        currentUser={currentUser}
+        onExit={() => setActiveSection(null)}
+      />
+    );
+  }
+
   // Full-screen Partidos Políticos (Filiação)
   if (activeSection === 'filiacao') {
     return (
@@ -262,13 +528,14 @@ export function ResPublicaScreen({
     );
   }
 
-  // Full-screen Sessão Plenária (only Parlamentar / Primeiro Ministro(a))
+  // Full-screen Sessão Plenária (Parlamentar / Primeiro Ministro(a) / ADM invisível)
   if (activeSection === 'parlamento' && parlamentoSub === 'acessar' && canAccessParliament) {
     return (
       <ParliamentPlenaryScreen
         currentUserId={currentUser?.id || 'me'}
         currentUserName={currentUser?.fullName || 'Parlamentar'}
         currentUserRole={currentUser?.role}
+        isAdmin={isAdmin}
         initialBillId={plenaryInitialBillId}
         onExit={() => {
           setPlenaryInitialBillId(null);
@@ -679,13 +946,66 @@ export function ResPublicaScreen({
 
   return (
     <main className="respublica-screen" aria-label="Res Publica">
-      {/* Top header area aligned with bg.png blue banner */}
-      <div className="respublica-header-spacer" aria-hidden="true" />
+      {resPublicaToast && (
+        <div className="respublica-voted-toast" role="status" aria-live="polite">
+          {resPublicaToast}
+        </div>
+      )}
+
+      {isResetElectionsModalOpen && isAdmin && (
+        <div
+          className="elections-menu-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reiniciar eleições"
+          onClick={() => setIsResetElectionsModalOpen(false)}
+        >
+          <div className="elections-menu-card" onClick={(e) => e.stopPropagation()}>
+            <div className="elections-menu-head">
+              <span className="elections-menu-title">REINICIAR ELEIÇÕES</span>
+              <button
+                type="button"
+                className="elections-menu-close"
+                onClick={() => setIsResetElectionsModalOpen(false)}
+                aria-label="Fechar"
+              >
+                ×
+              </button>
+            </div>
+            <p className="respublica-reset-modal-text">
+              Deseja reiniciar as eleições? Todos os votos registrados e respostas da pesquisa serão
+              apagados e os usuários poderão votar novamente.
+            </p>
+            <div className="respublica-reset-modal-actions">
+              <button
+                type="button"
+                className="respublica-reset-cancel-btn"
+                onClick={() => setIsResetElectionsModalOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="respublica-reset-confirm-btn"
+                onClick={handleConfirmResetElections}
+              >
+                Reiniciar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <header className="respublica-header">
+        <ResPublicaSunIcon />
+        <h1 className="respublica-header-title">RES PUBLICA</h1>
+        <p className="respublica-header-subtitle">PLATAFORMA CÍVICA</p>
+      </header>
 
       <div className="respublica-body">
         {activeItem ? (
           <div className="respublica-section-view">
-            <h1 className="respublica-section-heading">{activeItem.label}</h1>
+            <h2 className="respublica-section-heading">{activeItem.label}</h2>
             <p className="respublica-section-placeholder">
               Esta seção de {activeItem.label} estará disponível em breve.
             </p>
@@ -698,28 +1018,87 @@ export function ResPublicaScreen({
             </button>
           </div>
         ) : (
-          <nav className="respublica-menu" aria-label="Opções de Res Publica">
-            {RES_PUBLICA_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="respublica-menu-btn"
-                onClick={() => setActiveSection(item.id)}
-                aria-label={item.label}
-              >
-                <img
-                  src={item.imageSrc}
-                  alt={item.label}
-                  className="respublica-menu-btn-img"
-                  draggable={false}
-                />
-              </button>
-            ))}
-          </nav>
+          <div className="respublica-menu-wrap">
+            <p className="respublica-menu-label">MENU PRINCIPAL</p>
+            <nav className="respublica-menu" aria-label="Opções de Res Publica">
+              {RES_PUBLICA_ITEMS.map((item) => {
+                const showAdminReset = isAdmin && item.id === 'eleicoes';
+                return (
+                  <div
+                    key={item.id}
+                    className={`respublica-menu-row ${
+                      showAdminReset ? 'respublica-menu-row--with-admin' : ''
+                    }`}
+                  >
+                    {showAdminReset && (
+                      <button
+                        type="button"
+                        className="respublica-admin-reset-btn"
+                        onClick={() => setIsResetElectionsModalOpen(true)}
+                        title="Reiniciar eleições (ADM)"
+                        aria-label="Reiniciar eleições"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 12A8 8 0 0 1 18.2 7M20 12A8 8 0 0 1 5.8 17"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M18.5 3.5V7.5H14.5"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M5.5 20.5V16.5H9.5"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span>Zerar</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className={`respublica-menu-btn respublica-menu-btn--${item.variant}`}
+                      onClick={() => handleSelectResPublicaItem(item.id)}
+                      aria-label={item.label}
+                    >
+                      <span className="respublica-menu-btn-icon">
+                        <ResPublicaCardIcon variant={item.variant} />
+                      </span>
+                      <span className="respublica-menu-btn-text">
+                        <span className="respublica-menu-btn-line1">{item.line1}</span>
+                        {item.line2 && (
+                          <span
+                            className={`respublica-menu-btn-line2 ${
+                              item.variant === 'resultados' ? 'respublica-menu-btn-line2--sm' : ''
+                            }`}
+                          >
+                            {item.line2}
+                          </span>
+                        )}
+                      </span>
+                      <span className="respublica-menu-btn-arrow" aria-hidden="true">
+                        <ResPublicaArrowIcon />
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </nav>
+          </div>
         )}
 
         <button type="button" className="respublica-exit-btn" onClick={onClose}>
-          SAIR
+          <ResPublicaExitIcon />
+          <span>SAIR</span>
         </button>
       </div>
     </main>

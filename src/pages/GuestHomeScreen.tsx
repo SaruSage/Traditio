@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MemorialHub } from '../components/MemorialHub';
 import { NavUpTriangle } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
 import { TranslatorScreen } from './TranslatorScreen';
@@ -465,6 +466,7 @@ export function GuestHomeScreen({
           onClose={() => setOpenApp(null)}
           isFrozen={bankFrozen}
           initialBalance={bankBalance}
+          onAdjustBalance={() => onSessionSynced?.()}
           initialTransactions={(() => {
             const active = loadSession();
             if (!active) return [];
@@ -746,6 +748,12 @@ export function GuestHomeScreen({
             </div>
           </div>
         )}
+
+        <MemorialHub
+          isLoggedIn={Boolean(userProfile || userName || isAdmin)}
+          isAdmin={isAdmin}
+          authorName={userProfile?.fullName || userName}
+        />
       </section>
 
       {/* Expandable Bottom White Sheet / Apps Drawer */}

@@ -1601,67 +1601,91 @@ button {
 .bank-screen {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
-  background-color: #a5ffb2;
+  height: 100dvh;
+  max-height: 100dvh;
+  background-color: #f3f6f4;
   display: flex;
   flex-direction: column;
   position: relative;
-  font-family: 'Josefin Sans', sans-serif;
+  overflow: hidden;
+  font-family: 'Kanit', sans-serif;
+  color: #16281c;
 }
 
 .bank-header {
-  height: 106px;
-  background-color: #388443;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-  padding: 0 20px;
+  background: linear-gradient(180deg, #0d3a1e 0%, #0a2f18 100%);
+  box-shadow: 0 4px 16px rgba(6, 26, 14, 0.22);
+  padding: 18px 20px 14px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 12px;
   flex-shrink: 0;
-  position: sticky;
-  top: 0;
   z-index: 20;
 }
 
-.bank-brand-btn {
+.bank-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bank-brand {
   display: flex;
   align-items: center;
   gap: 10px;
   text-align: left;
-  transition: opacity 140ms ease;
-}
-
-.bank-brand-btn:active {
-  opacity: 0.85;
+  user-select: none;
 }
 
 .bank-brand-symbol {
   font-family: 'Kanit', sans-serif;
   font-weight: 800;
-  font-size: 3.4rem;
-  line-height: 0.9;
-  color: var(--color-white);
+  font-size: 3.1rem;
+  line-height: 0.88;
   letter-spacing: -0.04em;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.bank-brand-s {
+  color: #ffffff;
+}
+
+.bank-brand-dollar {
+  color: #c9a65d;
 }
 
 .bank-brand-name {
-  font-family: 'Kameron', serif;
+  font-family: Georgia, 'Times New Roman', serif;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   line-height: 1.12;
-  color: var(--color-white);
+  color: #ffffff;
+}
+
+.bank-account-meta {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 400;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: #a9c7b3;
+  text-transform: uppercase;
 }
 
 .bank-avatar-btn {
-  width: 68px;
-  height: 68px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  background-color: var(--color-white);
+  background-color: #0b3019;
+  border: 2px solid #c9a65d;
+  padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
   transition: transform 130ms ease;
 }
 
@@ -1669,176 +1693,361 @@ button {
   transform: scale(0.94);
 }
 
-.bank-body {
+.bank-scroll-area {
   flex: 1;
-  padding: 18px 26px calc(30px + env(safe-area-inset-bottom));
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
 
-.bank-balance {
-  margin-bottom: 18px;
+.bank-body {
+  flex: 1;
+  padding: 18px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Balance Card */
+.bank-balance-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  border-top: 4px solid #0e3b1f;
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(10, 42, 22, 0.08);
+  flex-shrink: 0;
+}
+
+.bank-balance-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .bank-balance-label {
   font-family: 'Kanit', sans-serif;
-  font-weight: 700;
-  font-size: 2rem;
-  line-height: 1.05;
-  color: #4e7454;
+  font-weight: 500;
+  font-size: 0.96rem;
+  color: #2f4136;
+}
+
+.bank-balance-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.74rem;
+  color: #5f7267;
+  padding: 2px 4px;
+  border-radius: 8px;
+}
+
+.bank-balance-toggle:hover {
+  background-color: #eef3f0;
 }
 
 .bank-balance-value {
   font-family: 'Kanit', sans-serif;
   font-weight: 700;
-  font-size: 2.05rem;
+  font-size: clamp(1.9rem, 8.2vw, 2.35rem);
+  line-height: 1.08;
+  color: #0e3b1f;
+  letter-spacing: -0.01em;
+}
+
+/* 3 Action Cards Grid */
+.bank-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bank-action-card {
+  background-color: #ffffff;
+  border: 1.5px solid #9ab7a5;
+  border-radius: 16px;
+  padding: 14px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(10, 42, 22, 0.06);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.bank-action-card:hover {
+  border-color: #0e3b1f;
+  background-color: #f8fbf9;
+}
+
+.bank-action-card:active {
+  transform: scale(0.97);
+}
+
+.bank-action-card--active {
+  border-color: #0e3b1f;
+  border-width: 2px;
+  background-color: #e9f3ec;
+}
+
+.bank-action-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: #16281c;
+  line-height: 1.15;
+  margin-top: 4px;
+}
+
+.bank-action-sub {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.72rem;
+  color: #5b6e62;
   line-height: 1.1;
-  color: #388443;
+}
+
+/* Recent Movements Section */
+.bank-recent-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bank-recent-heading {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: #55685c;
+  padding-left: 2px;
+}
+
+.bank-recent-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(10, 42, 22, 0.07);
+  display: flex;
+  flex-direction: column;
+}
+
+.bank-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.bank-recent-row:last-child {
+  border-bottom: none;
+}
+
+.bank-recent-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.bank-recent-icon--received {
+  color: #2f6b47;
+}
+
+.bank-recent-icon--sent {
+  color: #728278;
+}
+
+.bank-recent-desc {
+  flex: 1;
+  min-width: 0;
+}
+
+.bank-recent-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 400;
+  font-size: 0.92rem;
+  color: #1f2e25;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-recent-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.bank-recent-amount {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.bank-recent-amount--received {
+  color: #16793c;
+}
+
+.bank-recent-amount--sent {
+  color: #1e2c23;
+}
+
+.bank-recent-date {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.7rem;
+  color: #74847a;
+}
+
+.bank-recent-empty {
+  padding: 20px 16px;
+  text-align: center;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.84rem;
+  color: #66786d;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.bank-recent-more-btn {
+  width: 100%;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: #0e3b1f;
+  background-color: #ffffff;
+  transition: background-color 140ms ease;
+}
+
+.bank-recent-more-btn:hover {
+  background-color: #f4f8f5;
 }
 
 .bank-screen--profile {
-  background-color: #fffbfb;
+  background-color: #f3f6f4;
 }
 
-/* Bank Profile View (Figma 115:9) */
+/* Bank Profile View */
 .bank-profile-body {
   flex: 1;
-  padding: 36px 32px calc(32px + env(safe-area-inset-bottom));
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
+}
+
+.bank-profile-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  border-top: 4px solid #0e3b1f;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(10, 42, 22, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bank-profile-card-head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6eee9;
+}
+
+.bank-profile-card-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #0e3b1f;
+}
+
+.bank-profile-return-link {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.86rem;
+  color: #0e3b1f;
+  text-decoration: underline;
 }
 
 .bank-profile-fields {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 14px;
 }
 
 .bank-profile-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .bank-profile-label {
-  font-family: 'Josefin Sans', sans-serif;
-  font-weight: 700;
-  font-size: 1.15rem;
-  line-height: 1.25;
-  color: #000000;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: #4f6256;
 }
 
 .bank-profile-value {
-  font-family: 'Josefin Sans', sans-serif;
-  font-weight: 300;
-  font-size: 1.15rem;
-  line-height: 1.25;
-  color: #000000;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.96rem;
+  color: #16281c;
 }
 
-.bank-profile-close-btn {
-  align-self: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 140ms ease, transform 120ms ease;
-}
-
-.bank-profile-close-btn:hover {
-  background-color: rgba(0, 0, 0, 0.06);
-}
-
-.bank-profile-close-btn:active {
-  transform: scale(0.92);
-}
-
-/* Green rounded X button shown after clicking Bank logo (Figma 115:8) */
-.bank-exit-row {
-  margin-top: auto;
-  padding-top: 24px;
+/* Fixed Bottom Close Button */
+.bank-footer {
+  padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
+  background-color: #f3f6f4;
+  flex-shrink: 0;
 }
 
 .bank-exit-btn {
-  width: 86px;
-  height: 52px;
-  border-radius: 16px;
-  background-color: #388443;
+  width: 82px;
+  height: 48px;
+  border-radius: 14px;
+  background-color: #0e3b1f;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 6px 16px rgba(10, 42, 22, 0.28);
   transition: background-color 140ms ease, transform 120ms ease;
 }
 
 .bank-exit-btn:hover {
-  background-color: #2c6d36;
+  background-color: #144d2a;
 }
 
 .bank-exit-btn:active {
   transform: scale(0.94);
 }
 
-/* 3-Tab Segmented Bar (fixed geometry, never changes shape/size on transition) */
-.bank-tabs {
-  width: 100%;
-  height: 82px;
-  background-color: #388443;
-  border-radius: 26px;
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  position: relative;
-  z-index: 3;
-  flex-shrink: 0;
-}
-
-.bank-tab {
-  flex: 1;
-  background-color: #388443;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 8px 4px;
-  transition: background-color 200ms ease;
-}
-
-.bank-tab--active {
-  background-color: #245c2c;
-}
-
-.bank-tab:hover:not(.bank-tab--active) {
-  background-color: #31743b;
-}
-
-.bank-tab-label {
-  font-family: 'Josefin Sans', sans-serif;
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  color: var(--color-white);
-  text-transform: uppercase;
-}
-
-.bank-tab-divider {
-  width: 2px;
-  background-color: #a5ffb2;
-  flex-shrink: 0;
-}
-
-/* 500ms Entrance Animation for active green panel (separated from tabs bar) */
+/* Active Operation Panels */
 @keyframes bankPanelEnter {
   0% {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
   100% {
     opacity: 1;
@@ -1850,27 +2059,59 @@ button {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 12px;
-  animation: bankPanelEnter 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bankPanelEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .bank-panel {
-  background-color: #388443;
-  border-radius: 26px;
-  padding: 18px 22px 22px;
+  background: linear-gradient(180deg, #0e3b1f 0%, #0a2e18 100%);
+  border-radius: 20px;
+  padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: 0 8px 22px rgba(10, 42, 22, 0.2);
+}
+
+.bank-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .bank-panel-title {
-  font-family: 'Josefin Sans', sans-serif;
+  font-family: 'Kanit', sans-serif;
   font-weight: 700;
-  font-size: 2.05rem;
+  font-size: 1.45rem;
   line-height: 1;
-  color: var(--color-white);
+  color: #ffffff;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  margin-bottom: 2px;
+}
+
+.bank-panel-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, transform 110ms ease;
+}
+
+.bank-panel-close-btn:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.bank-panel-close-btn:active {
+  transform: scale(0.94);
+}
+
+.bank-panel-close-btn svg {
+  display: block;
 }
 
 .bank-field {
@@ -4239,15 +4480,27 @@ button {
 }
 
 .nutium-post-like-btn {
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
+}
+
+.nutium-post-like-btn svg,
+.nutium-post-dots-btn svg,
+.nutium-post-comment-btn svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .nutium-post-like-count {
   font-family: 'Kodchasan', sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
+  line-height: 1;
   color: #6e7eda;
 }
 
@@ -7484,97 +7737,290 @@ button {
   max-width: 440px;
   height: 100dvh;
   max-height: 100dvh;
-  background-color: #ffffff;
-  background-image: url('/respublica/bg.png');
-  background-position: top center;
-  background-repeat: no-repeat;
-  background-size: 100% auto;
+  background-color: #f5f7fb;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
   font-family: 'Kanit', sans-serif;
-  color: #002776;
+  color: #0d2666;
 }
 
-.respublica-header-spacer {
-  height: clamp(136px, 21dvh, 186px);
+.respublica-voted-toast {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 36px);
+  max-width: 380px;
+  background-color: #102559;
+  color: #ffffff;
+  border: 1.5px solid #f6be28;
+  border-radius: 14px;
+  padding: 12px 16px;
+  text-align: center;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.94rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 28px rgba(8, 20, 54, 0.38);
+  z-index: 120;
+  pointer-events: none;
+}
+
+.respublica-header {
+  background: linear-gradient(180deg, #0f2c75 0%, #0b225d 100%);
+  padding: clamp(20px, 3.6dvh, 32px) 24px clamp(18px, 3dvh, 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
   flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(8, 22, 62, 0.2);
+}
+
+.respublica-header-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 7.6vw, 2.15rem);
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  line-height: 1.1;
+  margin-top: 6px;
+}
+
+.respublica-header-subtitle {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: #dcd1b0;
+  text-transform: uppercase;
 }
 
 .respublica-body {
   flex: 1;
   min-height: 0;
-  padding: 18px 24px calc(22px + env(safe-area-inset-bottom));
+  padding: clamp(16px, 2.6dvh, 24px) 22px calc(18px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.respublica-menu-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.respublica-menu-label {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  color: #162e6b;
+  padding-left: 2px;
 }
 
 .respublica-menu {
-  flex: 1;
   display: flex;
   flex-direction: column;
+  gap: clamp(12px, 1.9dvh, 16px);
+}
+
+.respublica-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.respublica-menu-row .respublica-menu-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.respublica-admin-reset-btn {
+  width: 56px;
+  border-radius: 16px;
+  border: 1.5px solid #dc2626;
+  background: linear-gradient(180deg, #b91c1c 0%, #991b1b 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: clamp(12px, 2dvh, 18px);
+  gap: 4px;
+  padding: 6px 4px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px rgba(153, 27, 27, 0.25);
+  flex-shrink: 0;
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+.respublica-admin-reset-btn:hover {
+  filter: brightness(1.08);
+}
+
+.respublica-admin-reset-btn:active {
+  transform: scale(0.96);
+}
+
+.respublica-reset-modal-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #243656;
+}
+
+.respublica-reset-modal-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.respublica-reset-cancel-btn {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background-color: #eef2f7;
+  color: #162442;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.respublica-reset-confirm-btn {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background-color: #b91c1c;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
 }
 
 .respublica-menu-btn {
   width: 100%;
-  height: clamp(78px, 11.4dvh, 98px);
-  padding: 0;
+  min-height: clamp(78px, 11.2dvh, 94px);
+  padding: 12px 18px;
   border: none;
   border-radius: 18px;
-  overflow: hidden;
-  background-color: #002776;
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 18px rgba(0, 39, 118, 0.24);
-  transition: transform 130ms ease, box-shadow 140ms ease;
+  gap: 16px;
+  text-align: left;
+  color: #ffffff;
+  box-shadow: 0 7px 18px rgba(13, 32, 82, 0.18);
+  transition: transform 130ms ease, box-shadow 140ms ease, filter 140ms ease;
   flex-shrink: 0;
 }
 
 .respublica-menu-btn:hover {
-  box-shadow: 0 8px 22px rgba(0, 39, 118, 0.32);
+  filter: brightness(1.06);
+  box-shadow: 0 9px 22px rgba(13, 32, 82, 0.24);
 }
 
 .respublica-menu-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.982);
 }
 
-.respublica-menu-btn-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  user-select: none;
-  -webkit-user-drag: none;
+.respublica-menu-btn--parlamento {
+  background: linear-gradient(135deg, #16572f 0%, #114524 100%);
+}
+
+.respublica-menu-btn--eleicoes {
+  background: linear-gradient(135deg, #214296 0%, #19357c 100%);
+}
+
+.respublica-menu-btn--resultados {
+  background: linear-gradient(135deg, #262e66 0%, #1d2350 100%);
+}
+
+.respublica-menu-btn--filiacao {
+  background: linear-gradient(135deg, #1f3b66 0%, #172e52 100%);
+}
+
+.respublica-menu-btn-icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.respublica-menu-btn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.08;
+}
+
+.respublica-menu-btn-line1 {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.26rem, 5.4vw, 1.48rem);
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.respublica-menu-btn-line2 {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.24rem, 5.3vw, 1.45rem);
+  letter-spacing: 0.02em;
+  color: #f6be28;
+}
+
+.respublica-menu-btn-line2--sm {
+  font-size: clamp(0.95rem, 4.1vw, 1.12rem);
+  margin-top: 2px;
+}
+
+.respublica-menu-btn-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
 }
 
 .respublica-exit-btn {
   width: 100%;
-  height: clamp(48px, 6.6dvh, 56px);
-  border-radius: 15px;
-  background-color: #002776;
+  height: clamp(50px, 6.8dvh, 56px);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #102d78 0%, #0b225d 100%);
   color: #ffffff;
   font-family: 'Kanit', sans-serif;
-  font-weight: 500;
-  font-size: clamp(1.25rem, 5.2vw, 1.5rem);
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  font-size: 1.08rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 5px 16px rgba(0, 39, 118, 0.22);
-  transition: transform 130ms ease, background-color 140ms ease;
+  gap: 8px;
+  box-shadow: 0 6px 16px rgba(11, 34, 93, 0.24);
+  transition: transform 130ms ease, filter 140ms ease;
   flex-shrink: 0;
 }
 
+.respublica-exit-btn:hover {
+  filter: brightness(1.08);
+}
+
 .respublica-exit-btn:active {
-  transform: scale(0.98);
-  background-color: #001c56;
+  transform: scale(0.985);
 }
 
 .respublica-section-view {
@@ -7592,21 +8038,21 @@ button {
   font-family: var(--font-title);
   font-weight: 400;
   font-size: 1.55rem;
-  color: #002776;
+  color: #0d2666;
 }
 
 .respublica-section-placeholder {
   font-family: 'Kodchasan', sans-serif;
   font-size: 0.95rem;
-  color: #002776;
+  color: #243b6b;
   line-height: 1.45;
 }
 
 .respublica-back-btn {
   padding: 10px 22px;
-  border: 2px solid #002776;
+  border: 2px solid #0d2666;
   border-radius: 12px;
-  color: #002776;
+  color: #0d2666;
   font-family: 'Kanit', sans-serif;
   font-weight: 500;
   font-size: 0.98rem;
@@ -8378,18 +8824,14 @@ button {
   border: 2px solid #d4b46a;
   background-color: #17274d;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
-.plenary-hamburger-btn span {
-  width: 26px;
-  height: 3px;
-  border-radius: 999px;
-  background-color: #d4b46a;
+.plenary-hamburger-svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .plenary-modal-backdrop {
@@ -8546,6 +8988,167 @@ button {
   background-color: #fee2e2;
   border-color: #ef4444;
   color: #991b1b;
+}
+
+/* Plenary Hamburger Menu — Formal Institutional Design */
+.plenary-menu-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.plenary-menu-sheet {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1.5px solid rgba(212, 180, 106, 0.85);
+  background: linear-gradient(180deg, #16264d 0%, #101c3a 100%);
+  box-shadow: 0 20px 44px rgba(4, 10, 26, 0.68), inset 0 1px 0 rgba(243, 228, 188, 0.14);
+}
+
+.plenary-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 13px;
+  background: linear-gradient(180deg, #1d2d52 0%, #172547 100%);
+  border-bottom: 1.5px solid rgba(212, 180, 106, 0.65);
+}
+
+.plenary-menu-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.plenary-menu-eyebrow {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #cfd9ee;
+  opacity: 0.82;
+}
+
+.plenary-menu-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.08rem;
+  letter-spacing: 0.08em;
+  color: #f3e4bc;
+  line-height: 1.15;
+}
+
+.plenary-menu-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 180, 106, 0.35);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #f3e4bc;
+  font-size: 1.35rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.plenary-menu-close:hover {
+  background-color: rgba(212, 180, 106, 0.14);
+  border-color: #d4b46a;
+}
+
+.plenary-menu-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plenary-menu-btn {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 180, 106, 0.35);
+  background: linear-gradient(180deg, rgba(35, 55, 102, 0.72) 0%, rgba(23, 39, 77, 0.86) 100%);
+  color: #f4f6fb;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.plenary-menu-btn:hover {
+  border-color: #d4b46a;
+  background: linear-gradient(180deg, rgba(44, 68, 124, 0.85) 0%, rgba(28, 47, 92, 0.95) 100%);
+}
+
+.plenary-menu-btn:active {
+  transform: scale(0.985);
+}
+
+.plenary-menu-btn:focus-visible {
+  outline: 2px solid #d4b46a;
+  outline-offset: 2px;
+}
+
+.plenary-menu-btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: rgba(212, 180, 106, 0.12);
+  border: 1px solid rgba(212, 180, 106, 0.3);
+  color: #e5c87b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.plenary-menu-btn-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.plenary-menu-btn-chevron {
+  font-size: 1.25rem;
+  line-height: 1;
+  color: rgba(212, 180, 106, 0.75);
+  flex-shrink: 0;
+}
+
+.plenary-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 180, 106, 0.38) 50%, transparent 100%);
+}
+
+.plenary-menu-btn--exit {
+  border-color: rgba(201, 74, 74, 0.42);
+  background: linear-gradient(180deg, rgba(122, 28, 36, 0.42) 0%, rgba(88, 20, 28, 0.56) 100%);
+  color: #f6d4d4;
+}
+
+.plenary-menu-btn--exit:hover {
+  border-color: rgba(224, 96, 96, 0.75);
+  background: linear-gradient(180deg, rgba(145, 32, 42, 0.55) 0%, rgba(108, 23, 32, 0.7) 100%);
+}
+
+.plenary-menu-btn--exit .plenary-menu-btn-icon {
+  background-color: rgba(201, 74, 74, 0.18);
+  border-color: rgba(201, 74, 74, 0.38);
+  color: #e89999;
+}
+
+.plenary-menu-btn--exit .plenary-menu-btn-chevron {
+  color: rgba(232, 153, 153, 0.7);
 }
 
 .guest-sun-menu-item--pm {
@@ -9853,4 +10456,2069 @@ button {
   background: #a8b5cf;
   box-shadow: none;
   cursor: not-allowed;
+}
+
+
+/* =========================================
+   Elections Screens (Eleições 2027)
+   ========================================= */
+
+.elections-screen {
+  width: 100%;
+  max-width: 440px;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  font-family: 'Kanit', sans-serif;
+}
+
+.elections-screen--survey {
+  background: linear-gradient(180deg, #215bf0 0%, #1b50e2 55%, #1644cc 100%);
+  color: #162442;
+}
+
+.elections-screen--voting {
+  background-color: #eef6ff;
+  color: #14264f;
+}
+
+.elections-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 10px;
+  flex-shrink: 0;
+}
+
+.elections-top-bar--voting {
+  padding: 14px 4px 12px;
+}
+
+.elections-hamburger-btn {
+  width: 52px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 120ms ease, opacity 140ms ease;
+}
+
+.elections-hamburger-btn:active {
+  transform: scale(0.95);
+}
+
+.elections-hamburger-btn--survey {
+  background-color: #173cb5;
+  box-shadow: 0 4px 12px rgba(10, 29, 96, 0.28);
+}
+
+.elections-hamburger-btn--voting {
+  background-color: #122347;
+  box-shadow: 0 4px 12px rgba(18, 35, 71, 0.22);
+}
+
+.elections-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.elections-brand-text {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.elections-brand-group--light .elections-brand-text {
+  color: #ffffff;
+}
+
+.elections-brand-group--dark .elections-brand-text {
+  color: #14264f;
+}
+
+/* Elections Hamburger Menu Modal */
+.elections-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: rgba(12, 24, 54, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 140;
+}
+
+.elections-menu-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 18px 40px rgba(10, 25, 65, 0.35);
+}
+
+.elections-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.elections-menu-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  color: #14264f;
+}
+
+.elections-menu-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: #f1f5f9;
+  color: #14264f;
+  font-size: 1.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.elections-menu-item {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.96rem;
+  text-align: center;
+}
+
+.elections-menu-item--danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1.5px solid #fca5a5;
+}
+
+/* =========================================
+   Step 1: Survey Card
+   ========================================= */
+
+.elections-survey-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 18px calc(22px + env(safe-area-inset-bottom));
+}
+
+.elections-survey-card {
+  background-color: #ffffff;
+  border-radius: 26px;
+  padding: 20px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  box-shadow: 0 14px 34px rgba(10, 32, 102, 0.28);
+}
+
+.elections-secret-badge {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #e3f9f0;
+  color: #149970;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.elections-survey-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.elections-survey-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 7vw, 2rem);
+  color: #162a56;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+.elections-survey-desc {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #243656;
+  text-align: justify;
+}
+
+.elections-question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.elections-question-label {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: #1b2d52;
+}
+
+.elections-options-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.elections-option-btn {
+  min-height: 46px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background-color: #eef2f7;
+  border: 2px solid transparent;
+  color: #1b2d52;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.elections-option-btn:hover {
+  background-color: #e4ebf5;
+}
+
+.elections-option-btn:active {
+  transform: scale(0.97);
+}
+
+.elections-option-btn--selected {
+  background-color: #1e54e5;
+  border-color: #143bb0;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(30, 84, 229, 0.28);
+}
+
+.elections-option-btn--selected:hover {
+  background-color: #1a4ad1;
+}
+
+.elections-submit-survey-btn {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 4px;
+  border-radius: 14px;
+  background-color: #14b482;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 18px rgba(20, 180, 130, 0.32);
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+
+.elections-submit-survey-btn:hover:not(:disabled) {
+  background-color: #109e72;
+}
+
+.elections-submit-survey-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.elections-submit-survey-btn:disabled {
+  background-color: #cbd5e1;
+  color: #64748b;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   Step 2: Parliament Voting Screen
+   ========================================= */
+
+.elections-floating-save-bar {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 412px;
+  background: linear-gradient(180deg, #162b5c 0%, #102047 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  padding: 10px 12px 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 12px 28px rgba(10, 24, 58, 0.38);
+  z-index: 95;
+}
+
+.elections-floating-save-info {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.88rem;
+  color: #e2ecff;
+}
+
+.elections-floating-save-btn {
+  padding: 9px 18px;
+  border-radius: 11px;
+  background-color: #14b482;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(20, 180, 130, 0.35);
+  flex-shrink: 0;
+  transition: background-color 140ms ease, transform 110ms ease;
+}
+
+.elections-floating-save-btn:hover {
+  background-color: #109e72;
+}
+
+.elections-floating-save-btn:active {
+  transform: scale(0.96);
+}
+
+.elections-voting-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 18px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.elections-voting-scroll--with-save-bar {
+  padding-top: 74px;
+}
+
+.elections-banner-card {
+  background-color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 22px rgba(20, 42, 92, 0.08);
+  flex-shrink: 0;
+}
+
+.elections-banner-title {
+  display: flex;
+  flex-direction: column;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 7.6vw, 2.15rem);
+  line-height: 1.06;
+  color: #1a3578;
+  letter-spacing: 0.01em;
+}
+
+.elections-role-heading {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6.8vw, 1.9rem);
+  color: #1a3578;
+  text-align: center;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.elections-info-box {
+  background-color: #dfe9f8;
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.elections-info-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.elections-info-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #1a2d54;
+}
+
+.elections-limit-notice {
+  background-color: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.elections-candidates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.elections-candidate-card {
+  width: 100%;
+  background-color: #ffffff;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(20, 42, 92, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 110ms ease, background-color 140ms ease;
+}
+
+.elections-candidate-card:active {
+  transform: scale(0.985);
+}
+
+.elections-candidate-card--selected {
+  border-color: #1e54e5;
+  background-color: #f7faff;
+  box-shadow: 0 8px 20px rgba(30, 84, 229, 0.16);
+}
+
+.elections-candidate-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 14px;
+  background-color: #eaf3fc;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.elections-candidate-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.elections-candidate-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.elections-candidate-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #122347;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+.elections-candidate-acronym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #4f72db;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  padding: 2px 14px;
+  border-radius: 999px;
+  line-height: 1.25;
+}
+
+.elections-candidate-party {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.74rem;
+  color: #3d4e6b;
+  line-height: 1.25;
+}
+
+.elections-candidate-radio {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.2px solid #cbd5e1;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.elections-candidate-radio--selected {
+  background-color: #1e54e5;
+  border-color: #1e54e5;
+}
+
+/* Null Vote Card */
+.elections-candidate-card--null {
+  margin-top: 4px;
+  background-color: #f8fafc;
+  border: 2px dashed #cbd5e1;
+}
+
+.elections-candidate-card--null-selected {
+  background-color: #fef2f2;
+  border: 2px solid #b91c1c;
+  box-shadow: 0 8px 20px rgba(185, 28, 28, 0.14);
+}
+
+.elections-null-icon-box {
+  width: 74px;
+  height: 74px;
+  border-radius: 14px;
+  background-color: #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.elections-candidate-card--null-selected .elections-null-icon-box {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.elections-candidate-radio--null-selected {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.elections-empty-candidates {
+  background-color: #ffffff;
+  border-radius: 18px;
+  padding: 20px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 6px 18px rgba(20, 42, 92, 0.06);
+}
+
+.elections-empty-candidates-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #1a3578;
+}
+
+.elections-empty-candidates-desc {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #4b5e7e;
+}
+
+/* =========================================
+   Step 3: President Voting Placeholder
+   ========================================= */
+
+.elections-president-placeholder {
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(20, 42, 92, 0.08);
+}
+
+.elections-saved-pill {
+  background-color: #e3f9f0;
+  color: #128a65;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+}
+
+.elections-president-placeholder-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #36496b;
+}
+
+.elections-president-back-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background-color: #1a3578;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+
+/* =========================================
+   Party Details Modal (1.5s Long-Press on Candidate Card)
+   ========================================= */
+
+.elections-party-modal {
+  width: 100%;
+  max-height: 82dvh;
+  overflow-y: auto;
+  background-color: #ffffff;
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 44px rgba(10, 25, 65, 0.38);
+}
+
+.elections-party-modal-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.elections-party-modal-logo {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1a3578 0%, #274da8 100%);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.elections-party-modal-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.elections-party-modal-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.elections-party-modal-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.02rem;
+  color: #122347;
+  line-height: 1.18;
+}
+
+.elections-party-modal-meta {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.76rem;
+  color: #4b5e7e;
+}
+
+.elections-party-modal-section {
+  background-color: #f4f7fc;
+  border: 1px solid #dce6f5;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.elections-party-modal-label {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: #1e429f;
+}
+
+.elections-party-modal-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #1e2e4f;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.elections-party-modal-close-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  background-color: #1a3578;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+/* =========================================
+   Step 4: Congratulations Screen + Falling Confetti
+   ========================================= */
+
+.elections-screen--congrats {
+  background-color: #e1f2fc;
+  color: #14264f;
+}
+
+.elections-confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 30;
+}
+
+@keyframes confettiFallFade {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(var(--confetti-rot, 0deg));
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--confetti-drift, 20px), 104vh, 0)
+      rotate(calc(var(--confetti-rot, 0deg) + 540deg));
+    opacity: 0;
+  }
+}
+
+.elections-confetti-piece {
+  position: absolute;
+  top: 0;
+  will-change: transform, opacity;
+  animation-name: confettiFallFade;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: both;
+  animation-iteration-count: 1;
+}
+
+.elections-confetti-piece--rect {
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+}
+
+.elections-confetti-piece--ribbon {
+  width: 6px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.elections-confetti-piece--star {
+  font-size: 16px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elections-confetti-piece {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.elections-congrats-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(22px, 4dvh, 36px) 22px calc(22px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 10;
+}
+
+.elections-confirmed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background-color: #e4f8ec;
+  border: 1px solid #bce8ce;
+  color: #15803d;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.1);
+}
+
+.elections-confirmed-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #16a34a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.elections-congrats-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.45rem, 11vw, 3.1rem);
+  line-height: 1.02;
+  letter-spacing: 0.03em;
+  color: #fbb524;
+  -webkit-text-stroke: 2.2px #14264f;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 rgba(20, 38, 79, 0.16);
+  text-align: center;
+  margin-top: 2px;
+}
+
+.elections-congrats-subtitle {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.12rem, 4.9vw, 1.32rem);
+  line-height: 1.24;
+  color: #162a56;
+  text-align: center;
+}
+
+.elections-congrats-illustration {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.elections-congrats-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(20, 42, 92, 0.09);
+}
+
+.elections-congrats-card-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 500;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #1d2e4f;
+}
+
+.elections-congrats-medal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #f3f6fb;
+  border: 1px solid #e2e8f0;
+  color: #2c3e60;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.elections-return-btn {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2750c7 0%, #1c3fa8 100%);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(28, 63, 168, 0.3);
+  flex-shrink: 0;
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+.elections-return-btn:hover {
+  filter: brightness(1.06);
+}
+
+.elections-return-btn:active {
+  transform: scale(0.985);
+}
+
+
+/* =========================================
+   Election Results Screen (Resultados 2027)
+   ========================================= */
+
+.results-screen {
+  width: 100%;
+  max-width: 440px;
+  height: 100dvh;
+  max-height: 100dvh;
+  background-color: #eef6ff;
+  color: #14264f;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Kanit', sans-serif;
+}
+
+.results-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 18px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.results-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 4px;
+}
+
+.results-close-btn {
+  width: 50px;
+  height: 46px;
+  border-radius: 14px;
+  background-color: #122347;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(18, 35, 71, 0.22);
+  transition: transform 120ms ease;
+}
+
+.results-close-btn:active {
+  transform: scale(0.95);
+}
+
+.results-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.results-brand-text {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.52rem;
+  letter-spacing: 0.03em;
+  color: #1a3578;
+  line-height: 1;
+}
+
+.results-banner-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 22px rgba(20, 42, 92, 0.08);
+  flex-shrink: 0;
+}
+
+.results-banner-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.55rem, 6.8vw, 1.9rem);
+  color: #1a3578;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+.results-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.results-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+}
+
+.results-live-pill--live {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.results-live-pill--closed {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.results-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.results-admin-close-btn {
+  padding: 6px 14px;
+  border-radius: 10px;
+  background-color: #1a3578;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 10px rgba(26, 53, 120, 0.22);
+  transition: transform 110ms ease, filter 130ms ease;
+}
+
+.results-admin-close-btn:hover {
+  filter: brightness(1.08);
+}
+
+.results-admin-close-btn:active {
+  transform: scale(0.96);
+}
+
+.results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.results-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.results-section-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.results-section-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.38rem, 6vw, 1.65rem);
+  color: #1a3578;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+.results-session-tag {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.7rem;
+  color: #15803d;
+}
+
+.results-dropdown-btn {
+  width: 40px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid #c2d4ed;
+  background-color: #e4eefb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease;
+}
+
+.results-dropdown-btn:hover,
+.results-dropdown-btn--open {
+  background-color: #d6e6fb;
+  border-color: #8aa8d8;
+}
+
+.results-dropdown-btn:active {
+  transform: scale(0.95);
+}
+
+.results-triangle-svg {
+  transition: transform 180ms ease;
+}
+
+.results-triangle-svg--open {
+  transform: rotate(180deg);
+}
+
+.results-card {
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 8px 22px rgba(20, 42, 92, 0.07);
+}
+
+.results-sub-heading {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: #1e325c;
+  margin-bottom: -4px;
+}
+
+.results-card-divider {
+  height: 1px;
+  background-color: #e2e8f0;
+  margin: 2px 0;
+}
+
+.results-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.results-row--null {
+  padding-top: 2px;
+}
+
+.results-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  background-color: #eaf3fc;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.results-avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.results-null-label {
+  width: 50px;
+  text-align: center;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: #1e2e4f;
+  flex-shrink: 0;
+}
+
+.results-row-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.results-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.results-candidate-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: #14264f;
+  line-height: 1.15;
+}
+
+.results-party-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #4f72db;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  padding: 1px 9px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.results-elected-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.results-bar-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background-color: #edf2f9;
+  overflow: hidden;
+}
+
+.results-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms ease;
+}
+
+.results-bar-fill--blue {
+  background-color: #4f72db;
+}
+
+.results-bar-fill--green {
+  background-color: #2ea37d;
+}
+
+.results-bar-fill--red {
+  background-color: #d96363;
+}
+
+.results-bar-fill--gray {
+  background-color: #9ca3af;
+}
+
+.results-row-stats {
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.18;
+  flex-shrink: 0;
+}
+
+.results-stat-pct {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: #14264f;
+}
+
+.results-stat-votes {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: #36496b;
+}
+
+.results-empty-note {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  color: #5b6f91;
+}
+
+/* Expandable Anonymous Research & Voters Attendance Panel */
+.results-analytics-panel {
+  background-color: #ffffff;
+  border: 1.5px solid #cfe0f5;
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 16px rgba(20, 42, 92, 0.06);
+}
+
+.results-analytics-panel--locked {
+  background-color: #f4f8ff;
+  border-style: dashed;
+}
+
+.results-analytics-locked-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: #36496b;
+  text-align: center;
+}
+
+.results-analytics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.results-analytics-heading {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: #1a3578;
+}
+
+.results-analytics-item {
+  background-color: #f6f9ff;
+  border: 1px solid #e1eaf7;
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.results-analytics-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.results-analytics-item-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #14264f;
+}
+
+.results-analytics-item-count {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  color: #4f72db;
+}
+
+.results-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.results-breakdown-cell {
+  background-color: #ffffff;
+  border: 1px solid #e5edf8;
+  border-radius: 8px;
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.results-breakdown-key {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.results-breakdown-val {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.72rem;
+  color: #1e2e4f;
+}
+
+.results-analytics-divider {
+  height: 1px;
+  background-color: #e2e8f0;
+}
+
+.results-voters-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.results-voter-chip {
+  background-color: #eaf2ff;
+  border: 1px solid #cbdcf5;
+  color: #1a3578;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+
+/* =========================================
+   Bank QR Code Scanner Modal
+   ========================================= */
+
+.bank-scanner-backdrop {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: rgba(6, 20, 12, 0.82);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 150;
+}
+
+.bank-scanner-modal {
+  width: 100%;
+  background: linear-gradient(180deg, #0e3b1f 0%, #092915 100%);
+  border: 1.5px solid rgba(201, 166, 93, 0.7);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
+}
+
+.bank-scanner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bank-scanner-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+.bank-scanner-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #05140b;
+  border: 1.5px solid rgba(201, 166, 93, 0.45);
+}
+
+.bank-scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bank-scanner-canvas {
+  display: none;
+}
+
+.bank-scanner-frame {
+  position: absolute;
+  inset: 16%;
+  pointer-events: none;
+}
+
+.bank-scanner-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #c9a65d;
+  border-style: solid;
+  border-width: 0;
+}
+
+.bank-scanner-corner--tl {
+  top: 0;
+  left: 0;
+  border-top-width: 3.5px;
+  border-left-width: 3.5px;
+  border-top-left-radius: 6px;
+}
+
+.bank-scanner-corner--tr {
+  top: 0;
+  right: 0;
+  border-top-width: 3.5px;
+  border-right-width: 3.5px;
+  border-top-right-radius: 6px;
+}
+
+.bank-scanner-corner--bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 3.5px;
+  border-left-width: 3.5px;
+  border-bottom-left-radius: 6px;
+}
+
+.bank-scanner-corner--br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 3.5px;
+  border-right-width: 3.5px;
+  border-bottom-right-radius: 6px;
+}
+
+@keyframes bankScannerLaser {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 90%;
+  }
+}
+
+.bank-scanner-laser {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #c9a65d, transparent);
+  box-shadow: 0 0 8px rgba(201, 166, 93, 0.85);
+  animation: bankScannerLaser 2.2s ease-in-out infinite;
+}
+
+.bank-scanner-status {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  color: #cfe4d6;
+  text-align: center;
+}
+
+.bank-scanner-error {
+  background-color: rgba(220, 38, 38, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #fecaca;
+  text-align: center;
+}
+
+.bank-scanner-upload-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(201, 166, 93, 0.6);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.bank-scanner-upload-btn:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.bank-scanner-file-input {
+  display: none;
+}
+
+
+/* =========================================
+   Memorial Hub (Vamos criar Memórias — Home Center)
+   ========================================= */
+
+.guest-content {
+  justify-content: center;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+}
+
+.guest-notice-wrapper {
+  position: absolute;
+  top: 2px;
+  left: 22px;
+  right: 22px;
+  width: auto;
+  z-index: 15;
+}
+
+.memorial-hub {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.memorial-hidden-input {
+  display: none;
+}
+
+.memorial-card {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(8, 22, 58, 0.92) 0%, rgba(5, 16, 44, 0.96) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  padding: 22px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  box-shadow: 0 14px 32px rgba(0, 10, 36, 0.42);
+}
+
+.memorial-card--closed {
+  border-color: rgba(246, 190, 40, 0.55);
+}
+
+.memorial-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6.8vw, 1.85rem);
+  line-height: 1.08;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.memorial-title--closed {
+  font-size: clamp(1.42rem, 6.2vw, 1.68rem);
+}
+
+.memorial-subtitle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.98rem;
+  color: #f6be28;
+  line-height: 1.2;
+}
+
+.memorial-desc {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 400;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #d8e4ff;
+  max-width: 320px;
+}
+
+.memorial-tiles {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.memorial-tile {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 13px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  box-shadow: 0 6px 16px rgba(0, 10, 36, 0.25);
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+.memorial-tile:hover {
+  filter: brightness(0.97);
+}
+
+.memorial-tile:active {
+  transform: scale(0.97);
+}
+
+.memorial-tile--camera {
+  border: 2.5px solid #7ab9b3;
+}
+
+.memorial-tile--upload {
+  border: 2.5px solid #f6be28;
+}
+
+.memorial-tile-label {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.12;
+  color: #13254a;
+}
+
+.memorial-tile-plus {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 400;
+  font-size: 1.45rem;
+  line-height: 1;
+  color: #13254a;
+  flex-shrink: 0;
+}
+
+.memorial-counter {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.74rem;
+  color: #a9c2f0;
+  margin-top: 2px;
+}
+
+.memorial-feedback {
+  background-color: rgba(20, 180, 130, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #d1fae5;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.memorial-newyear-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(246, 190, 40, 0.16);
+  border: 1px solid rgba(246, 190, 40, 0.55);
+  color: #fde07a;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+}
+
+.memorial-closed-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.memorial-primary-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background-color: #f6be28;
+  color: #0b1c47;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 10px 14px;
+  transition: filter 140ms ease, transform 110ms ease;
+}
+
+.memorial-primary-btn:hover {
+  filter: brightness(1.06);
+}
+
+.memorial-primary-btn:active {
+  transform: scale(0.98);
+}
+
+.memorial-secondary-btn {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 0.88rem;
+  padding: 9px 14px;
+}
+
+.memorial-login-hint {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #dbe7ff;
+}
+
+.memorial-admin-btn {
+  margin-top: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+
+.memorial-admin-btn--reopen {
+  background-color: rgba(59, 130, 246, 0.2);
+  border-color: rgba(147, 197, 253, 0.55);
+  color: #dbeafe;
+}
+
+/* Memorial Modals (Camera & Gallery) */
+.memorial-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: rgba(4, 12, 34, 0.84);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 160;
+}
+
+.memorial-modal {
+  width: 100%;
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #0d2254 0%, #08173c 100%);
+  border: 1.5px solid rgba(246, 190, 40, 0.65);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
+}
+
+.memorial-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.memorial-modal-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #f6be28;
+}
+
+.memorial-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 1.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memorial-camera-box {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: #040b1e;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.memorial-camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.memorial-camera-actions,
+.memorial-gallery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memorial-error-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.78rem;
+  color: #fecaca;
+  text-align: center;
+}
+
+.memorial-empty-text {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.84rem;
+  color: #cbd9f7;
+  text-align: center;
+  padding: 16px 0;
+}
+
+.memorial-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.memorial-photo-card {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.memorial-photo-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.memorial-photo-bar {
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.memorial-photo-author {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.68rem;
+  color: #d8e4ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memorial-photo-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.memorial-photo-dl-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: #f6be28;
+  color: #0b1c47;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+
+.memorial-photo-del-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+  font-size: 0.9rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
