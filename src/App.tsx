@@ -26,11 +26,18 @@ const GUEST_AVAILABLE_APPS: AppId[] = [
   'tradutor',
   'jogos',
   'documentacao',
+  'respublica',
 ];
 const USER_QUICK_APPS: AppId[] = ['perfil', 'banco', 'mapas', 'nutium'];
 
 export function App() {
-  const [session, setSession] = useState<TraditioSession | null>(() => loadSession());
+  const [session, setSession] = useState<TraditioSession | null>(() => {
+    const loaded = loadSession();
+    if (loaded) {
+      syncSessionToRegistry(loaded);
+    }
+    return loaded;
+  });
   const [screen, setScreen] = useState<Screen>(() => {
     const existing = loadSession();
     if (existing && isSessionUnlocked(existing)) {
@@ -124,6 +131,7 @@ export function App() {
                   registrationNumber: session.registrationNumber,
                   citizenshipYear: session.citizenshipYear,
                   politicalPermission: session.politicalPermission,
+                  role: session.role,
                 }
               : undefined
           }

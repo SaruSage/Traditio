@@ -33,6 +33,14 @@ export interface DocChangeRequest {
   approvedFields?: ProposedChangeField[];
 }
 
+export interface BankStatementEntry {
+  id: string;
+  type: 'sent' | 'received';
+  amount: number;
+  counterparty: string;
+  createdAt: string;
+}
+
 export interface ManagedUser {
   id: string;
   fullName: string;
@@ -50,6 +58,7 @@ export interface ManagedUser {
   restrictedApps: AppId[];
   bankFrozen: boolean;
   bankBalance: number;
+  bankTransactions?: BankStatementEntry[];
   nutiumSuspended: boolean;
   nutiumChatSuspended: boolean;
   nutiumPostingSuspended: boolean;
@@ -124,6 +133,9 @@ export function loadManagedUsers(): ManagedUser[] {
         typeof activeSession.bankBalance === 'number'
           ? activeSession.bankBalance
           : (users[idx]?.bankBalance ?? readLegacyBankBalance()),
+      bankTransactions: Array.isArray(users[idx]?.bankTransactions)
+        ? users[idx]?.bankTransactions
+        : [],
       nutiumSuspended: Boolean(activeSession.nutiumSuspended),
       nutiumChatSuspended: Boolean(activeSession.nutiumChatSuspended),
       nutiumPostingSuspended: Boolean(activeSession.nutiumPostingSuspended),
@@ -173,6 +185,9 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
       typeof session.bankBalance === 'number'
         ? session.bankBalance
         : (users[idx]?.bankBalance ?? readLegacyBankBalance()),
+    bankTransactions: Array.isArray(users[idx]?.bankTransactions)
+      ? users[idx]?.bankTransactions
+      : [],
     nutiumSuspended: Boolean(session.nutiumSuspended),
     nutiumChatSuspended: Boolean(session.nutiumChatSuspended),
     nutiumPostingSuspended: Boolean(session.nutiumPostingSuspended),
@@ -220,6 +235,11 @@ export function updateManagedUser(
       nextPhone = computeTraditioPhone(nextBirthDate) || nextPhone;
     }
 
+    const nextTransactions =
+      updates.bankTransactions !== undefined
+        ? updates.bankTransactions
+        : (Array.isArray(user.bankTransactions) ? user.bankTransactions : []);
+
     const updated: ManagedUser = {
       ...user,
       ...updates,
@@ -228,6 +248,7 @@ export function updateManagedUser(
       registrationNumber: nextNR,
       citizenshipYear: nextCitYear,
       politicalPermission: nextPolitical,
+      bankTransactions: nextTransactions,
     };
 
     // If this user is the currently logged-in Traditio session, sync back immediately!

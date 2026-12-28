@@ -14,7 +14,8 @@ export type AppId =
   | 'consultatio'
   | 'jogos'
   | 'tradutor'
-  | 'documentacao';
+  | 'documentacao'
+  | 'respublica';
 
 export interface TraditioAppMeta {
   id: AppId;
@@ -182,6 +183,38 @@ export function NavDocsIcon() {
   );
 }
 
+export function NavResPublicaIcon() {
+  return (
+    <svg
+      width="46"
+      height="38"
+      viewBox="0 0 48 40"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Left member silhouette (collectivity) */}
+      <circle cx="11.5" cy="14" r="4.3" fill="#5C6ABB" />
+      <path
+        d="M3.5 29.8C3.5 24.6 7 21.4 11.5 21.4C14.2 21.4 16.5 22.6 18 24.6C16.2 26.2 15 28.4 14.8 31.2H5C4.2 31.2 3.5 30.6 3.5 29.8Z"
+        fill="#5C6ABB"
+      />
+      {/* Right member silhouette */}
+      <circle cx="36.5" cy="14" r="4.3" fill="#5C6ABB" />
+      <path
+        d="M44.5 29.8C44.5 24.6 41 21.4 36.5 21.4C33.8 21.4 31.5 22.6 30 24.6C31.8 26.2 33 28.4 33.2 31.2H43C43.8 31.2 44.5 30.6 44.5 29.8Z"
+        fill="#5C6ABB"
+      />
+      {/* Center lead silhouette */}
+      <circle cx="24" cy="11.2" r="5.5" fill="#6E7EDA" />
+      <path
+        d="M14 31.8C14 25.4 18.4 21.2 24 21.2C29.6 21.2 34 25.4 34 31.8C34 32.9 33.1 33.8 32 33.8H16C14.9 33.8 14 32.9 14 31.8Z"
+        fill="#6E7EDA"
+      />
+    </svg>
+  );
+}
+
 export const ALL_APPS: Record<AppId, TraditioAppMeta> = {
   perfil: {
     id: 'perfil',
@@ -223,6 +256,11 @@ export const ALL_APPS: Record<AppId, TraditioAppMeta> = {
     label: 'Documentação',
     renderIcon: () => <NavDocsIcon />,
   },
+  respublica: {
+    id: 'respublica',
+    label: 'Res Publica',
+    renderIcon: () => <NavResPublicaIcon />,
+  },
 };
 
 export const ALL_APP_IDS: AppId[] = [
@@ -234,4 +272,5 @@ export const ALL_APP_IDS: AppId[] = [
   'jogos',
   'tradutor',
   'documentacao',
+  'respublica',
 ];

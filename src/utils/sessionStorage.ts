@@ -14,6 +14,7 @@ export interface TraditioSession {
   citizenshipYear?: string; // immutable year when citizenship (NR) was granted
   politicalPermission?: boolean; // true once user agrees to terms in Documentation
   role?: string; // Cargo / Ocupação atribuído pelo ADM Nacional
+  pmPrivilegeDisabled?: boolean; // Permite ao ADM desativar/reativar cargo de Primeiro Ministro
   isAdmin?: boolean; // Privilégio de ADM Nacional
   restrictedApps?: AppId[]; // Aplicativos restringidos pelo ADM Nacional
   bankFrozen?: boolean; // Conta bancária congelada pelo ADM
@@ -129,6 +130,17 @@ export function loadSession(): TraditioSession | null {
       typeof parsed.isAdmin === 'boolean'
         ? parsed.isAdmin
         : Boolean(pin && isMasterAdminCredentials(parsed.fullName, pin));
+    const pmPrivilegeDisabled = Boolean(parsed.pmPrivilegeDisabled);
+    const rawRole = typeof parsed.role === 'string' ? parsed.role.trim() : '';
+    const isUnsetRole =
+      !rawRole ||
+      rawRole === 'ADM Nacional' ||
+      rawRole === 'Nenhum declarado' ||
+      rawRole === 'Nenhuma declarada';
+    const resolvedRole =
+      computedAdmin && !pmPrivilegeDisabled && isUnsetRole
+        ? 'Primeiro Ministro'
+        : rawRole || undefined;
 
     return {
       userId: typeof parsed.userId === 'string' ? parsed.userId : `user-${createdAt}`,
@@ -149,7 +161,8 @@ export function loadSession(): TraditioSession | null {
             : undefined,
       politicalPermission:
         typeof parsed.politicalPermission === 'boolean' ? parsed.politicalPermission : undefined,
-      role: typeof parsed.role === 'string' ? parsed.role : undefined,
+      role: resolvedRole,
+      pmPrivilegeDisabled,
       isAdmin: computedAdmin,
       restrictedApps: Array.isArray(parsed.restrictedApps) ? parsed.restrictedApps : [],
       bankFrozen: Boolean(parsed.bankFrozen),
@@ -229,6 +242,7 @@ export interface ProfileUpdates {
   citizenshipYear?: string;
   politicalPermission?: boolean;
   role?: string;
+  pmPrivilegeDisabled?: boolean;
   isAdmin?: boolean;
   restrictedApps?: AppId[];
   bankFrozen?: boolean;
@@ -288,6 +302,10 @@ export function updateSessionProfile(updates: ProfileUpdates): TraditioSession {
         ? updates.politicalPermission
         : current?.politicalPermission,
     role: updates.role !== undefined ? updates.role : current?.role,
+    pmPrivilegeDisabled:
+      updates.pmPrivilegeDisabled !== undefined
+        ? updates.pmPrivilegeDisabled
+        : current?.pmPrivilegeDisabled,
     isAdmin: updates.isAdmin !== undefined ? updates.isAdmin : current?.isAdmin,
     restrictedApps:
       updates.restrictedApps !== undefined

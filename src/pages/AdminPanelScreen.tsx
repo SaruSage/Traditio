@@ -200,6 +200,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
         adminMode
         isFrozen={selectedUser.bankFrozen}
         initialBalance={selectedUser.bankBalance}
+        initialTransactions={selectedUser.bankTransactions ?? []}
         userProfile={{
           fullName: selectedUser.fullName,
           photoUrl: selectedUser.photoUrl,
@@ -220,11 +221,15 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
               : `Descongelou a conta bancária de ${selectedUser.fullName}.`,
           );
         }}
-        onAdjustBalance={(newBalance) => {
+        onAdjustBalance={(newBalance, entry) => {
+          const prevTxs = selectedUser.bankTransactions ?? [];
+          const nextTxs = entry ? [entry, ...prevTxs] : prevTxs;
           applyUserUpdate(
             selectedUser.id,
-            { bankBalance: newBalance },
-            `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)}.`,
+            { bankBalance: newBalance, bankTransactions: nextTxs },
+            entry
+              ? `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)} (${entry.type === 'received' ? 'entrada' : 'saída'} de S$ ${entry.amount.toFixed(2)}).`
+              : `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)}.`,
           );
         }}
         onClose={() => {
@@ -306,7 +311,22 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
           }}
           aria-label={view === 'users' ? 'Sair do ADM Nacional' : 'Voltar para lista de usuários'}
         >
-          ←
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M19 12H5M5 12L11 6M5 12L11 18"
+              stroke="#FFFFFF"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
 
         <input
@@ -330,7 +350,28 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
           aria-label="Ver solicitações (mais antiga para mais nova)"
           title="Solicitações"
         >
-          📋
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M18 8.5A6 6 0 0 0 6 8.5C6 15 3.5 16.8 3.5 16.8H20.5C20.5 16.8 18 15 18 8.5Z"
+              stroke="#FFFFFF"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M10.2 20.2A2 2 0 0 0 13.8 20.2"
+              stroke="#FFFFFF"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
           {openRequestsCount > 0 && <span className="adm-req-badge">{openRequestsCount}</span>}
         </button>
       </header>

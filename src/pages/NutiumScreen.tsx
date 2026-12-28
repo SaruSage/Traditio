@@ -1715,21 +1715,57 @@ export function NutiumScreen({
             className={`nutium-adm-chip ${isAccountSuspended ? 'nutium-adm-chip--active' : ''}`}
             onClick={() => onUpdateModeration?.({ nutiumSuspended: !isAccountSuspended })}
           >
-            {isAccountSuspended ? 'Reativar conta' : 'Suspender conta'}
+            {isAccountSuspended ? (
+              <>
+                Reativar
+                <br />
+                conta
+              </>
+            ) : (
+              <>
+                Suspender
+                <br />
+                conta
+              </>
+            )}
           </button>
           <button
             type="button"
             className={`nutium-adm-chip ${isChatSuspended ? 'nutium-adm-chip--active' : ''}`}
             onClick={() => onUpdateModeration?.({ nutiumChatSuspended: !isChatSuspended })}
           >
-            {isChatSuspended ? 'Liberar chat' : 'Suspender chat'}
+            {isChatSuspended ? (
+              <>
+                Liberar
+                <br />
+                chat
+              </>
+            ) : (
+              <>
+                Suspender
+                <br />
+                chat
+              </>
+            )}
           </button>
           <button
             type="button"
             className={`nutium-adm-chip ${isPostingSuspended ? 'nutium-adm-chip--active' : ''}`}
             onClick={() => onUpdateModeration?.({ nutiumPostingSuspended: !isPostingSuspended })}
           >
-            {isPostingSuspended ? 'Liberar posts/destaques' : 'Suspender posts/destaques'}
+            {isPostingSuspended ? (
+              <>
+                Liberar
+                <br />
+                posts/destaques
+              </>
+            ) : (
+              <>
+                Suspender
+                <br />
+                posts/destaques
+              </>
+            )}
           </button>
         </div>
       </div>

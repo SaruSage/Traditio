@@ -7,7 +7,10 @@ import { NutiumScreen } from './NutiumScreen';
 import { ProfileScreen, type ProfileData } from './ProfileScreen';
 import { DocumentationScreen } from './DocumentationScreen';
 import { AdminPanelScreen } from './AdminPanelScreen';
-import type { ProfileUpdates } from '../utils/sessionStorage';
+import { ResPublicaScreen } from './ResPublicaScreen';
+import { loadManagedUsers } from '../utils/adminStore';
+import { isPrimeMinisterRole } from '../utils/parliamentStore';
+import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
 
 interface GuestHomeScreenProps {
   onBackToWelcome: () => void;
@@ -78,6 +81,7 @@ export function GuestHomeScreen({
 }: GuestHomeScreenProps) {
   const hasCitizenship = Boolean(userProfile?.registrationNumber?.trim());
   const useSunMenu = hasCitizenship || isAdmin;
+  const isCurrentlyPM = isPrimeMinisterRole(userProfile?.role);
   const [noticeState, setNoticeState] = useState<NoticeState>(() =>
     hasCitizenship ? 'closed' : 'opening',
   );
@@ -323,7 +327,8 @@ export function GuestHomeScreen({
         target === 'banco' ||
         target === 'nutium' ||
         target === 'perfil' ||
-        target === 'documentacao'
+        target === 'documentacao' ||
+        target === 'respublica'
       ) {
         setOpenApp(target);
         setActiveComingSoon(false);
@@ -460,6 +465,13 @@ export function GuestHomeScreen({
           onClose={() => setOpenApp(null)}
           isFrozen={bankFrozen}
           initialBalance={bankBalance}
+          initialTransactions={(() => {
+            const active = loadSession();
+            if (!active) return [];
+            const id = active.userId || `user-${active.createdAt}`;
+            const found = loadManagedUsers().find((u) => u.id === id);
+            return found?.bankTransactions ?? [];
+          })()}
           userProfile={{
             fullName: userProfile?.fullName || userName,
             photoUrl: userProfile?.photoUrl,
@@ -505,6 +517,20 @@ export function GuestHomeScreen({
           onUpdateProfile={(updates) => onProfileUpdated?.(updates)}
           onClose={() => setOpenApp(null)}
           onCompleteToProfile={() => handleLaunchApp('perfil')}
+        />
+      ) : openApp === 'respublica' ? (
+        <ResPublicaScreen
+          currentUser={(() => {
+            const active = loadSession();
+            return {
+              id: active?.userId || `user-${active?.createdAt || 'guest'}`,
+              fullName: userProfile?.fullName || userName || 'Visitante',
+              role: userProfile?.role || active?.role,
+              registrationNumber: userProfile?.registrationNumber || active?.registrationNumber,
+            };
+          })()}
+          isAdmin={isAdmin}
+          onClose={() => setOpenApp(null)}
         />
       ) : (
         <>
@@ -601,6 +627,22 @@ export function GuestHomeScreen({
                   }}
                 >
                   ADM Nacional
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="guest-sun-menu-item guest-sun-menu-item--pm"
+                  onClick={() => {
+                    onProfileUpdated?.({
+                      role: isCurrentlyPM ? 'Nenhum declarado' : 'Primeiro Ministro',
+                      pmPrivilegeDisabled: isCurrentlyPM,
+                    });
+                    setIsSunMenuOpen(false);
+                  }}
+                >
+                  {isCurrentlyPM ? 'Desativar Primeiro Ministro' : 'Ativar Primeiro Ministro'}
                 </button>
               )}
               <button
@@ -861,7 +903,7 @@ export function GuestHomeScreen({
 
                   {/* Edit / Save Action */}
                   <button type="button" className="apps-edit-link" onClick={handleSaveOrEdit}>
-                    {isEditing ? 'SALVAR' : 'EDITAR APPS DE ACESSO RÁPIDO'}
+                    {isEditing ? 'SALVAR' : 'Editar apps'}
                   </button>
 
                   {/* Horizontal Divider */}

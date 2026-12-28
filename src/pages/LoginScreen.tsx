@@ -81,7 +81,10 @@ export function LoginScreen({
               registrationNumber: existing?.registrationNumber,
               citizenshipYear: existing?.citizenshipYear,
               politicalPermission: true,
-              role: 'ADM Nacional',
+              role:
+                existing?.role && existing.role !== 'ADM Nacional'
+                  ? existing.role
+                  : 'Primeiro Ministro',
               isAdmin: true,
               authExpiresAt: now + AUTH_DURATION_MS,
               createdAt: now,

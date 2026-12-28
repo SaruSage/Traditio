@@ -201,7 +201,7 @@ export function CreateAccountScreen({
       pin,
       photoUrl,
       isAdmin: isAdm,
-      role: isAdm ? 'ADM Nacional' : 'Nenhum declarado',
+      role: isAdm ? 'Primeiro Ministro' : 'Nenhum declarado',
       authExpiresAt: now + AUTH_DURATION_MS,
       createdAt: now,
     };

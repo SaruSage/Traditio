@@ -13,10 +13,11 @@ interface BankScreenProps {
   onClose: () => void;
   userProfile?: BankUserProfile;
   initialBalance?: number;
+  initialTransactions?: BankTransaction[];
   isFrozen?: boolean;
   adminMode?: boolean;
   onToggleFreeze?: (frozen: boolean) => void;
-  onAdjustBalance?: (newBalance: number) => void;
+  onAdjustBalance?: (newBalance: number, entry?: BankTransaction) => void;
 }
 
 type BankTab = 'mandar' | 'receber' | 'extrato' | null;
@@ -260,6 +261,7 @@ export function BankScreen({
   onClose,
   userProfile,
   initialBalance = 0,
+  initialTransactions = [],
   isFrozen = false,
   adminMode = false,
   onToggleFreeze,
@@ -270,12 +272,16 @@ export function BankScreen({
   const [activeTab, setActiveTab] = useState<BankTab>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [showExitButton, setShowExitButton] = useState(false);
-  const [transactions] = useState<BankTransaction[]>([]);
+  const [transactions, setTransactions] = useState<BankTransaction[]>(initialTransactions);
 
   useEffect(() => {
     setBalance(initialBalance);
     setAdmBalanceInput(initialBalance.toFixed(2));
   }, [initialBalance]);
+
+  useEffect(() => {
+    setTransactions(initialTransactions);
+  }, [initialTransactions]);
 
   // Mandar state
   const [recipient, setRecipient] = useState('');
@@ -350,10 +356,28 @@ export function BankScreen({
     const parsed = Number.parseFloat(normalized);
     if (Number.isNaN(parsed) || parsed < 0) return;
     const rounded = Math.round(parsed * 100) / 100;
+    const diff = Math.round((rounded - balance) * 100) / 100;
+    let entry: BankTransaction | undefined;
+
+    if (diff !== 0) {
+      entry = {
+        id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: diff > 0 ? 'received' : 'sent',
+        amount: Math.abs(diff),
+        counterparty: 'ADM Nacional',
+        createdAt: new Date().toLocaleString('pt-BR'),
+      };
+      setTransactions((prev) => [entry!, ...prev]);
+    }
+
     setBalance(rounded);
     setAdmBalanceInput(rounded.toFixed(2));
-    onAdjustBalance?.(rounded);
-    setSendFeedback(`Saldo atualizado para S$ ${formatCurrency(rounded)}.`);
+    onAdjustBalance?.(rounded, entry);
+    setSendFeedback(
+      entry
+        ? `Saldo atualizado para S$ ${formatCurrency(rounded)} (${entry.type === 'received' ? 'entrada' : 'saída'} de S$ ${formatCurrency(entry.amount)} registrada no extrato).`
+        : `Saldo mantido em S$ ${formatCurrency(rounded)}.`,
+    );
   }
 
   function handleBrandClick() {
