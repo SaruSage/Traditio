@@ -287,16 +287,56 @@ export function SlotMachineScreen({
     return Number.isFinite(n) ? n : 0;
   }, [betInput]);
 
-  const adjustBet = (delta: number) => {
+  const MIN_BET_ALERT = 'NÃO É POSSÍVEL APOSTAR NADA (MÍN. 1)';
+
+  const handleIncreaseBet = () => {
     if (isSpinning) return;
     handleInteractionForNewBet();
     const maxBet = Math.floor(balance);
     if (maxBet <= 0) {
       setBetInput('0');
+      setResultIsMarquee(false);
+      setResultTone('loss');
+      setResultText(MIN_BET_ALERT);
       return;
     }
-    const next = Math.max(1, Math.min(maxBet, (parsedBet || 0) + delta));
+    const current = parsedBet || 0;
+    const rawNext = current < 10 ? 10 : current + 10;
+    const next = Math.max(1, Math.min(maxBet, rawNext));
     setBetInput(String(next));
+    if (next > 1 && resultText === MIN_BET_ALERT) {
+      setResultIsMarquee(false);
+      setResultTone('idle');
+      setResultText('AGUARDANDO JOGADA...');
+    }
+  };
+
+  const handleDecreaseBet = () => {
+    if (isSpinning) return;
+    handleInteractionForNewBet();
+    const current = parsedBet || 0;
+    if (current <= 1) {
+      setResultIsMarquee(false);
+      setResultTone('loss');
+      setResultText(MIN_BET_ALERT);
+      return;
+    }
+
+    let next: number;
+    if (current > 10) {
+      next = Math.max(10, current - 10);
+    } else if (current > 2) {
+      next = Math.max(2, current - 2);
+    } else {
+      next = 1;
+    }
+
+    setBetInput(String(next));
+    if (next <= 1) {
+      setResultIsMarquee(false);
+      setResultTone('loss');
+      setResultText(MIN_BET_ALERT);
+    }
   };
 
   const handleBetInputChange = (raw: string) => {
@@ -310,6 +350,15 @@ export function SlotMachineScreen({
     const num = Number.parseInt(digitsOnly, 10);
     if (Number.isNaN(num)) return;
     setBetInput(String(num));
+    if (num <= 1) {
+      setResultIsMarquee(false);
+      setResultTone('loss');
+      setResultText(MIN_BET_ALERT);
+    } else if (resultText === MIN_BET_ALERT) {
+      setResultIsMarquee(false);
+      setResultTone('idle');
+      setResultText('AGUARDANDO JOGADA...');
+    }
   };
 
   const commitBalanceChange = (newBalance: number) => {
@@ -612,15 +661,49 @@ export function SlotMachineScreen({
           </button>
         ) : (
           <div className="slot-bet-box">
-            <span className="slot-bet-label">VALOR</span>
+            <span className="slot-bet-rivet slot-bet-rivet--tl" aria-hidden="true" />
+            <span className="slot-bet-rivet slot-bet-rivet--tr" aria-hidden="true" />
+            <span className="slot-bet-rivet slot-bet-rivet--bl" aria-hidden="true" />
+            <span className="slot-bet-rivet slot-bet-rivet--br" aria-hidden="true" />
+
+            <div className="slot-bet-header">
+              <span className="slot-bet-deco-lines" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="slot-bet-label">VALOR</span>
+              <span className="slot-bet-deco-lines" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+
             <div className="slot-bet-controls">
               <button
                 type="button"
                 className="slot-step-btn"
-                onClick={() => adjustBet(-10)}
+                disabled={isSpinning || parsedBet <= 1}
+                onClick={handleDecreaseBet}
                 aria-label="Diminuir aposta"
               >
-                −
+                <svg
+                  className="slot-step-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <line
+                    x1="5.5"
+                    y1="12"
+                    x2="18.5"
+                    y2="12"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </button>
               <input
                 type="text"
@@ -639,10 +722,35 @@ export function SlotMachineScreen({
               <button
                 type="button"
                 className="slot-step-btn"
-                onClick={() => adjustBet(10)}
+                disabled={isSpinning}
+                onClick={handleIncreaseBet}
                 aria-label="Aumentar aposta"
               >
-                +
+                <svg
+                  className="slot-step-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <line
+                    x1="12"
+                    y1="5.5"
+                    x2="12"
+                    y2="18.5"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="5.5"
+                    y1="12"
+                    x2="18.5"
+                    y2="12"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </button>
               <button
                 type="button"

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { SlotMachineScreen } from './SlotMachineScreen';
+import { PongScreen } from './PongScreen';
+import { TetrisScreen } from './TetrisScreen';
+import { SnakeScreen } from './SnakeScreen';
+import { MemoryScreen } from './MemoryScreen';
+import { QuizScreen } from './QuizScreen';
 
 interface GamesScreenProps {
   onClose: () => void;
@@ -9,7 +14,7 @@ interface GamesScreenProps {
 }
 
 type ChaseDirection = 'ltr' | 'rtl';
-type GamesView = 'hub' | 'solo' | 'slot';
+type GamesView = 'hub' | 'solo' | 'slot' | 'pong' | 'tetris' | 'cobrinha' | 'memoria' | 'quiz';
 
 interface ChaseRun {
   id: number;
@@ -317,17 +322,20 @@ export function GamesScreen({
   useEffect(() => {
     let cycleCount = 0;
     let sparkOffTimer: number | null = null;
+    let interval: number | null = null;
     const triggerSpark = () => {
       cycleCount += 1;
       setShortCycle(cycleCount);
       sparkOffTimer = window.setTimeout(() => setShortCycle(null), 1100);
     };
 
-    const initial = window.setTimeout(triggerSpark, 1900);
-    const interval = window.setInterval(triggerSpark, 5200);
+    const initial = window.setTimeout(() => {
+      triggerSpark();
+      interval = window.setInterval(triggerSpark, 10400);
+    }, 3800);
     return () => {
       window.clearTimeout(initial);
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
       if (sparkOffTimer !== null) window.clearTimeout(sparkOffTimer);
     };
   }, []);
@@ -374,6 +382,66 @@ export function GamesScreen({
         onExitGames={onClose}
         initialBalance={bankBalance}
         bankFrozen={bankFrozen}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'pong') {
+    return (
+      <PongScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'tetris') {
+    return (
+      <TetrisScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'cobrinha') {
+    return (
+      <SnakeScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'memoria') {
+    return (
+      <MemoryScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'quiz') {
+    return (
+      <QuizScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
         onBalanceUpdated={onBalanceUpdated}
       />
     );
@@ -527,6 +595,21 @@ export function GamesScreen({
                   if (game.id === 'caca-niqueis') {
                     setSelectedModeNotice(null);
                     setView('slot');
+                  } else if (game.id === 'pong') {
+                    setSelectedModeNotice(null);
+                    setView('pong');
+                  } else if (game.id === 'tetris') {
+                    setSelectedModeNotice(null);
+                    setView('tetris');
+                  } else if (game.id === 'cobrinha') {
+                    setSelectedModeNotice(null);
+                    setView('cobrinha');
+                  } else if (game.id === 'memoria') {
+                    setSelectedModeNotice(null);
+                    setView('memoria');
+                  } else if (game.id === 'quiz') {
+                    setSelectedModeNotice(null);
+                    setView('quiz');
                   } else {
                     setSelectedModeNotice(`${game.label} em desenvolvimento!`);
                   }

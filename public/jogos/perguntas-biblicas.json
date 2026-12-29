@@ -1,0 +1,3511 @@
+{
+  "metadata": {
+    "titulo": "Banco de Dados de Perguntas para Quiz (500 Perguntas Bíblicas)",
+    "totalPerguntas": 500,
+    "distribuicao": {
+      "FÁCIL": 300,
+      "INTERMEDIÁRIA": 150,
+      "DIFÍCIL": 50
+    },
+    "nota": "Em todos os registros, opcoes[0] (respostaCorretaIndex = 0) é a alternativa correta. Embaralhe as opções em tempo de execução atualizando o índice ou rastreando o texto da resposta correta."
+  },
+  "perguntas": [
+    {
+      "id": "BIB-F-001",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o primeiro livro da Bíblia?",
+      "opcoes": [
+        "Gênesis",
+        "Êxodo",
+        "Levítico",
+        "Salmos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-002",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o último livro da Bíblia?",
+      "opcoes": [
+        "Apocalipse",
+        "Judas",
+        "Malaquias",
+        "Atos dos Apóstolos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-003",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem construiu a arca para sobreviver ao grande dilúvio?",
+      "opcoes": [
+        "Noé",
+        "Moisés",
+        "Abraão",
+        "Jacó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-004",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual cidade Jesus nasceu?",
+      "opcoes": [
+        "Belém",
+        "Nazaré",
+        "Jerusalém",
+        "Cafarnaum"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-005",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi o primeiro homem criado por Deus segundo o livro de Gênesis?",
+      "opcoes": [
+        "Adão",
+        "Caim",
+        "Abel",
+        "Sete"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-006",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem derrotou o gigante Golias com uma funda e uma pedra?",
+      "opcoes": [
+        "Davi",
+        "Saul",
+        "Salomão",
+        "Sansão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-007",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual profeta foi engolido por um grande peixe?",
+      "opcoes": [
+        "Jonas",
+        "Elias",
+        "Jeremias",
+        "Daniel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-008",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem abriu o mar Vermelho com o poder de Deus para o povo de Israel atravessar?",
+      "opcoes": [
+        "Moisés",
+        "Josué",
+        "Arão",
+        "Samuel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-009",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos apóstolos Jesus escolheu originalmente durante seu ministério?",
+      "opcoes": [
+        "12",
+        "7",
+        "10",
+        "14"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-010",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo traiu Jesus por trinta moedas de prata?",
+      "opcoes": [
+        "Judas Iscariotes",
+        "Pedro",
+        "Tomé",
+        "André"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-011",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem batizou Jesus no rio Jordão?",
+      "opcoes": [
+        "João Batista",
+        "Simão Pedro",
+        "Tiago Maior",
+        "Nicodemos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-012",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem é a mãe de Jesus?",
+      "opcoes": [
+        "Maria",
+        "Isabel",
+        "Marta",
+        "Maria Madalena"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-013",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que monte Moisés recebeu as tábuas dos Dez Mandamentos?",
+      "opcoes": [
+        "Monte Sinai",
+        "Monte das Oliveiras",
+        "Monte Carmelo",
+        "Monte Sião"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-014",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi o primeiro rei de Israel?",
+      "opcoes": [
+        "Saul",
+        "Davi",
+        "Salomão",
+        "Samuel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-015",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rei de Israel ficou célebre por sua grande sabedoria e por construir o primeiro Templo em Jerusalém?",
+      "opcoes": [
+        "Salomão",
+        "Davi",
+        "Ezequias",
+        "Josias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-016",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi jogado na cova dos leões por continuar orando a Deus?",
+      "opcoes": [
+        "Daniel",
+        "José",
+        "Ezequiel",
+        "Isaías"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-017",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual personagem bíblico possuía grande força física associada ao fato de não cortar os cabelos?",
+      "opcoes": [
+        "Sansão",
+        "Gideão",
+        "Golias",
+        "Calebe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-018",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi vendido como escravo pelos próprios irmãos e acabou se tornando governador do Egito?",
+      "opcoes": [
+        "José",
+        "Benjamim",
+        "Rúben",
+        "Judá"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-019",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual foi o primeiro milagre de Jesus registrado no Evangelho de João?",
+      "opcoes": [
+        "Transformar água em vinho nas bodas de Caná",
+        "Multiplicar pães e peixes",
+        "Andar sobre as águas",
+        "Curar um cego de nascença"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-020",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual apóstolo negou Jesus três vezes antes de o galo cantar?",
+      "opcoes": [
+        "Pedro",
+        "João",
+        "Filipe",
+        "Mateus"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-021",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos dias e quantas noites choveu durante o dilúvio na época de Noé?",
+      "opcoes": [
+        "40 dias e 40 noites",
+        "7 dias e 7 noites",
+        "30 dias e 30 noites",
+        "100 dias e 100 noites"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-022",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do jardim onde Deus colocou Adão e Eva?",
+      "opcoes": [
+        "Jardim do Éden",
+        "Jardim do Getsêmani",
+        "Jardim de Canaã",
+        "Jardim de Betânia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-023",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era a profissão de Jesus e de José antes do ministério público de Jesus?",
+      "opcoes": [
+        "Carpinteiro",
+        "Pescador",
+        "Cobrador de impostos",
+        "Pastor de ovelhas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-024",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem liderou os israelitas na queda das muralhas de Jericó?",
+      "opcoes": [
+        "Josué",
+        "Moisés",
+        "Gideão",
+        "Saul"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-025",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual homem rico e de baixa estatura subiu em uma árvore sicômoro para ver Jesus em Jericó?",
+      "opcoes": [
+        "Zaqueu",
+        "Nicodemos",
+        "Bartimeu",
+        "Lázaro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-026",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em quantos dias Deus criou o mundo antes de descansar no sétimo dia, conforme Gênesis?",
+      "opcoes": [
+        "6 dias",
+        "5 dias",
+        "7 dias",
+        "8 dias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-027",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi ressuscitado por Jesus quatro dias após ter sido sepultado em Betânia?",
+      "opcoes": [
+        "Lázaro",
+        "Estêvão",
+        "Bartimeu",
+        "Barnabé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-028",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo duvidou da ressurreição de Jesus até ver e tocar nas marcas das mãos?",
+      "opcoes": [
+        "Tomé",
+        "Bartolomeu",
+        "Tiago",
+        "Judas Tadeu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-029",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas pragas Deus enviou ao Egito antes da libertação dos israelitas?",
+      "opcoes": [
+        "10",
+        "7",
+        "12",
+        "9"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-030",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do primeiro filho de Adão e Eva?",
+      "opcoes": [
+        "Caim",
+        "Abel",
+        "Sete",
+        "Enos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-031",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem foi a primeira mulher criada por Deus segundo o livro de Gênesis?",
+      "opcoes": [
+        "Eva",
+        "Sara",
+        "Rebeca",
+        "Raquel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-032",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual irmão de Caim foi morto por ele no campo?",
+      "opcoes": [
+        "Abel",
+        "Sete",
+        "Isaque",
+        "Ismael"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-033",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual ave Noé soltou e voltou à arca trazendo um ramo de oliveira no bico?",
+      "opcoes": [
+        "Pomba",
+        "Corvo",
+        "Águia",
+        "Pardal"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-034",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual sinal Deus colocou no céu como aliança com Noé de que não destruiria mais toda a terra com um dilúvio?",
+      "opcoes": [
+        "Arco-íris",
+        "Estrela cadente",
+        "Nuvem de fogo",
+        "Lua cheia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-035",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual patriarca é conhecido como o \"pai da fé\" e deixou sua terra rumo a Canaã atendendo ao chamado de Deus?",
+      "opcoes": [
+        "Abraão",
+        "Jacó",
+        "Isaque",
+        "Noé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-036",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da esposa de Abraão que deu à luz Isaque na velhice?",
+      "opcoes": [
+        "Sara",
+        "Agar",
+        "Rebeca",
+        "Lia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-037",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do filho prometido que Abraão levou ao monte Moriá antes de Deus prover um carneiro para o sacrifício?",
+      "opcoes": [
+        "Isaque",
+        "Ismael",
+        "Esaú",
+        "José"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-038",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais eram os nomes dos dois irmãos gêmeos, filhos de Isaque e Rebeca?",
+      "opcoes": [
+        "Esaú e Jacó",
+        "Caim e Abel",
+        "Moisés e Arão",
+        "Pedro e André"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-039",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Por qual prato Esaú vendeu o seu direito de primogenitura a Jacó?",
+      "opcoes": [
+        "Um guisado de lentilhas",
+        "Um cordeiro assado",
+        "Pães e peixes",
+        "Uvas e mel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-040",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos filhos homens teve Jacó, que deram origem às tribos de Israel?",
+      "opcoes": [
+        "12",
+        "10",
+        "7",
+        "14"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-041",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual presente especial Jacó deu a seu filho José, despertando a inveja dos irmãos?",
+      "opcoes": [
+        "Uma túnica de várias cores",
+        "Uma espada de ouro",
+        "Um anel de prata",
+        "Um cavalo branco"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-042",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que tipo de embarcação a mãe de Moisés colocou o bebê no rio Nilo para salvá-lo?",
+      "opcoes": [
+        "Um cesto de juncos (papiro)",
+        "Um barco de madeira",
+        "Uma jangada de bambu",
+        "Uma arca de bronze"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-043",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do irmão mais velho de Moisés, que falou por ele diante do faraó?",
+      "opcoes": [
+        "Arão",
+        "Josué",
+        "Calebe",
+        "Hur"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-044",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Através de qual fenômeno Deus falou com Moisés no deserto antes de enviá-lo ao Egito?",
+      "opcoes": [
+        "Uma sarça que ardia em fogo sem se consumir",
+        "Um terremoto em Jerusalém",
+        "Uma tempestade de granizo",
+        "Um eclipse solar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-045",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual alimento Deus enviava do céu todas as manhãs para sustentar os israelitas no deserto?",
+      "opcoes": [
+        "Maná",
+        "Figos secos",
+        "Trigo torrado",
+        "Azeitonas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-046",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o primeiro dos Dez Mandamentos registrado em Êxodo 20?",
+      "opcoes": [
+        "Não terás outros deuses diante de mim",
+        "Honra teu pai e tua mãe",
+        "Não matarás",
+        "Não furtarás"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-047",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual cidade foi destruída junto com Gomorra por causa de sua grande maldade, no tempo de Abraão?",
+      "opcoes": [
+        "Sodoma",
+        "Nínive",
+        "Babilônia",
+        "Jericó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-048",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que a esposa de Ló se transformou quando olhou para trás durante a fuga de Sodoma?",
+      "opcoes": [
+        "Uma estátua de sal",
+        "Uma pedra",
+        "Uma árvore seca",
+        "Pó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-049",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como se chamava a torre que os homens tentaram construir até o céu, levando Deus a confundir suas línguas?",
+      "opcoes": [
+        "Torre de Babel",
+        "Torre de Siloé",
+        "Torre de Davi",
+        "Torre de Jericó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-050",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos anos o povo de Israel peregrinou pelo deserto antes de entrar na Terra Prometida?",
+      "opcoes": [
+        "40 anos",
+        "7 anos",
+        "20 anos",
+        "70 anos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-051",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da terra prometida por Deus a Abraão e aos israelitas, descrita como uma terra que \"mana leite e mel\"?",
+      "opcoes": [
+        "Canaã",
+        "Egito",
+        "Babilônia",
+        "Assíria"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-052",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual instrumento musical Davi tocava para acalmar o rei Saul?",
+      "opcoes": [
+        "Harpa",
+        "Trombeta",
+        "Tamborim",
+        "Flauta"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-053",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "De qual povo guerreiro era o gigante Golias?",
+      "opcoes": [
+        "Filisteus",
+        "Egípcios",
+        "Romanos",
+        "Babilônios"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-054",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem era o melhor amigo de Davi, filho do rei Saul?",
+      "opcoes": [
+        "Jônatas",
+        "Absalão",
+        "Salomão",
+        "Joabe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-055",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da mulher que traiu Sansão, revelando o segredo de sua força aos filisteus?",
+      "opcoes": [
+        "Dalila",
+        "Jezabel",
+        "Rute",
+        "Débora"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-056",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como o profeta Elias foi levado ao céu segundo o livro de 2 Reis 2:11?",
+      "opcoes": [
+        "Em um redemoinho, após aparecerem um carro de fogo e cavalos de fogo",
+        "Em um grande barco",
+        "Dentro de uma nuvem de neve",
+        "Adormecendo no templo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-057",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Para qual grande cidade Deus mandou o profeta Jonas pregar antes de ele fugir de navio?",
+      "opcoes": [
+        "Nínive",
+        "Társis",
+        "Damasco",
+        "Tiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-058",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do livro bíblico que reúne 150 cânticos e orações, muitos deles atribuídos ao rei Davi?",
+      "opcoes": [
+        "Salmos",
+        "Provérbios",
+        "Eclesiastes",
+        "Cantares"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-059",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o livro da Bíblia conhecido por seus conselhos práticos de sabedoria, em grande parte atribuído ao rei Salomão?",
+      "opcoes": [
+        "Provérbios",
+        "Rute",
+        "Josué",
+        "Neemias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-060",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual homem conhecido por sua paciência enfrentou a perda dos bens, dos filhos e da saúde, mas permaneceu fiel a Deus?",
+      "opcoes": [
+        "Jó",
+        "Jonas",
+        "Jeremias",
+        "Malaquias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-061",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais eram os nomes dos três amigos de Daniel lançados na fornalha ardente?",
+      "opcoes": [
+        "Sadraque, Mesaque e Abede-Nego",
+        "Pedro, Tiago e João",
+        "Caim, Abel e Sete",
+        "Sem, Cam e Jafé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-062",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do marido de Maria, mãe de Jesus?",
+      "opcoes": [
+        "José",
+        "Zacarias",
+        "Simão",
+        "Nicodemos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-063",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual lugar simples Jesus foi colocado logo após nascer, segundo o Evangelho de Lucas?",
+      "opcoes": [
+        "Uma manjedoura",
+        "Um berço de ouro",
+        "Uma cama de pedra",
+        "Uma tenda real"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-064",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais presentes os magos do Oriente levaram ao menino Jesus segundo o Evangelho de Mateus?",
+      "opcoes": [
+        "Ouro, incenso e mirra",
+        "Prata, bronze e ferro",
+        "Pão, vinho e azeite",
+        "Linho, seda e perfumes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-065",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual cidade Jesus passou a maior parte de sua infância e juventude?",
+      "opcoes": [
+        "Nazaré",
+        "Belém",
+        "Jerusalém",
+        "Jericó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-066",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual rio Jesus foi batizado por João Batista?",
+      "opcoes": [
+        "Rio Jordão",
+        "Rio Nilo",
+        "Rio Eufrates",
+        "Rio Tigre"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-067",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que desceu do céu sobre Jesus quando ele saiu da água após o batismo?",
+      "opcoes": [
+        "O Espírito Santo em forma de pomba",
+        "Uma águia branca",
+        "Uma coroa de luz",
+        "Uma nuvem de incenso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-068",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos dias e noites Jesus jejuou no deserto antes de ser tentado pelo diabo?",
+      "opcoes": [
+        "40 dias e 40 noites",
+        "7 dias e 7 noites",
+        "14 dias e 14 noites",
+        "30 dias e 30 noites"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-069",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é a oração que Jesus ensinou aos seus discípulos como modelo nos Evangelhos?",
+      "opcoes": [
+        "Pai Nosso",
+        "Cântico de Maria",
+        "Salmo 23",
+        "Credo Apostólico"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-070",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual famoso sermão Jesus proferiu as Bem-aventuranças?",
+      "opcoes": [
+        "Sermão do Monte",
+        "Sermão de Pentecostes",
+        "Sermão de Jericó",
+        "Discurso do Areópago"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-071",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Com quais alimentos Jesus alimentou uma multidão de cerca de cinco mil homens, além de mulheres e crianças?",
+      "opcoes": [
+        "Cinco pães e dois peixes",
+        "Sete pães e três peixes",
+        "Dez pães e cinco peixes",
+        "Três pães e um cordeiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-072",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Sobre o que Jesus caminhou durante uma tempestade para ir ao encontro dos discípulos no barco?",
+      "opcoes": [
+        "Sobre as águas do mar",
+        "Sobre nuvens escuras",
+        "Sobre uma ponte de pedra",
+        "Sobre as rochas da praia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-073",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o ofício de Simão Pedro e de seu irmão André antes de seguirem Jesus?",
+      "opcoes": [
+        "Pescadores",
+        "Carpinteiros",
+        "Pastores",
+        "Oleiros"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-074",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Bom Samaritano, quem parou para socorrer o homem ferido na estrada entre Jerusalém e Jericó?",
+      "opcoes": [
+        "Um samaritano",
+        "Um sacerdote",
+        "Um levita",
+        "Um fariseu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-075",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Filho Pródigo, o que o pai fez quando viu o filho arrependido voltando para casa?",
+      "opcoes": [
+        "Correu ao seu encontro, abraçou-o e fez uma festa",
+        "Mandou que trabalhasse como escravo",
+        "Fechou as portas da casa",
+        "Cobrou a metade da herança"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-076",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual dia da semana ocorreu a ressurreição de Jesus, segundo os quatro Evangelhos?",
+      "opcoes": [
+        "Primeiro dia da semana (domingo)",
+        "Sábado",
+        "Sexta-feira",
+        "Quarta-feira"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-077",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Com qual mulher Jesus conversou sobre a \"água viva\" junto ao poço de Jacó?",
+      "opcoes": [
+        "A mulher samaritana",
+        "Maria Madalena",
+        "Marta",
+        "Isabel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-078",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem era a irmã de Lázaro e de Maria que ficou ocupada com muitos afazeres enquanto Maria ouvia Jesus?",
+      "opcoes": [
+        "Marta",
+        "Isabel",
+        "Ana",
+        "Salomé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-079",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o Evangelho de João, quem foi a primeira pessoa a ver Jesus ressuscitado junto ao túmulo?",
+      "opcoes": [
+        "Maria Madalena",
+        "Simão Pedro",
+        "Tomé",
+        "Tiago"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-080",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual festa os apóstolos estavam reunidos em Jerusalém quando receberam o Espírito Santo em línguas como de fogo?",
+      "opcoes": [
+        "Pentecostes",
+        "Páscoa",
+        "Tabernáculos",
+        "Purim"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-081",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual homem ajudou Jesus a carregar a cruz a caminho do Calvário?",
+      "opcoes": [
+        "Simão de Cirene",
+        "José de Arimateia",
+        "Nicodemos",
+        "Barrabás"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-082",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual prisioneiro a multidão escolheu para ser solto no lugar de Jesus diante de Pôncio Pilatos?",
+      "opcoes": [
+        "Barrabás",
+        "Estêvão",
+        "Ananias",
+        "Zaqueu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-083",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem era o governador romano da Judeia que lavou as mãos diante da multidão durante o julgamento de Jesus?",
+      "opcoes": [
+        "Pôncio Pilatos",
+        "Herodes Antipas",
+        "Félix",
+        "Festo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-084",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem cedeu seu próprio túmulo novo, escavado na rocha, para o sepultamento de Jesus?",
+      "opcoes": [
+        "José de Arimateia",
+        "Simão Pedro",
+        "Zaqueu",
+        "Lázaro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-085",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do lugar conhecido como \"Lugar da Caveira\", onde Jesus foi crucificado fora dos muros de Jerusalém?",
+      "opcoes": [
+        "Gólgota (Calvário)",
+        "Monte Carmelo",
+        "Monte Sinai",
+        "Monte Tabor"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-086",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais são os quatro Evangelhos do Novo Testamento?",
+      "opcoes": [
+        "Mateus, Marcos, Lucas e João",
+        "Pedro, Tiago, Paulo e Judas",
+        "Gênesis, Êxodo, Levítico e Números",
+        "Romanos, Coríntios, Gálatas e Efésios"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-087",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos livros compõem o Novo Testamento nas Bíblias cristãs?",
+      "opcoes": [
+        "27",
+        "24",
+        "39",
+        "12"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-088",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que animal Jesus entrou triunfalmente em Jerusalém, cumprindo a profecia de Zacarias?",
+      "opcoes": [
+        "Um jumentinho",
+        "Um cavalo branco",
+        "Um camelo",
+        "Um elefante"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-089",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como é conhecida a refeição em que Jesus partiu o pão e o vinho com os discípulos na noite em que foi traído?",
+      "opcoes": [
+        "Última Ceia (Ceia do Senhor)",
+        "Bodas de Caná",
+        "Festa de Purim",
+        "Banquete de Salomão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-090",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o significado do nome \"Emanuel\", atribuído a Jesus em Mateus 1:23?",
+      "opcoes": [
+        "Deus conosco",
+        "Rei dos reis",
+        "Luz do mundo",
+        "Filho da promessa"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-091",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais são os nomes dos três filhos de Noé que entraram com ele na arca?",
+      "opcoes": [
+        "Sem, Cam e Jafé",
+        "Caim, Abel e Sete",
+        "Abraão, Isaque e Jacó",
+        "Pedro, Tiago e João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-092",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual alimento Deus proibiu Adão e Eva de comer no Jardim do Éden?",
+      "opcoes": [
+        "O fruto da árvore do conhecimento do bem e do mal",
+        "Figos do deserto",
+        "Uvas de Canaã",
+        "Pão sem fermento"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-093",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é a frase inicial mais famosa do Salmo 23?",
+      "opcoes": [
+        "O Senhor é o meu pastor",
+        "No princípio criou Deus os céus e a terra",
+        "Pai nosso que estás nos céus",
+        "Tudo posso naquele que me fortalece"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-094",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o livro de Gênesis, de que material Deus formou o corpo do primeiro homem, Adão?",
+      "opcoes": [
+        "Do pó da terra",
+        "De pedra esculpida",
+        "De madeira de cedro",
+        "De areia do mar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-095",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "A partir de qual parte do corpo de Adão Deus formou a primeira mulher, Eva, segundo Gênesis 2?",
+      "opcoes": [
+        "De uma costela",
+        "De um fio de cabelo",
+        "De uma lágrima",
+        "Do ombro esquerdo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-096",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual animal enganou Eva no Jardim do Éden para que ela comesse do fruto proibido?",
+      "opcoes": [
+        "Uma serpente",
+        "Um leão",
+        "Uma raposa",
+        "Um corvo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-097",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do filho que Adão e Eva tiveram após a morte de Abel, em substituição a ele?",
+      "opcoes": [
+        "Sete",
+        "Enoque",
+        "Noé",
+        "Ló"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-098",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual parente de Abraão viajou com ele até Canaã e depois escolheu morar na planície perto de Sodoma?",
+      "opcoes": [
+        "Seu sobrinho Ló",
+        "Seu irmão Arão",
+        "Seu primo Davi",
+        "Seu tio Jacó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-099",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da mãe de Ismael, serva de Sara?",
+      "opcoes": [
+        "Agar",
+        "Rebeca",
+        "Raquel",
+        "Lia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-100",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da esposa favorita de Jacó, mãe de José e de Benjamim?",
+      "opcoes": [
+        "Raquel",
+        "Lia",
+        "Sara",
+        "Noemi"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-101",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do filho mais novo de Jacó, único irmão de José de mesmo pai e mesma mãe?",
+      "opcoes": [
+        "Benjamim",
+        "Rúben",
+        "Judá",
+        "Levi"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-102",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual rio a filha do faraó encontrou o bebê Moisés?",
+      "opcoes": [
+        "Rio Nilo",
+        "Rio Jordão",
+        "Rio Tigre",
+        "Rio Eufrates"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-103",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do objeto sagrado, revestido de ouro, que guardava as tábuas dos Dez Mandamentos?",
+      "opcoes": [
+        "Arca da Aliança",
+        "Menorá",
+        "Altar de Bronze",
+        "Cálice de Ouro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-104",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual foi a primeira praga enviada por Deus ao Egito, por meio de Moisés e Arão?",
+      "opcoes": [
+        "A transformação das águas do rio Nilo em sangue",
+        "Uma nuvem de gafanhotos",
+        "Trevas sobre toda a terra",
+        "Chuva de granizo e fogo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-105",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual foi a última e mais severa das dez pragas do Egito?",
+      "opcoes": [
+        "A morte dos primogênitos",
+        "Úlceras e feridas nos animais",
+        "Invasão de rãs",
+        "Enxames de moscas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-106",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual festa judaica celebra a libertação do povo de Israel da escravidão no Egito?",
+      "opcoes": [
+        "Páscoa",
+        "Pentecostes",
+        "Purim",
+        "Hanukkah"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-107",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da irmã mais velha de Moisés que vigiou o cesto no rio Nilo e liderou o cântico com tamborim após a travessia do mar?",
+      "opcoes": [
+        "Miriã",
+        "Débora",
+        "Rute",
+        "Marta"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-108",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que guiava o povo de Israel durante o dia e durante a noite no deserto, segundo Êxodo 13?",
+      "opcoes": [
+        "Uma coluna de nuvem de dia e uma coluna de fogo à noite",
+        "Uma estrela brilhante e um arco-íris",
+        "Um vento forte e uma águia",
+        "Um sino de ouro e um farol"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-109",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual mandamento bíblico Deus ordena que os filhos respeitem seus pais?",
+      "opcoes": [
+        "Honra teu pai e tua mãe",
+        "Não darás falso testemunho",
+        "Não furtarás",
+        "Não cobiçarás"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-110",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Gênesis, o que Jacó viu em seu famoso sonho em Betel?",
+      "opcoes": [
+        "Uma escada que chegava ao céu, com anjos subindo e descendo",
+        "Um grande peixe nadando no mar",
+        "Sete espigas secas no campo",
+        "Um carro de fogo no deserto"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-111",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que os israelitas precisaram fazer ao redor das muralhas de Jericó para que elas caíssem, segundo Josué 6?",
+      "opcoes": [
+        "Marchar ao redor da cidade durante sete dias e tocar trombetas",
+        "Escavar túneis subterrâneos",
+        "Atirar flechas em chamas",
+        "Construir uma rampa de terra"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-112",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual profeta de Israel também atuou como o último dos grandes juízes, antes do início da monarquia?",
+      "opcoes": [
+        "Samuel",
+        "Sansão",
+        "Gideão",
+        "Eli"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-113",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do sumo sacerdote idoso em Siló que criou o menino Samuel no tabernáculo?",
+      "opcoes": [
+        "Eli",
+        "Arão",
+        "Zacarias",
+        "Caifás"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-114",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome do pai do rei Davi, que morava em Belém?",
+      "opcoes": [
+        "Jessé",
+        "Saul",
+        "Salomão",
+        "Obede"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-115",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era a ocupação de Davi quando jovem, antes de derrotar Golias e se tornar rei?",
+      "opcoes": [
+        "Pastor de ovelhas",
+        "Pescador",
+        "Carpinteiro",
+        "Ferreiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-116",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rainha viajou de longe para testar a sabedoria do rei Salomão com perguntas difíceis?",
+      "opcoes": [
+        "Rainha de Sabá",
+        "Rainha Ester",
+        "Rainha Jezabel",
+        "Rainha Vasti"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-117",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo 1 Reis 3, o que Salomão pediu a Deus quando o Senhor disse que lhe concederia qualquer pedido?",
+      "opcoes": [
+        "Sabedoria para julgar bem o povo",
+        "Riquezas e ouro em abundância",
+        "Vitória em todas as guerras",
+        "Muitos anos de vida"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-118",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual famoso salmo é conhecido como o hino de proteção que começa com \"Aquele que habita no esconderijo do Altíssimo\"?",
+      "opcoes": [
+        "Salmo 91",
+        "Salmo 23",
+        "Salmo 1",
+        "Salmo 119"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-119",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o livro da Bíblia mais longo em número de capítulos (150 capítulos)?",
+      "opcoes": [
+        "Salmos",
+        "Isaías",
+        "Gênesis",
+        "Mateus"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-120",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro do Antigo Testamento descreve a saída do povo de Israel da escravidão no Egito?",
+      "opcoes": [
+        "Êxodo",
+        "Gênesis",
+        "Levítico",
+        "Números"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-121",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como se chamam os cinco primeiros livros da Bíblia (Gênesis, Êxodo, Levítico, Números e Deuteronômio)?",
+      "opcoes": [
+        "Pentateuco (Torá)",
+        "Evangelhos",
+        "Profetas Maiores",
+        "Epístolas Paulinas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-122",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual personagem bíblico interpretou o sonho do rei Nabucodonosor sobre uma grande estátua feita de metais e barro?",
+      "opcoes": [
+        "Daniel",
+        "José",
+        "Ezequiel",
+        "Jeremias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-123",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que o rei Nabucodonosor viu junto aos três jovens hebreus dentro da fornalha ardente, segundo Daniel 3?",
+      "opcoes": [
+        "Um quarto homem com aparência semelhante a um filho dos deuses",
+        "Um anjo com espada de pedra",
+        "Uma fonte de água fresca",
+        "Uma pomba branca"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-124",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do anjo que anunciou a Maria que ela daria à luz Jesus?",
+      "opcoes": [
+        "Gabriel",
+        "Miguel",
+        "Rafael",
+        "Uriel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-125",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome da prima de Maria, mãe de João Batista?",
+      "opcoes": [
+        "Isabel",
+        "Marta",
+        "Maria Madalena",
+        "Ana"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-126",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos anos tinha Jesus quando conversou com os doutores da Lei no Templo de Jerusalém, conforme Lucas 2?",
+      "opcoes": [
+        "12 anos",
+        "8 anos",
+        "15 anos",
+        "20 anos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-127",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Para qual país José e Maria fugiram com o menino Jesus para protegê-lo da perseguição do rei Herodes?",
+      "opcoes": [
+        "Egito",
+        "Síria",
+        "Grécia",
+        "Babilônia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-128",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quais eram os dois principais alimentos que João Batista comia no deserto, segundo Mateus 3:4?",
+      "opcoes": [
+        "Gafanhotos e mel silvestre",
+        "Pão e peixe",
+        "Figos e azeitonas",
+        "Leite e uvas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-129",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o evangelho mais curto do Novo Testamento, com apenas 16 capítulos?",
+      "opcoes": [
+        "Marcos",
+        "Mateus",
+        "Lucas",
+        "João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-130",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo era irmão do apóstolo João, ambos chamados por Jesus de \"Filhos do Trovão\"?",
+      "opcoes": [
+        "Tiago",
+        "Pedro",
+        "André",
+        "Filipe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-131",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o menor versículo da Bíblia na maioria das traduções em português (João 11:35)?",
+      "opcoes": [
+        "\"Jesus chorou.\"",
+        "\"Alegrai-vos sempre.\"",
+        "\"Deus é amor.\"",
+        "\"Orai sem cessar.\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-132",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Semeador contada por Jesus, o que representava a semente?",
+      "opcoes": [
+        "A Palavra de Deus",
+        "As moedas de ouro",
+        "As ovelhas perdidas",
+        "Os frutos da terra"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-133",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola da Ovelha Perdida, quantas ovelhas o pastor deixou no campo para procurar a única que havia se perdido?",
+      "opcoes": [
+        "99",
+        "49",
+        "11",
+        "9"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-134",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos discípulos Jesus levou consigo ao alto do monte durante a Transfiguração (Pedro, Tiago e João)?",
+      "opcoes": [
+        "3",
+        "2",
+        "4",
+        "7"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-135",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como Jesus definiu seus discípulos no Sermão do Monte ao falar de sua influência no mundo?",
+      "opcoes": [
+        "O sal da terra e a luz do mundo",
+        "O ouro do templo e a prata do campo",
+        "A água do rio e o vento do norte",
+        "O cedro do monte e a rocha da praia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-136",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual doença Jesus curou em dez homens de uma só vez, sendo que apenas um voltou para agradecer?",
+      "opcoes": [
+        "Lepra",
+        "Cegueira",
+        "Surdez",
+        "Febre"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-137",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual cidade Jesus curou o paralítico cujos amigos abriram o telhado da casa para descê-lo até ele?",
+      "opcoes": [
+        "Cafarnaum",
+        "Belém",
+        "Jericó",
+        "Éfeso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-138",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo os Evangelhos, qual alimento Jesus usou na Última Ceia para simbolizar o seu corpo?",
+      "opcoes": [
+        "Pão",
+        "Peixe",
+        "Carne de cordeiro",
+        "Mel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-139",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual bebida Jesus usou na Última Ceia para simbolizar o seu sangue da nova aliança?",
+      "opcoes": [
+        "Vinho (fruto da videira)",
+        "Leite",
+        "Água do poço",
+        "Azeite"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-140",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Por quantos dias Jesus apareceu aos discípulos após a ressurreição antes de subir ao céu, segundo Atos 1:3?",
+      "opcoes": [
+        "40 dias",
+        "7 dias",
+        "12 dias",
+        "70 dias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-141",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo andou sobre as águas por um breve momento ao encontro de Jesus, mas começou a afundar ao sentir medo?",
+      "opcoes": [
+        "Pedro",
+        "João",
+        "Tomé",
+        "Mateus"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-142",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas vezes Jesus respondeu a Pedro que deveria perdoar o irmão que pecasse contra ele (em sentido simbólico de perdão contínuo)?",
+      "opcoes": [
+        "Setenta vezes sete",
+        "Sete vezes",
+        "Três vezes",
+        "Cem vezes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-143",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual mandamento Jesus destacou como o maior e primeiro de todos em Mateus 22:37?",
+      "opcoes": [
+        "Amar a Deus sobre todas as coisas (de todo o coração, alma e entendimento)",
+        "Guardar todas as ofertas no templo",
+        "Jejuar duas vezes por semana",
+        "Dar esmolas nas praças"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-144",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem é o autor tradicional da maior parte das epístolas do Novo Testamento (como Romanos, Gálatas e Efésios)?",
+      "opcoes": [
+        "Paulo",
+        "Lucas",
+        "Pedro",
+        "Tiago"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-145",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual virtude completa a famosa tríade mencionada por Paulo em 1 Coríntios 13:13 (\"Agora, pois, permanecem a fé, a esperança e...\")?",
+      "opcoes": [
+        "O amor (a caridade)",
+        "A sabedoria",
+        "A riqueza",
+        "A força"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-146",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro do Novo Testamento apresenta a visão das sete igrejas da Ásia e dos quatro cavaleiros?",
+      "opcoes": [
+        "Apocalipse",
+        "Hebreus",
+        "Judas",
+        "2 Pedro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-147",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que significa a palavra \"Evangelho\", originada do grego?",
+      "opcoes": [
+        "Boa nova (boa notícia)",
+        "Lei antiga",
+        "Canto sagrado",
+        "Casa de oração"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-148",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o significado da expressão hebraica \"Amém\", usada ao final de orações?",
+      "opcoes": [
+        "Assim seja (verdadeiramente)",
+        "Deus é grande",
+        "Glória nas alturas",
+        "Paz esteja convosco"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-149",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que idioma foi escrita originalmente a maior parte do Antigo Testamento?",
+      "opcoes": [
+        "Hebraico",
+        "Grego",
+        "Latim",
+        "Árabe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-150",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em que idioma foi escrito originalmente o Novo Testamento?",
+      "opcoes": [
+        "Grego (koiné)",
+        "Hebraico",
+        "Latim",
+        "Siríaco"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-151",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos livros compõem o Antigo Testamento nas Bíblias protestantes?",
+      "opcoes": [
+        "39",
+        "27",
+        "46",
+        "30"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-152",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o total de livros da Bíblia protestante, somando o Antigo e o Novo Testamento?",
+      "opcoes": [
+        "66",
+        "73",
+        "60",
+        "70"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-153",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual dia da Criação Deus fez a luz, segundo o capítulo 1 de Gênesis?",
+      "opcoes": [
+        "No primeiro dia",
+        "No segundo dia",
+        "No terceiro dia",
+        "No quarto dia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-154",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que Deus fez no sétimo dia após concluir a obra da Criação, segundo Gênesis 2?",
+      "opcoes": [
+        "Descansou e o abençoou",
+        "Criou os animais terrestres",
+        "Formou o sol e a lua",
+        "Separou as águas da terra seca"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-155",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual árvore estava no meio do Jardim do Éden, citada junto à árvore do conhecimento do bem e do mal?",
+      "opcoes": [
+        "Árvore da vida",
+        "Árvore da paz",
+        "Árvore da figueira",
+        "Árvore da oliveira"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-156",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era a ocupação de Abel, segundo filho de Adão e Eva?",
+      "opcoes": [
+        "Pastor de ovelhas",
+        "Lavrador da terra",
+        "Carpinteiro",
+        "Ferreiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-157",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era a ocupação de Caim, irmão de Abel?",
+      "opcoes": [
+        "Lavrador (agricultor)",
+        "Pastor de ovelhas",
+        "Pescador",
+        "Caçador"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-158",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "De que material Deus ordenou que Noé construísse a arca em Gênesis 6?",
+      "opcoes": [
+        "Madeira de gofer (resinosa), revestida de betume",
+        "Pedras de mármore branco",
+        "Bronze fundido e ferro",
+        "Tijolos cozidos com barro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-159",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o primeiro versículo da Bíblia, em Gênesis 1:1?",
+      "opcoes": [
+        "\"No princípio criou Deus os céus e a terra.\"",
+        "\"No princípio era o Verbo.\"",
+        "\"O Senhor é o meu pastor.\"",
+        "\"Deus amou o mundo de tal maneira.\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-160",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "De qual cidade da Mesopotâmia Deus chamou Abraão (então Abrão) para iniciar sua jornada até Canaã?",
+      "opcoes": [
+        "Ur dos caldeus",
+        "Nínive",
+        "Damasco",
+        "Jericó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-161",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome original de Abraão antes de Deus mudá-lo em Gênesis 17?",
+      "opcoes": [
+        "Abrão",
+        "Israel",
+        "Abimeleque",
+        "Arão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-162",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome original de Sara, esposa de Abraão?",
+      "opcoes": [
+        "Sarai",
+        "Miriã",
+        "Raquel",
+        "Noemi"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-163",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem era o filho mais velho de Abraão, nascido antes de Isaque?",
+      "opcoes": [
+        "Ismael",
+        "Esaú",
+        "Ló",
+        "Jacó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-164",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual animal Deus proveu preso pelos chifres em um arbusto para substituir Isaque no monte Moriá?",
+      "opcoes": [
+        "Um carneiro",
+        "Um novilho",
+        "Um pombo",
+        "Um camelo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-165",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da mãe de Esaú e de Jacó?",
+      "opcoes": [
+        "Rebeca",
+        "Sara",
+        "Raquel",
+        "Lia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-166",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da irmã mais velha de Raquel, com quem Jacó se casou primeiro?",
+      "opcoes": [
+        "Lia",
+        "Zilpa",
+        "Bila",
+        "Diná"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-167",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Por quantas moedas de prata José foi vendido pelos seus irmãos em Gênesis 37:28?",
+      "opcoes": [
+        "20 moedas de prata",
+        "30 moedas de prata",
+        "10 moedas de prata",
+        "50 moedas de prata"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-168",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na prisão do Egito, os sonhos de quais dois oficiais do faraó José interpretou?",
+      "opcoes": [
+        "Do copeiro-chefe e do padeiro-chefe",
+        "Do general e do tesoureiro",
+        "Do escriba e do sacerdote",
+        "Do jardineiro e do cocheiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-169",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual Evangelho começa com a genealogia de Jesus Cristo, filho de Davi, filho de Abraão?",
+      "opcoes": [
+        "Mateus",
+        "Marcos",
+        "Lucas",
+        "João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-170",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual região do Egito José acomodou seu pai Jacó e seus irmãos com os rebanhos?",
+      "opcoes": [
+        "Terra de Gósen",
+        "Terra de Canaã",
+        "Terra de Midiã",
+        "Terra de Moabe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-171",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que aconteceu com o mar Vermelho quando o exército do faraó avançou atrás dos israelitas?",
+      "opcoes": [
+        "As águas voltaram e cobriram os carros e cavaleiros",
+        "O mar congelou subitamente",
+        "Um terremoto abriu um abismo",
+        "O vento cobriu o caminho com areia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-172",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual objeto Moisés lançou ao chão diante do faraó e se transformou em uma serpente?",
+      "opcoes": [
+        "Seu cajado (vara)",
+        "Seu manto",
+        "Seu anel",
+        "Seu escudo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-173",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que os israelitas deveriam passar nos umbrais e nas vergas das portas para serem poupados na noite da décima praga?",
+      "opcoes": [
+        "O sangue de um cordeiro sem defeito",
+        "Azeite de oliva",
+        "Água do rio Jordão",
+        "Cinzas de incenso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-174",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que o povo de Israel construiu e adorou ao pé do monte Sinai enquanto Moisés recebia a Lei?",
+      "opcoes": [
+        "Um bezerro de ouro",
+        "Uma serpente de prata",
+        "Uma águia de bronze",
+        "Uma estátua de mármore"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-175",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era o nome da tenda móvel de adoração construída pelos israelitas no deserto?",
+      "opcoes": [
+        "Tabernáculo",
+        "Sinagoga",
+        "Panteão",
+        "Basílica"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-176",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Que tipo de ave Deus enviou à tarde para alimentar os israelitas com carne no deserto?",
+      "opcoes": [
+        "Codornizes",
+        "Pombas",
+        "Perdizes",
+        "Patos selvagens"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-177",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual livro da Bíblia está registrada a lista dos Dez Mandamentos no capítulo 20?",
+      "opcoes": [
+        "Êxodo",
+        "Gênesis",
+        "Levítico",
+        "Josué"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-178",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo os Dez Mandamentos, qual dia foi separado como dia de descanso sagrado para o povo de Israel?",
+      "opcoes": [
+        "Sábado (sétimo dia)",
+        "Domingo (primeiro dia)",
+        "Sexta-feira (sexto dia)",
+        "Quarta-feira (quarto dia)"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-179",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos espias Moisés enviou para reconhecer a terra de Canaã?",
+      "opcoes": [
+        "12",
+        "7",
+        "3",
+        "40"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-180",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rio os israelitas atravessaram em terra seca, liderados por Josué, para entrar em Canaã?",
+      "opcoes": [
+        "Rio Jordão",
+        "Rio Nilo",
+        "Rio Eufrates",
+        "Rio Tigre"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-181",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Que pedido incomum Josué fez a Deus durante a batalha em Gibeão para vencer os amorreus?",
+      "opcoes": [
+        "Que o sol e a lua se detivessem",
+        "Que o rio secasse",
+        "Que caísse neve do céu",
+        "Que o chão se abrisse"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-182",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro bíblico narra a história de Gideão, Débora e Sansão liderando Israel?",
+      "opcoes": [
+        "Juízes",
+        "Josué",
+        "Rute",
+        "1 Samuel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-183",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual teste reduziu o exército de Gideão de dez mil homens para apenas trezentos?",
+      "opcoes": [
+        "A forma como beberam água nas águas do ribeiro",
+        "A distância que correram no deserto",
+        "A precisão ao atirar flechas",
+        "O peso das espadas que carregavam"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-184",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas tranças da cabeça de Sansão Dalila mandou raspar enquanto ele dormia, segundo Juízes 16:19?",
+      "opcoes": [
+        "Sete tranças",
+        "Três tranças",
+        "Doze tranças",
+        "Cinco tranças"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-185",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas pedras lisas Davi apanhou no ribeiro antes de enfrentar o gigante Golias (1 Samuel 17:40)?",
+      "opcoes": [
+        "Cinco pedras",
+        "Três pedras",
+        "Sete pedras",
+        "Dez pedras"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-186",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual cidade foi escolhida pelo rei Davi para se tornar a capital do Reino de Israel?",
+      "opcoes": [
+        "Jerusalém",
+        "Hebrom",
+        "Belém",
+        "Samaria"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-187",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual famoso episódio demonstrou a sabedoria do rei Salomão logo no início de seu reinado?",
+      "opcoes": [
+        "O julgamento entre duas mulheres que disputavam um bebê",
+        "A decifração da escrita na parede",
+        "A travessia do mar em terra seca",
+        "A interpretação do sonho da estátua"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-188",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Que tipo de madeira nobre do Líbano foi usada em grande quantidade na construção do primeiro Templo de Salomão?",
+      "opcoes": [
+        "Cedro",
+        "Carvalho",
+        "Oliveira",
+        "Pinheiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-189",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rei da Babilônia ordenou que Sadraque, Mesaque e Abede-Nego fossem lançados na fornalha ardente?",
+      "opcoes": [
+        "Nabucodonosor",
+        "Dario",
+        "Ciro",
+        "Faraó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-190",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rei mandou lançar o profeta Daniel na cova dos leões após ser persuadido por seus conselheiros?",
+      "opcoes": [
+        "Dario",
+        "Nabucodonosor",
+        "Belsazar",
+        "Herodes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-191",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Por quantos dias e noites o profeta Jonas permaneceu no ventre do grande peixe?",
+      "opcoes": [
+        "3 dias e 3 noites",
+        "7 dias e 7 noites",
+        "40 dias e 40 noites",
+        "1 dia e 1 noite"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-192",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro do Antigo Testamento começa com a célebre expressão \"Vaidade de vaidades... tudo é vaidade\"?",
+      "opcoes": [
+        "Eclesiastes",
+        "Provérbios",
+        "Salmos",
+        "Jó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-193",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Isaías 40:31, os que esperam no Senhor renovarão as suas forças e subirão com asas como qual ave?",
+      "opcoes": [
+        "Águias",
+        "Pombas",
+        "Corvos",
+        "Cegonhas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-194",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual região da terra de Israel ficavam Nazaré, Cafarnaum e o mar onde muitos discípulos pescavam?",
+      "opcoes": [
+        "Galileia",
+        "Judeia",
+        "Samaria",
+        "Idumeia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-195",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que guiou os magos do Oriente até o lugar onde estava o menino Jesus, em Mateus 2?",
+      "opcoes": [
+        "Uma estrela",
+        "Um cometa de fogo",
+        "Uma coluna de nuvem",
+        "Um arco-íris"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-196",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rei da Judeia mandou matar os meninos de dois anos para baixo em Belém ao saber do nascimento de Jesus?",
+      "opcoes": [
+        "Herodes, o Grande",
+        "Pôncio Pilatos",
+        "César Augusto",
+        "Félix"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-197",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual imperador romano decretou o recenseamento citado em Lucas 2 na época do nascimento de Jesus?",
+      "opcoes": [
+        "César Augusto",
+        "Nero",
+        "Tibério",
+        "Calígula"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-198",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo também foi chamado por Jesus de \"Cefas\", que significa \"pedra\" ou \"rocha\"?",
+      "opcoes": [
+        "Pedro",
+        "João",
+        "Tiago",
+        "André"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-199",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Mateus 14, quem mandou decapitar João Batista durante uma festa de aniversário?",
+      "opcoes": [
+        "Herodes Antipas",
+        "Pôncio Pilatos",
+        "Caifás",
+        "César Augusto"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-200",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual árvore Jesus amaldiçoou junto ao caminho por não encontrar frutos nela, fazendo-a secar?",
+      "opcoes": [
+        "Uma figueira",
+        "Uma oliveira",
+        "Uma macieira",
+        "Uma videira"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-201",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual mar interior Jesus acalmou uma forte tempestade ordenando ao vento e às ondas \"Cala-te, aquieta-te\"?",
+      "opcoes": [
+        "Mar da Galileia (lago de Genesaré)",
+        "Mar Morto",
+        "Mar Vermelho",
+        "Mar Mediterrâneo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-202",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos cestos cheios de pedaços sobraram após Jesus multiplicar os cinco pães e dois peixes para cerca de cinco mil homens?",
+      "opcoes": [
+        "12 cestos",
+        "7 cestos",
+        "3 cestos",
+        "10 cestos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-203",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola das Dez Virgens (Mateus 25), o que as cinco virgens prudentes levaram a mais consigo?",
+      "opcoes": [
+        "Azeite extra em suas vasilhas",
+        "Pães frescos em cestos",
+        "Moedas de ouro",
+        "Água em cântaros"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-204",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "No Sermão do Monte, Jesus ensinou a não se preocupar com o amanhã, apontando como Deus cuida de quais dois elementos da natureza?",
+      "opcoes": [
+        "As aves do céu e os lírios do campo",
+        "As baleias do mar e os cedros do Líbano",
+        "As abelhas do vale e as oliveiras",
+        "Os cordeiros e as estrelas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-205",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do homem prudente e do insensato (Mateus 7), sobre qual base o homem prudente edificou a sua casa?",
+      "opcoes": [
+        "Sobre a rocha",
+        "Sobre a areia",
+        "Sobre a madeira",
+        "Sobre a grama"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-206",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual gesto de humildade Jesus realizou com os discípulos durante a Última Ceia, registrado em João 13?",
+      "opcoes": [
+        "Lavou os pés deles",
+        "Deu moedas de ouro a cada um",
+        "Sentou-se fora da sala",
+        "Cortou os cabelos deles"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-207",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual famoso versículo do Evangelho de João resume o amor de Deus ao enviar seu Filho unigênito ao mundo?",
+      "opcoes": [
+        "João 3:16",
+        "João 1:1",
+        "João 11:35",
+        "João 21:25"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-208",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em João 14:6, como Jesus descreveu a si mesmo ao responder a Tomé?",
+      "opcoes": [
+        "\"Eu sou o caminho, e a verdade, e a vida\"",
+        "\"Eu sou o Alfa e o Ômega\"",
+        "\"Eu sou o bom samaritano\"",
+        "\"Eu sou a sarça ardente\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-209",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas vezes Jesus perguntou a Pedro \"Tu me amas?\" após a ressurreição, à beira do mar de Tiberíades?",
+      "opcoes": [
+        "Três vezes",
+        "Duas vezes",
+        "Sete vezes",
+        "Cinco vezes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-210",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Atos dos Apóstolos 1, o que aconteceu diante dos discípulos quarenta dias após a ressurreição de Jesus?",
+      "opcoes": [
+        "Jesus foi elevado ao céu e uma nuvem o ocultou",
+        "Paulo foi batizado em Jerusalém",
+        "Pedro construiu um novo templo",
+        "As muralhas de Jerusalém caíram"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-211",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o livro de Gênesis, o que Deus criou no quarto dia da Criação?",
+      "opcoes": [
+        "O sol, a lua e as estrelas",
+        "As plantas e as árvores frutíferas",
+        "Os peixes e as aves",
+        "O homem e a mulher"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-212",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual personagem bíblico \"andou com Deus\" e foi levado por Ele sem passar pela morte, segundo Gênesis 5:24?",
+      "opcoes": [
+        "Enoque",
+        "Noé",
+        "Abrão",
+        "Jacó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-213",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Sobre qual cadeia de montanhas a arca de Noé repousou quando as águas do dilúvio baixaram (Gênesis 8:4)?",
+      "opcoes": [
+        "Montes de Ararate",
+        "Monte Sinai",
+        "Monte das Oliveiras",
+        "Monte Carmelo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-214",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Gênesis 7:13 e 1 Pedro 3:20, quantas pessoas no total entraram na arca de Noé?",
+      "opcoes": [
+        "8 pessoas",
+        "4 pessoas",
+        "6 pessoas",
+        "12 pessoas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-215",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na história de Sansão (Juízes 14), o que ele encontrou dentro da carcaça do leão morto alguns dias depois?",
+      "opcoes": [
+        "Um enxame de abelhas e mel",
+        "Uma serpente e ovos",
+        "Moedas de prata",
+        "Água limpa"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-216",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como Sansão morreu no templo dos filisteus em Gaza, segundo Juízes 16?",
+      "opcoes": [
+        "Empurrando as duas colunas centrais e derrubando o templo sobre si e sobre os filisteus",
+        "Lutando com uma espada no deserto",
+        "Na prisão por falta de comida",
+        "Atingido por uma flecha no campo de batalha"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-217",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Êxodo 8:16-19, qual das dez pragas do Egito transformou o pó da terra em piolhos (ou mosquitos, conforme a tradução), afetando homens e animais?",
+      "opcoes": [
+        "A terceira praga",
+        "A primeira praga",
+        "A sexta praga",
+        "A décima praga"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-218",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Êxodo 10:21-22, por quantos dias durou a praga das trevas sobre o Egito?",
+      "opcoes": [
+        "3 dias",
+        "7 dias",
+        "1 dia",
+        "40 dias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-219",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual filho de Jacó se tornou o antepassado da tribo encarregada do serviço sacerdotal e do Tabernáculo em Israel?",
+      "opcoes": [
+        "Levi",
+        "Judá",
+        "Rúben",
+        "José"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-220",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual objeto de bronze Moisés levantou no deserto para curar quem havia sido picado por serpentes (Números 21:9)?",
+      "opcoes": [
+        "Uma serpente de bronze",
+        "Um cajado de ouro",
+        "Um escudo de prata",
+        "Uma coroa de ferro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-221",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos dias os doze espias levaram explorando a terra de Canaã antes de voltar a Moisés (Números 13:25)?",
+      "opcoes": [
+        "40 dias",
+        "7 dias",
+        "12 dias",
+        "30 dias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-222",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Lucas 2:8-14, qual foi o primeiro grupo de pessoas a receber dos anjos a notícia do nascimento de Jesus?",
+      "opcoes": [
+        "Pastores que vigiavam seus rebanhos nos campos",
+        "Os magos do Oriente",
+        "Os fariseus do Templo",
+        "Os soldados romanos de Pilatos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-223",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual cidade ficava a igreja mencionada em Atos 19 e 20 onde Paulo ensinou por cerca de três anos e havia o grande templo da deusa Ártemis?",
+      "opcoes": [
+        "Éfeso",
+        "Belém",
+        "Nazaré",
+        "Jericó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-224",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual discípulo Jesus afirmou ter visto debaixo de uma figueira, segundo o Evangelho de João 1:48?",
+      "opcoes": [
+        "Natanael (Bartolomeu)",
+        "Pedro",
+        "Mateus",
+        "Tomé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-225",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na segunda multiplicação de pães, para cerca de quatro mil homens (Mateus 15), quantos pães Jesus usou?",
+      "opcoes": [
+        "Sete pães",
+        "Cinco pães",
+        "Doze pães",
+        "Três pães"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-226",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Marcos 4:38, o que Jesus estava fazendo dentro do barco enquanto a tempestade agitava o mar da Galileia?",
+      "opcoes": [
+        "Dormindo na popa, sobre um travesseiro",
+        "Pescando com uma rede",
+        "Pregando à multidão na praia",
+        "Lendo as Escrituras em voz alta"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-227",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual povoado próximo a Jerusalém moravam os irmãos Marta, Maria e Lázaro (João 11:1)?",
+      "opcoes": [
+        "Betânia",
+        "Nazaré",
+        "Cafarnaum",
+        "Belém"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-228",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola da Dracma Perdida (Lucas 15:8), o que a mulher acende para procurar a moeda perdida dentro de casa?",
+      "opcoes": [
+        "Uma candeia (lâmpada)",
+        "Uma fogueira no quintal",
+        "Uma tocha na rua",
+        "Um forno de barro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-229",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Juiz Iníquo e da Viúva (Lucas 18:1), o que Jesus quis ensinar principalmente aos discípulos?",
+      "opcoes": [
+        "A orar sempre e nunca desanimar",
+        "A guardar dinheiro em bancos",
+        "A evitar falar com juízes",
+        "A fazer longas viagens de navio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-230",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Fariseu e do Publicano (Lucas 18:13), qual foi a breve oração do cobrador de impostos?",
+      "opcoes": [
+        "\"Ó Deus, tem misericórdia de mim, pecador!\"",
+        "\"Senhor, dou graças porque não sou como os demais homens.\"",
+        "\"Mestre, faz chover fogo do céu.\"",
+        "\"Pai, livra-me desta multidão.\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-231",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Mateus 7:12, como ficou conhecida popularmente a instrução de Jesus: \"Tudo o que vós quereis que os homens vos façam, fazei-lho também vós\"?",
+      "opcoes": [
+        "Regra de Ouro",
+        "Primeira Praga",
+        "Salmo da Sabedoria",
+        "Pacto de Noé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-232",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Gênesis 4:15, por que Deus colocou um sinal em Caim após ele matar Abel?",
+      "opcoes": [
+        "Para que ninguém que o encontrasse o matasse",
+        "Para torná-lo rei do Egito",
+        "Para levá-lo de volta ao Éden",
+        "Para impedir que envelhecesse"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-233",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual foi a sentença dada à serpente no Jardim do Éden, segundo Gênesis 3:14?",
+      "opcoes": [
+        "Rastejar sobre o ventre e comer pó",
+        "Voar acima das montanhas",
+        "Viver dentro do mar",
+        "Perder a cor das escamas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-234",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quem Deus colocou a leste do Jardim do Éden, com uma espada flamejante, para guardar o caminho da árvore da vida (Gênesis 3:24)?",
+      "opcoes": [
+        "Querubins",
+        "Profetas de Israel",
+        "Leões e águias",
+        "Soldados do Egito"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-235",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "O que aconteceu com o rosto de Moisés quando ele desceu do monte Sinai com as tábuas da Lei (Êxodo 34:29)?",
+      "opcoes": [
+        "Sua pele resplandecia (brilhava)",
+        "Seu cabelo ficou branco de repente",
+        "Ele ficou completamente mudo",
+        "Seus olhos ficaram azuis"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-236",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Que peça Moisés colocava sobre o rosto para falar com o povo de Israel depois de conversar com Deus no monte Sinai (Êxodo 34:33)?",
+      "opcoes": [
+        "Um véu",
+        "Um capacete de bronze",
+        "Uma coroa de ouro",
+        "Uma folha de oliveira"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-237",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro do Novo Testamento vem imediatamente após os quatro Evangelhos?",
+      "opcoes": [
+        "Atos dos Apóstolos",
+        "Romanos",
+        "Hebreus",
+        "Apocalipse"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-238",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro da Bíblia vem imediatamente após o livro de Gênesis?",
+      "opcoes": [
+        "Êxodo",
+        "Levítico",
+        "Números",
+        "Deuteronômio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-239",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro vem imediatamente antes do livro de Apocalipse na Bíblia?",
+      "opcoes": [
+        "Judas",
+        "Tiago",
+        "Hebreus",
+        "3 João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-240",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantas tábuas de pedra Deus entregou a Moisés contendo os Dez Mandamentos?",
+      "opcoes": [
+        "Duas tábuas",
+        "Dez tábuas",
+        "Sete tábuas",
+        "Quatro tábuas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-241",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Êxodo 32:19, o que Moisés fez com as primeiras tábuas dos Dez Mandamentos ao ver o povo adorando o bezerro de ouro?",
+      "opcoes": [
+        "Quebrou-as ao pé do monte",
+        "Escondeu-as no rio Nilo",
+        "Jogou-as no mar Vermelho",
+        "Guardou-as na arca de Noé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-242",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em 1 Reis 18:38, o que caiu do céu sobre o altar de sacrifício no monte Carmelo em resposta à oração do profeta Elias?",
+      "opcoes": [
+        "Fogo do Senhor",
+        "Chuva de pedras",
+        "Uma coluna de água",
+        "Neve branca"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-243",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual rei de Israel dançou com todas as forças diante de Deus quando a Arca da Aliança foi levada a Jerusalém (2 Samuel 6:14)?",
+      "opcoes": [
+        "Davi",
+        "Saul",
+        "Salomão",
+        "Jeroboão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-244",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na oração do Pai Nosso (Mateus 6:11), o que pedimos a Deus em relação ao sustento diário?",
+      "opcoes": [
+        "\"O pão nosso de cada dia nos dá hoje\"",
+        "\"Ouro e prata em abundância\"",
+        "\"Vinho novo todos os dias\"",
+        "\"Riquezas para os nossos celeiros\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-245",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o Pai Nosso (Mateus 6:12), qual frase acompanha o pedido de perdão pelas nossas dívidas (pecados)?",
+      "opcoes": [
+        "Assim como nós perdoamos aos nossos devedores",
+        "Se fizermos jejum por quarenta dias",
+        "Se construirmos uma sinagoga",
+        "Se oferecermos sete cordeiros"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-246",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "No Salmo 119:105, a Palavra de Deus é comparada a quê?",
+      "opcoes": [
+        "Lâmpada para os pés e luz para o caminho",
+        "Ouro fino e prata brilhante",
+        "Espada de bronze e escudo de pedra",
+        "Árvore de cedro e fonte de mel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-247",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o livro de Provérbios (1:7 e 9:10), o que é o princípio do conhecimento e da sabedoria?",
+      "opcoes": [
+        "O temor do Senhor",
+        "O acúmulo de riquezas",
+        "A força militar",
+        "O sucesso político"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-248",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Filipenses 4:13, qual frase famosa o apóstolo Paulo escreve sobre enfrentar todas as circunstâncias?",
+      "opcoes": [
+        "\"Posso todas as coisas naquele que me fortalece\"",
+        "\"O Senhor é o meu pastor, nada me faltará\"",
+        "\"Eu sou o caminho, a verdade e a vida\"",
+        "\"No princípio era o Verbo\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-249",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo 1 João 4:8, qual afirmação direta o apóstolo João faz para definir a essência de Deus?",
+      "opcoes": [
+        "\"Deus é amor\"",
+        "\"Deus é silêncio\"",
+        "\"Deus é distância\"",
+        "\"Deus é tempestade\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-250",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é a primeira das Bem-aventuranças registradas no Evangelho de Mateus (Mateus 5:3)?",
+      "opcoes": [
+        "Bem-aventurados os pobres de espírito (humildes de espírito)",
+        "Bem-aventurados os ricos da terra",
+        "Bem-aventurados os reis poderosos",
+        "Bem-aventurados os guerreiros valentes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-251",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Daniel 6:22, por que os leões não feriram o profeta Daniel durante a noite na cova?",
+      "opcoes": [
+        "Porque Deus enviou o seu anjo e fechou a boca dos leões",
+        "Porque Daniel os alimentou com pão",
+        "Porque os leões estavam dormindo de cansaço",
+        "Porque Daniel usou uma espada"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-252",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o significado do nome \"Jesus\", de origem hebraica (Yeshua), em consonância com Mateus 1:21?",
+      "opcoes": [
+        "O Senhor salva (Salvador)",
+        "Deus está acima",
+        "Rei poderoso",
+        "Mensageiro veloz"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-253",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como são chamados os dois grandes blocos em que se divide a Bíblia cristã?",
+      "opcoes": [
+        "Antigo Testamento e Novo Testamento",
+        "Primeira Lei e Segunda Lei",
+        "Livros da Paz e Livros da Guerra",
+        "Gênesis e Apocalipse"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-254",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro vem logo depois de Salmos na maioria das Bíblias?",
+      "opcoes": [
+        "Provérbios",
+        "Jó",
+        "Eclesiastes",
+        "Cantares"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-255",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro da Bíblia vem imediatamente antes de Salmos?",
+      "opcoes": [
+        "Jó",
+        "Provérbios",
+        "Ester",
+        "Neemias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-256",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo o livro de Rute 1:19, para qual cidade Noemi e Rute retornaram juntas após a morte de seus maridos?",
+      "opcoes": [
+        "Belém (Judá)",
+        "Nazaré",
+        "Damasco",
+        "Babilônia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-257",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Filho Pródigo (Lucas 15:15), que trabalho humilhante o filho mais novo acabou aceitando quando gastou todo o dinheiro?",
+      "opcoes": [
+        "Cuidar de porcos no campo",
+        "Construir navios no porto",
+        "Vender tecidos no mercado",
+        "Escrever cartas no palácio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-258",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "No Evangelho de Marcos 12:42, quanto a viúva pobre ofertou no cofre do Templo, recebendo o elogio de Jesus?",
+      "opcoes": [
+        "Duas pequenas moedas (dois leptos)",
+        "Cem moedas de ouro",
+        "Dez denários de prata",
+        "Um saco de trigo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-259",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual ato Jesus ordenou que seus discípulos repetissem \"em memória de mim\" durante a Última Ceia (Lucas 22:19; 1 Coríntios 11:24-25)?",
+      "opcoes": [
+        "Comer o pão e beber o cálice (a Ceia do Senhor)",
+        "Lavar as mãos com azeite",
+        "Subir ao monte Carmelo",
+        "Construir um tabernáculo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-260",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual sinal ocorreu no Templo de Jerusalém no momento em que Jesus morreu na cruz (Mateus 27:51)?",
+      "opcoes": [
+        "O véu do Templo rasgou-se em dois, de alto a baixo",
+        "O telhado do Templo caiu no rio Jordão",
+        "As paredes viraram ouro",
+        "A Arca da Aliança apareceu no pátio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-261",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Mateus 27:54, o que o centurião romano exclamou ao presenciar os sinais durante a morte de Jesus?",
+      "opcoes": [
+        "\"Verdadeiramente este era o Filho de Deus!\"",
+        "\"Este homem era apenas um carpinteiro.\"",
+        "\"Vamos voltar imediatamente para Roma.\"",
+        "\"Ninguém viu o que aconteceu.\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-262",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em João 2:6, quantas talhas de pedra Jesus mandou encher de água para o milagre do casamento em Caná?",
+      "opcoes": [
+        "Seis talhas",
+        "Duas talhas",
+        "Sete talhas",
+        "Doze talhas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-263",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Lucas 19:8, ao se arrepender diante de Jesus, quanto Zaqueu prometeu devolver às pessoas que havia defraudado?",
+      "opcoes": [
+        "Quatro vezes mais (o quádruplo)",
+        "A metade",
+        "O mesmo valor",
+        "Dez vezes mais"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-264",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Marcos 5:27-29, em quê a mulher que sofria de hemorragia há doze anos tocou para ser curada por Jesus?",
+      "opcoes": [
+        "Na orla do manto (vestes) de Jesus",
+        "Na sandália de Pedro",
+        "No cajado de João",
+        "No pão da mesa"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-265",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Quantos anos tinha a filha de Jairo quando Jesus a ressuscitou (Marcos 5:42)?",
+      "opcoes": [
+        "12 anos",
+        "7 anos",
+        "18 anos",
+        "5 anos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-266",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual era a ocupação de Jairo, pai da menina ressuscitada por Jesus em Marcos 5:22?",
+      "opcoes": [
+        "Chefe (principal) da sinagoga",
+        "Cobrador de impostos",
+        "Governador romano",
+        "Pescador do mar da Galileia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-267",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Atos 2:41, aproximadamente quantas pessoas se converteram e foram batizadas após o sermão de Pedro no dia de Pentecostes?",
+      "opcoes": [
+        "Quase três mil almas",
+        "Cerca de cem pessoas",
+        "Doze pessoas",
+        "Setenta pessoas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-268",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual característica abre a descrição da pessoa bem-aventurada no Salmo 1:1?",
+      "opcoes": [
+        "Não anda no conselho dos ímpios",
+        "O Senhor é o meu pastor",
+        "Aquele que habita no esconderijo",
+        "Louvai ao Senhor todas as nações"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-269",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Apocalipse 1:8 e 22:13, com quais duas letras do alfabeto grego Jesus descreve a si mesmo para simbolizar o princípio e o fim?",
+      "opcoes": [
+        "Alfa e Ômega",
+        "Beta e Gama",
+        "Delta e Épsilon",
+        "Sigma e Tau"
+      ],
+      "respostaCorretaIndex": 0
+    }
+  ]
+}

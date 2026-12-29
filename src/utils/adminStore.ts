@@ -6,6 +6,7 @@ import {
   saveSession,
   type TraditioSession,
 } from './sessionStorage';
+import { saveAppStateDoc, saveCitizenToFirestore } from '../services/traditioFirestore';
 
 export type DocRequestStatus =
   | 'Em análise'
@@ -62,7 +63,11 @@ export interface ManagedUser {
   nutiumSuspended: boolean;
   nutiumChatSuspended: boolean;
   nutiumPostingSuspended: boolean;
+  snakeBestScore?: number;
+  snakeBestApples?: number;
+  pongHighScore?: number;
   createdAt: number;
+  updatedAt?: number;
 }
 
 export interface ActivityLogEntry {
@@ -192,6 +197,7 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
     nutiumChatSuspended: Boolean(session.nutiumChatSuspended),
     nutiumPostingSuspended: Boolean(session.nutiumPostingSuspended),
     createdAt: session.createdAt,
+    updatedAt: Date.now(),
   };
 
   if (idx >= 0) {
@@ -200,6 +206,7 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
     users.unshift(nextUser);
   }
   saveManagedUsers(users);
+  void saveCitizenToFirestore(nextUser);
   return nextUser;
 }
 
@@ -249,7 +256,9 @@ export function updateManagedUser(
       citizenshipYear: nextCitYear,
       politicalPermission: nextPolitical,
       bankTransactions: nextTransactions,
+      updatedAt: Date.now(),
     };
+    void saveCitizenToFirestore(updated);
 
     // If this user is the currently logged-in Traditio session, sync back immediately!
     if (activeSession && (activeSession.userId === user.id || `user-${activeSession.createdAt}` === user.id)) {
@@ -318,8 +327,10 @@ export function createManagedUser(input: {
     nutiumChatSuspended: false,
     nutiumPostingSuspended: false,
     createdAt: now,
+    updatedAt: now,
   };
   saveManagedUsers([created, ...users]);
+  void saveCitizenToFirestore(created);
   logActivity('ADM Nacional', 'adm', `Criou conta Nutium/Traditio para ${created.fullName} (@${created.nutiumUsername}).`);
   return created;
 }
@@ -362,6 +373,7 @@ export function saveAllDocRequests(requests: DocChangeRequest[]): void {
   } catch {
     // Ignore storage quota errors
   }
+  void saveAppStateDoc('doc_requests', { items: requests });
 }
 
 export function resolveProposedChangesRequest(
@@ -482,6 +494,7 @@ export function logActivity(
     };
     const next = [entry, ...existing].slice(0, 150);
     window.localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(next));
+    void saveAppStateDoc('activity_log', { items: next });
   } catch {
     // Ignore storage quota errors
   }

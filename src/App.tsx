@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { WelcomeScreen } from './pages/WelcomeScreen';
 import { CreateAccountScreen } from './pages/CreateAccountScreen';
 import { LoginScreen } from './pages/LoginScreen';
@@ -14,7 +14,8 @@ import {
   type ProfileUpdates,
   type TraditioSession,
 } from './utils/sessionStorage';
-import { syncSessionToRegistry } from './utils/adminStore';
+import { loadManagedUsers, syncSessionToRegistry } from './utils/adminStore';
+import { startTraditioFirestoreSync } from './services/traditioFirestore';
 
 type Screen = 'welcome' | 'create-account' | 'login' | 'guest-home' | 'user-home';
 
@@ -45,6 +46,12 @@ export function App() {
     }
     return 'welcome';
   });
+
+  useEffect(() => {
+    return startTraditioFirestoreSync(() => {
+      setSession(loadSession());
+    });
+  }, []);
 
   function handleAccountCreated(newSession: TraditioSession) {
     setSession(newSession);
@@ -94,7 +101,8 @@ export function App() {
             if (session && isSessionUnlocked(session)) {
               setScreen('user-home');
             } else {
-              setScreen(session ? 'login' : 'create-account');
+              const hasAnyAccount = Boolean(session) || loadManagedUsers().length > 0;
+              setScreen(hasAnyAccount ? 'login' : 'create-account');
             }
           }}
           onEnterWithoutLogin={() => setScreen('guest-home')}
@@ -107,7 +115,7 @@ export function App() {
           onAccountCreated={handleAccountCreated}
         />
       )}
-      {screen === 'login' && session && (
+      {screen === 'login' && (
         <LoginScreen
           registeredSession={session}
           onBackToWelcome={() => setScreen('welcome')}

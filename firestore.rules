@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Registro permanente de cidadãos (perfil, foto, cidadania/NR, saldo e extrato bancário, cargo)
+    match /citizens/{citizenId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Estado compartilhado da República (protocolos de documentação, logs, partidos, eleições, parlamento, NRs)
+    match /app_state/{docId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Perfis Nutium (legado / sincronização por UID)
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Publicados do Nutium
+    match /posts/{postId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

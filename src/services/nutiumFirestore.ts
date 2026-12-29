@@ -149,10 +149,10 @@ export async function syncUserProfileToFirestore(profile: {
     await setDoc(
       doc(db, 'users', user.uid),
       {
-        fullName: profile.fullName || profile.nutiumUsername || 'Usuario',
+        fullName: profile.fullName || profile.nutiumUsername || 'Usuário',
         nutiumUsername: profile.nutiumUsername || '',
         bio: profile.bio || '',
-        balance: 0,
+        updatedAt: Date.now(),
       },
       { merge: true },
     );

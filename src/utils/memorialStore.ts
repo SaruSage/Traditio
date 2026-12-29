@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { saveAppStateDoc } from '../services/traditioFirestore';
 
 export type MemorialPhotoSource = 'publicado' | 'destaque' | 'upload';
 
@@ -32,11 +33,19 @@ function loadExcludedIds(): Set<string> {
   }
 }
 
+function syncMemorialStateToCloud(): void {
+  void saveAppStateDoc('memorial', {
+    closed: isMemorialClosed(),
+    excludedIds: Array.from(loadExcludedIds()),
+  });
+}
+
 function addExcludedId(photoId: string): void {
   try {
     const next = loadExcludedIds();
     next.add(photoId);
     window.localStorage.setItem(EXCLUDED_KEY, JSON.stringify(Array.from(next)));
+    syncMemorialStateToCloud();
   } catch {
     // Ignore storage errors
   }
@@ -53,6 +62,7 @@ export function isMemorialClosed(): boolean {
 export function setMemorialClosed(closed: boolean): void {
   try {
     window.localStorage.setItem(CLOSED_KEY, closed ? 'true' : 'false');
+    syncMemorialStateToCloud();
     window.dispatchEvent(new Event(MEMORIAL_UPDATED_EVENT));
   } catch {
     // Ignore storage errors

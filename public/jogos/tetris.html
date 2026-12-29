@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TETRIS — Neon 70s Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070412;
+      --bg-hud: #0c0720;
+      --bg-board: #05030e;
+      --pink: #ff2aa8;
+      --violet: #a855f7;
+      --cyan: #00e5ff;
+      --gold: #ffd84d;
+      --mint: #2dffb3;
+      --red: #ff4d6d;
+      --text: #f6f3ff;
+      --muted: rgba(232, 226, 255, 0.74);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 8%, rgba(255, 42, 168, 0.17), transparent 42%),
+        radial-gradient(circle at 84% 88%, rgba(0, 229, 255, 0.16), transparent 44%),
+        radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.09), transparent 60%);
+      color: var(--text);
+      font-family: 'Josefin Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      touch-action: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* TOP HUD — maior, mais legível e fácil de clicar */
+    .hud-top {
+      width: 100%;
+      min-height: 82px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      background: rgba(12, 7, 32, 0.94);
+      border-bottom: 1.5px solid rgba(168, 85, 247, 0.36);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.52);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .stat-col--left {
+      align-items: flex-start;
+    }
+
+    .stat-col--right {
+      align-items: flex-end;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.48rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 229, 255, 0.52);
+      line-height: 1.05;
+    }
+
+    .stat-value--pink {
+      color: #ff7fd0;
+      text-shadow: 0 0 12px rgba(255, 42, 168, 0.55);
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(255, 220, 96, 0.92);
+      letter-spacing: 0.08em;
+    }
+
+    .logo-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.16s ease;
+    }
+
+    .logo-btn:active {
+      transform: scale(0.95);
+      filter: brightness(1.18);
+    }
+
+    .tetris-logo-svg {
+      width: clamp(160px, 46vw, 212px);
+      height: auto;
+      display: block;
+      transform-origin: center center;
+    }
+
+    .tetris-logo-svg--celebrate {
+      animation: tetrisLogoPulse 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tetrisLogoPulse {
+      0%   { transform: scale(1); }
+      28%  { transform: scale(1.24); }
+      55%  { transform: scale(0.94); }
+      78%  { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    /* BOARD STAGE — 9 x 18 casas encostando perfeitamente nas bordas */
+    .board-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      overflow: hidden;
+    }
+
+    .board-frame {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 9 / 18;
+      max-width: 100%;
+      background: var(--bg-board);
+      border-radius: 8px;
+      border: 2px solid rgba(0, 229, 255, 0.58);
+      box-shadow:
+        0 0 24px rgba(168, 85, 247, 0.28),
+        0 0 42px rgba(0, 229, 255, 0.14);
+      overflow: hidden;
+      transition: border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .board-frame--warn {
+      border-color: #ffd84d;
+      box-shadow:
+        0 0 26px rgba(255, 216, 77, 0.65),
+        0 0 48px rgba(255, 196, 0, 0.28),
+        inset 0 0 22px rgba(255, 216, 77, 0.18);
+      animation: boardWarnPulse 1.2s ease-in-out infinite alternate;
+    }
+
+    .board-frame--danger {
+      border-color: #ff2e55;
+      box-shadow:
+        0 0 30px rgba(255, 46, 85, 0.85),
+        0 0 56px rgba(255, 24, 68, 0.42),
+        inset 0 0 28px rgba(255, 46, 85, 0.28);
+      animation: boardDangerPulse 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes boardWarnPulse {
+      from {
+        box-shadow:
+          0 0 18px rgba(255, 216, 77, 0.45),
+          inset 0 0 14px rgba(255, 216, 77, 0.12);
+      }
+      to {
+        box-shadow:
+          0 0 34px rgba(255, 216, 77, 0.85),
+          inset 0 0 26px rgba(255, 216, 77, 0.26);
+      }
+    }
+
+    @keyframes boardDangerPulse {
+      from {
+        box-shadow:
+          0 0 20px rgba(255, 46, 85, 0.58),
+          inset 0 0 16px rgba(255, 46, 85, 0.18);
+      }
+      to {
+        box-shadow:
+          0 0 40px rgba(255, 46, 85, 0.98),
+          inset 0 0 34px rgba(255, 46, 85, 0.38);
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Center Start Overlay ("COMEÇAR") */
+    .center-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: rgba(7, 4, 18, 0.76);
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .center-overlay.hidden {
+      display: none;
+    }
+
+    .btn-play-center {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.2em;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(255, 42, 168, 0.36), rgba(0, 229, 255, 0.32));
+      border: 2px solid var(--cyan);
+      border-radius: 999px;
+      padding: 15px 36px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(0, 229, 255, 0.42);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-play-center:active {
+      transform: scale(0.95);
+    }
+
+    .center-meta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 16%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 8;
+      pointer-events: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(12, 7, 32, 0.94);
+      border: 1.5px solid var(--pink);
+      color: #ffe0f3;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* 4 EQUAL SQUARE CONTROLS AT BOTTOM — maiores e mais visíveis */
+    .controls-bar {
+      width: 100%;
+      max-width: 430px;
+      padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 88px;
+      border-radius: 16px;
+      border: 2px solid rgba(0, 229, 255, 0.68);
+      background: linear-gradient(180deg, rgba(28, 16, 68, 0.96) 0%, rgba(13, 7, 34, 0.98) 100%);
+      color: #4bf3ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 7px 18px rgba(0, 0, 0, 0.55),
+        0 0 18px rgba(0, 229, 255, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .ctrl-btn--rotate {
+      border-color: rgba(255, 64, 180, 0.78);
+      color: #ff8cd6;
+      box-shadow:
+        0 7px 18px rgba(0, 0, 0, 0.55),
+        0 0 18px rgba(255, 42, 168, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .ctrl-btn--down {
+      border-color: rgba(186, 114, 255, 0.78);
+      color: #e4c6ff;
+      box-shadow:
+        0 7px 18px rgba(0, 0, 0, 0.55),
+        0 0 18px rgba(168, 85, 247, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.is-pressed {
+      transform: scale(0.93);
+      background: linear-gradient(180deg, rgba(56, 26, 112, 0.98) 0%, rgba(24, 12, 56, 0.99) 100%);
+      box-shadow: 0 0 26px currentColor;
+    }
+
+    .ctrl-btn svg {
+      width: 38px;
+      height: 38px;
+      display: block;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(4, 2, 12, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #160a33 0%, #0b051d 100%);
+      border: 2px solid rgba(168, 85, 247, 0.62);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.82),
+        0 0 30px rgba(255, 42, 168, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .modal-title {
+      text-align: center;
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ff64c8 0%, #c084fc 50%, #44f0ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .section-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    .seg-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.08em;
+      padding: 13px 6px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(168, 85, 247, 0.38);
+      background: rgba(24, 13, 52, 0.82);
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn.selected {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.16);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+    }
+
+    .seg-sub {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: rgba(255, 220, 96, 0.94);
+      letter-spacing: 0.08em;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-menu-primary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.16em;
+      color: #060312;
+      background: linear-gradient(90deg, #ff5bc4 0%, #9b7aff 50%, #2cecff 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 15px 16px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.34);
+    }
+
+    .btn-menu-secondary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+      background: rgba(34, 20, 72, 0.92);
+      border: 1.5px solid rgba(168, 85, 247, 0.58);
+      border-radius: 12px;
+      padding: 13px 16px;
+      cursor: pointer;
+    }
+
+    .btn-menu-exit {
+      width: auto;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      background: transparent;
+      border: none;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-menu-exit:active {
+      opacity: 0.7;
+      transform: scale(0.96);
+    }
+
+    .result-box {
+      background: rgba(20, 11, 46, 0.86);
+      border: 1.5px solid rgba(168, 85, 247, 0.42);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-pts {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+    }
+
+    .result-desc {
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .result-silvias {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HUD -->
+    <header class="hud-top">
+      <div class="stat-col stat-col--left">
+        <span class="stat-label">PONTOS</span>
+        <span class="stat-value stat-value--pink" id="scoreText">0</span>
+        <span class="stat-sub" id="modeMiniText">INF &bull; FÁCIL</span>
+      </div>
+
+      <button class="logo-btn" id="btnLogoMenu" type="button" aria-label="Abrir menu e pausar Tetris">
+        <!-- Logo TETRIS Neon 70s -->
+        <svg class="tetris-logo-svg" id="tetrisLogoSvg" viewBox="0 0 360 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="tetrisGrad" x1="10" y1="44" x2="350" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff2aa8" />
+              <stop offset="35%" stop-color="#d946ef" />
+              <stop offset="68%" stop-color="#7c6cff" />
+              <stop offset="100%" stop-color="#00e5ff" />
+            </linearGradient>
+            <filter id="tetrisGlow" x="-20%" y="-30%" width="140%" height="160%">
+              <feGaussianBlur stdDeviation="4.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <text
+            x="180"
+            y="66"
+            text-anchor="middle"
+            font-family="'Josefin Sans', 'Helvetica Neue', Arial, sans-serif"
+            font-weight="700"
+            font-size="64"
+            letter-spacing="10"
+            fill="rgba(255, 255, 255, 0.1)"
+            stroke="url(#tetrisGrad)"
+            stroke-width="6.8"
+            stroke-linejoin="round"
+            filter="url(#tetrisGlow)"
+          >TETRIS</text>
+          <text
+            x="180"
+            y="66"
+            text-anchor="middle"
+            font-family="'Josefin Sans', 'Helvetica Neue', Arial, sans-serif"
+            font-weight="700"
+            font-size="64"
+            letter-spacing="10"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="2"
+            stroke-linejoin="round"
+          >TETRIS</text>
+        </svg>
+      </button>
+
+      <div class="stat-col stat-col--right">
+        <span class="stat-label">TEMPO</span>
+        <span class="stat-value" id="timeText">00:00</span>
+        <span class="stat-sub" id="piecesMiniText">PEÇAS 0</span>
+      </div>
+    </header>
+
+    <!-- 9 x 18 GAME FIELD -->
+    <main class="board-stage">
+      <div class="board-frame" id="boardFrame">
+        <canvas id="tetrisCanvas"></canvas>
+        <div class="toast" id="toast"></div>
+
+        <div class="center-overlay" id="centerOverlay">
+          <button class="btn-play-center" id="btnCenterPlay" type="button">&#9654; COMEÇAR</button>
+          <span class="center-meta" id="centerMetaText">MODO INFINITO &bull; FÁCIL</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4 EQUAL SQUARE BUTTONS AT BOTTOM -->
+    <footer class="controls-bar" aria-label="Controles do Tetris">
+      <!-- 1: Esquerda -->
+      <button class="ctrl-btn" id="btnLeft" type="button" aria-label="Mover peça para a esquerda">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M16.5 4.8L6.2 12l10.3 7.2c.9.6 2-.1 2-1.1V5.9c0-1-1.1-1.7-2-1.1z" />
+        </svg>
+      </button>
+
+      <!-- 2: Baixo -->
+      <button class="ctrl-btn ctrl-btn--down" id="btnDown" type="button" aria-label="Descer peça mais rápido">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M4.8 7.5L12 17.8l7.2-10.3c.6-.9-.1-2-1.1-2H5.9c-1 0-1.7 1.1-1.1 2z" />
+        </svg>
+      </button>
+
+      <!-- 3: Giro -->
+      <button class="ctrl-btn ctrl-btn--rotate" id="btnRotate" type="button" aria-label="Girar peça">
+        <svg id="rotateIconCcw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <svg id="rotateIconCw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+      </button>
+
+      <!-- 4: Direita -->
+      <button class="ctrl-btn" id="btnRight" type="button" aria-label="Mover peça para a direita">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7.5 4.8L17.8 12 7.5 19.2c-.9.6-2-.1-2-1.1V5.9c0-1 1.1-1.7 2-1.1z" />
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODAL DO LOGO (Pausa automática + Opções) -->
+  <div class="modal-backdrop hidden" id="menuModal" role="dialog" aria-modal="true" aria-label="Menu do Tetris">
+    <div class="modal-card">
+      <h2 class="modal-title">OPÇÕES DO TETRIS</h2>
+
+      <div>
+        <div class="section-heading">Dificuldade</div>
+        <div class="seg-grid-3">
+          <button class="seg-btn selected" id="optEasy" type="button">
+            <span>FÁCIL</span>
+            <span class="seg-sub">1&times; PTS</span>
+          </button>
+          <button class="seg-btn" id="optMedium" type="button">
+            <span>MÉDIO</span>
+            <span class="seg-sub">2&times; PTS</span>
+          </button>
+          <button class="seg-btn" id="optHard" type="button">
+            <span>DIFÍCIL</span>
+            <span class="seg-sub">4&times; PTS</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-heading">Modo de Jogo</div>
+        <div class="seg-grid-2">
+          <button class="seg-btn selected" id="optInfinite" type="button">
+            <span>INFINITO</span>
+            <span class="seg-sub">SEM LIMITE</span>
+          </button>
+          <button class="seg-btn" id="optMode100" type="button">
+            <span>MODO 100</span>
+            <span class="seg-sub">100 PEÇAS</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-heading">Sentido do Giro</div>
+        <div class="seg-grid-2">
+          <button class="seg-btn selected" id="optRotCcw" type="button">
+            <span>ANTI-HORÁRIO</span>
+            <span class="seg-sub">&#8634; 90&deg;</span>
+          </button>
+          <button class="seg-btn" id="optRotCw" type="button">
+            <span>HORÁRIO</span>
+            <span class="seg-sub">&#8635; 90&deg;</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="btn-menu-primary" id="btnResumeGame" type="button">VOLTAR AO JOGO ATUAL</button>
+        <button class="btn-menu-secondary" id="btnNewGame" type="button">INICIAR NOVO JOGO</button>
+        <button class="btn-menu-exit" id="btnExitGame" type="button">SAIR DO JOGO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIM DE PARTIDA -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-label="Fim de partida">
+    <div class="modal-card">
+      <h2 class="modal-title" id="resultTitle">FIM DE JOGO</h2>
+      <div class="result-box">
+        <div class="result-pts" id="resultPointsText">0 PTS</div>
+        <div class="result-desc" id="resultDescText"></div>
+        <div class="result-silvias" id="resultSilviasText"></div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn-menu-primary" id="btnResultReplay" type="button">JOGAR NOVAMENTE</button>
+        <button class="btn-menu-exit" id="btnResultExit" type="button">SAIR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // CONFIGURAÇÕES PRINCIPAIS (9x18, 0.75s normal, 0.25s acelerado)
+      // ============================================================
+      const COLS = 9;
+      const ROWS = 18;
+      const SOFT_DROP_MS = 250;
+      const DIFFICULTY_CFG = {
+        easy:   { label: 'FÁCIL',   dropMs: 750, mult: 1 },
+        medium: { label: 'MÉDIO',   dropMs: 520, mult: 2 },
+        hard:   { label: 'DIFÍCIL', dropMs: 340, mult: 4 },
+      };
+      const SINGLE_LINE_POINTS = 20;  // 20 pts para 1 linha única
+      const MULTI_LINE_POINTS = 30;   // 30 pts por linha quando 2+ linhas são formadas juntas
+      const MODE_100_LIMIT = 100;
+
+      // 7 peças clássicas em paleta Neon Anos 70 (com tons claro/base/escuro para bisel 3D)
+      const PIECES = [
+        { color: '#00e5ff', light: '#8ef8ff', dark: '#007a94', matrix: [[1, 1, 1, 1]] },        // I
+        { color: '#ffd84d', light: '#fff2a6', dark: '#a67d00', matrix: [[1, 1], [1, 1]] },      // O
+        { color: '#d946ef', light: '#f4a4ff', dark: '#7c1394', matrix: [[0, 1, 0], [1, 1, 1]] },// T
+        { color: '#2dffb3', light: '#a3ffdc', dark: '#008c5a', matrix: [[0, 1, 1], [1, 1, 0]] },// S
+        { color: '#ff2aa8', light: '#ff96d6', dark: '#940057', matrix: [[1, 1, 0], [0, 1, 1]] },// Z
+        { color: '#6366f1', light: '#b3b6ff', dark: '#272a94', matrix: [[1, 0, 0], [1, 1, 1]] },// J
+        { color: '#ff7b29', light: '#ffc194', dark: '#9e3b00', matrix: [[0, 0, 1], [1, 1, 1]] },// L
+      ];
+
+      // DOM
+      const boardFrame = document.getElementById('boardFrame');
+      const canvas = document.getElementById('tetrisCanvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+
+      const scoreText = document.getElementById('scoreText');
+      const timeText = document.getElementById('timeText');
+      const modeMiniText = document.getElementById('modeMiniText');
+      const piecesMiniText = document.getElementById('piecesMiniText');
+
+      const centerOverlay = document.getElementById('centerOverlay');
+      const btnCenterPlay = document.getElementById('btnCenterPlay');
+      const centerMetaText = document.getElementById('centerMetaText');
+
+      const btnLogoMenu = document.getElementById('btnLogoMenu');
+      const tetrisLogoSvg = document.getElementById('tetrisLogoSvg');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnDown = document.getElementById('btnDown');
+      const btnRotate = document.getElementById('btnRotate');
+      const btnRight = document.getElementById('btnRight');
+      const rotateIconCcw = document.getElementById('rotateIconCcw');
+      const rotateIconCw = document.getElementById('rotateIconCw');
+
+      // Modals
+      const menuModal = document.getElementById('menuModal');
+      const optEasy = document.getElementById('optEasy');
+      const optMedium = document.getElementById('optMedium');
+      const optHard = document.getElementById('optHard');
+      const optInfinite = document.getElementById('optInfinite');
+      const optMode100 = document.getElementById('optMode100');
+      const optRotCcw = document.getElementById('optRotCcw');
+      const optRotCw = document.getElementById('optRotCw');
+      const btnResumeGame = document.getElementById('btnResumeGame');
+      const btnNewGame = document.getElementById('btnNewGame');
+      const btnExitGame = document.getElementById('btnExitGame');
+
+      const resultModal = document.getElementById('resultModal');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultPointsText = document.getElementById('resultPointsText');
+      const resultDescText = document.getElementById('resultDescText');
+      const resultSilviasText = document.getElementById('resultSilviasText');
+      const btnResultReplay = document.getElementById('btnResultReplay');
+      const btnResultExit = document.getElementById('btnResultExit');
+
+      // Configurações
+      let difficulty = 'easy';
+      let gameMode = 'infinite';
+      let rotationDir = 'ccw';
+
+      // Estado da partida
+      let state = 'ready'; // 'ready' | 'playing' | 'paused' | 'dying' | 'ended'
+      let board = createEmptyBoard();
+      let currentPiece = null;
+      let score = 0;
+      let linesCleared = 0;
+      let piecesSpawned = 0;
+      let elapsedMs = 0;
+      let dropAccumMs = 0;
+      let isSoftDropHeld = false;
+      let lastTs = 0;
+      let toastTimer = null;
+      let payoutSent = false;
+      let clearingRows = [];
+      let clearAnimMs = 0;
+      const CLEAR_ANIM_DURATION_MS = 1000; // 3 brilhos em 1 segundo antes de sumir
+      let deathAnimMs = 0;
+      const DEATH_ANIM_DURATION_MS = 1500; // 0.7s tremendo + 0.8s sumindo transparente
+      let lastPieceIndex = -1;
+      const fireworks = [];
+
+      // Dimensões exatas do canvas (100% da área interna, sem folga nas bordas)
+      let canvasW = 225;
+      let canvasH = 450;
+      let cellW = 25;
+      let cellH = 25;
+
+      function emitEvent(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: name, detail }, '*');
+          }
+        } catch (_) {}
+      }
+
+      function createEmptyBoard() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      }
+
+      function formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1050);
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvasW = rect.width;
+        canvasH = rect.height;
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cellW = canvasW / COLS;
+        cellH = canvasH / ROWS;
+      }
+
+      function cloneMatrix(m) {
+        return m.map((row) => row.slice());
+      }
+
+      function rotateMatrixCCW(m) {
+        const rows = m.length;
+        const cols = m[0].length;
+        const out = Array.from({ length: cols }, () => Array(rows).fill(0));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            out[cols - 1 - c][r] = m[r][c];
+          }
+        }
+        return out;
+      }
+
+      function rotateMatrixCW(m) {
+        const rows = m.length;
+        const cols = m[0].length;
+        const out = Array.from({ length: cols }, () => Array(rows).fill(0));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            out[c][rows - 1 - r] = m[r][c];
+          }
+        }
+        return out;
+      }
+
+      function collides(matrix, px, py) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const nx = px + c;
+            const ny = py + r;
+            if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+            if (ny >= 0 && board[ny][nx]) return true;
+          }
+        }
+        return false;
+      }
+
+      function triggerLogoCelebrate() {
+        tetrisLogoSvg.classList.remove('tetris-logo-svg--celebrate');
+        void tetrisLogoSvg.getBoundingClientRect();
+        tetrisLogoSvg.classList.add('tetris-logo-svg--celebrate');
+      }
+
+      function spawnTopFireworks(burstCount) {
+        const colors = ['#ff2aa8', '#00e5ff', '#ffd84d', '#2dffb3', '#d946ef', '#ff7b29'];
+        const count = Math.max(2, Math.min(5, burstCount + 1));
+        for (let b = 0; b < count; b++) {
+          const cx = canvasW * (0.16 + Math.random() * 0.68);
+          const cy = canvasH * (0.07 + Math.random() * 0.19);
+          const primaryColor = colors[Math.floor(Math.random() * colors.length)];
+          const sparksCount = 24;
+          for (let i = 0; i < sparksCount; i++) {
+            const angle = (Math.PI * 2 * i) / sparksCount + (Math.random() - 0.5) * 0.25;
+            const speed = 55 + Math.random() * 145;
+            fireworks.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0.65 + Math.random() * 0.45,
+              maxLife: 1.1,
+              color: i % 3 === 0 ? '#ffffff' : primaryColor,
+              size: 2.2 + Math.random() * 2.4,
+            });
+          }
+        }
+      }
+
+      function updateDangerBorder() {
+        let topOccupiedRow = ROWS;
+        for (let r = 0; r < ROWS; r++) {
+          if (board[r].some((cell) => cell !== null)) {
+            topOccupiedRow = r;
+            break;
+          }
+        }
+        const rowsRemaining = topOccupiedRow; // 0..18 casas livres até o topo
+        boardFrame.classList.remove('board-frame--warn', 'board-frame--danger');
+        if (rowsRemaining <= 3) {
+          boardFrame.classList.add('board-frame--danger');
+        } else if (rowsRemaining <= 8) {
+          boardFrame.classList.add('board-frame--warn');
+        }
+      }
+
+      function startClogDeathAnimation() {
+        state = 'dying';
+        currentPiece = null;
+        isSoftDropHeld = false;
+        btnDown.classList.remove('is-pressed');
+        deathAnimMs = DEATH_ANIM_DURATION_MS;
+        boardFrame.classList.remove('board-frame--warn');
+        boardFrame.classList.add('board-frame--danger');
+      }
+
+      function spawnNextPiece() {
+        if (gameMode === 'mode100' && piecesSpawned >= MODE_100_LIMIT) {
+          endGame(true);
+          return;
+        }
+
+        // Nunca gera a mesma peça duas vezes seguidas
+        let idx;
+        if (lastPieceIndex >= 0 && PIECES.length > 1) {
+          idx = Math.floor(Math.random() * (PIECES.length - 1));
+          if (idx >= lastPieceIndex) idx += 1;
+        } else {
+          idx = Math.floor(Math.random() * PIECES.length);
+        }
+        lastPieceIndex = idx;
+
+        const tpl = PIECES[idx];
+        const matrix = cloneMatrix(tpl.matrix);
+        const startX = Math.floor((COLS - matrix[0].length) / 2);
+        const startY = 0;
+
+        if (collides(matrix, startX, startY)) {
+          startClogDeathAnimation();
+          return;
+        }
+
+        piecesSpawned += 1;
+        currentPiece = {
+          matrix,
+          style: { color: tpl.color, light: tpl.light, dark: tpl.dark },
+          x: startX,
+          y: startY,
+        };
+        dropAccumMs = 0;
+        updateHUD();
+      }
+
+      function lockCurrentPiece() {
+        if (!currentPiece) return;
+        const { matrix, style, x, y } = currentPiece;
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const ny = y + r;
+            const nx = x + c;
+            if (ny >= 0 && ny < ROWS && nx >= 0 && nx < COLS) {
+              board[ny][nx] = style;
+            }
+          }
+        }
+
+        currentPiece = null;
+        updateDangerBorder();
+
+        // Detecta linhas completas
+        const fullRows = [];
+        for (let r = 0; r < ROWS; r++) {
+          if (board[r].every((cell) => cell !== null)) {
+            fullRows.push(r);
+          }
+        }
+
+        if (fullRows.length > 0) {
+          clearingRows = fullRows;
+          clearAnimMs = CLEAR_ANIM_DURATION_MS;
+          isSoftDropHeld = false;
+          btnDown.classList.remove('is-pressed');
+          triggerLogoCelebrate();
+          spawnTopFireworks(fullRows.length);
+          updateHUD();
+          return;
+        }
+
+        updateHUD();
+        spawnNextPiece();
+      }
+
+      function finishLineClear() {
+        const cleared = clearingRows.length;
+        if (cleared === 0) return;
+
+        // Remove da maior linha para a menor
+        const sortedDesc = [...clearingRows].sort((a, b) => b - a);
+        for (const rowIdx of sortedDesc) {
+          board.splice(rowIdx, 1);
+        }
+        for (let i = 0; i < cleared; i++) {
+          board.unshift(Array(COLS).fill(null));
+        }
+
+        clearingRows = [];
+        clearAnimMs = 0;
+
+        // Pontuação: 20 pts para 1 linha única; 30 pts por linha para 2+ linhas juntas
+        const mult = DIFFICULTY_CFG[difficulty].mult;
+        const basePts = cleared === 1 ? SINGLE_LINE_POINTS : cleared * MULTI_LINE_POINTS;
+        const pts = basePts * mult;
+
+        linesCleared += cleared;
+        score += pts;
+        showToast(cleared >= 2 ? `${cleared} LINHAS! +${pts}` : `+${pts} PTS`);
+        updateDangerBorder();
+        updateHUD();
+        spawnNextPiece();
+      }
+
+      function moveHorizontal(dx) {
+        if (state !== 'playing' || !currentPiece) return;
+        if (!collides(currentPiece.matrix, currentPiece.x + dx, currentPiece.y)) {
+          currentPiece.x += dx;
+        }
+      }
+
+      function stepDown() {
+        if (state !== 'playing' || !currentPiece) return;
+        if (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+          currentPiece.y += 1;
+        } else {
+          lockCurrentPiece();
+        }
+      }
+
+      function rotatePiece() {
+        if (state !== 'playing' || !currentPiece) return;
+        const rotated =
+          rotationDir === 'ccw'
+            ? rotateMatrixCCW(currentPiece.matrix)
+            : rotateMatrixCW(currentPiece.matrix);
+
+        const kicks = [0, -1, 1, -2, 2];
+        for (const kick of kicks) {
+          if (!collides(rotated, currentPiece.x + kick, currentPiece.y)) {
+            currentPiece.matrix = rotated;
+            currentPiece.x += kick;
+            return;
+          }
+        }
+      }
+
+      function updateHUD() {
+        const diff = DIFFICULTY_CFG[difficulty];
+        scoreText.textContent = String(score);
+        timeText.textContent = formatTime(elapsedMs);
+        modeMiniText.textContent = `${gameMode === 'mode100' ? 'MODO 100' : 'INF'} • ${diff.label}`;
+        piecesMiniText.textContent =
+          gameMode === 'mode100'
+            ? `PEÇAS ${piecesSpawned}/${MODE_100_LIMIT}`
+            : `PEÇAS ${piecesSpawned}`;
+
+        const modeLabel = gameMode === 'mode100' ? 'MODO 100' : 'MODO INFINITO';
+        centerMetaText.textContent = `${modeLabel} • ${diff.label}`;
+
+        rotateIconCcw.hidden = rotationDir !== 'ccw';
+        rotateIconCw.hidden = rotationDir !== 'cw';
+      }
+
+      function syncMenuSelections() {
+        optEasy.classList.toggle('selected', difficulty === 'easy');
+        optMedium.classList.toggle('selected', difficulty === 'medium');
+        optHard.classList.toggle('selected', difficulty === 'hard');
+
+        optInfinite.classList.toggle('selected', gameMode === 'infinite');
+        optMode100.classList.toggle('selected', gameMode === 'mode100');
+
+        optRotCcw.classList.toggle('selected', rotationDir === 'ccw');
+        optRotCw.classList.toggle('selected', rotationDir === 'cw');
+
+        btnResumeGame.style.display = state === 'paused' ? 'block' : 'none';
+      }
+
+      // Prepara um novo jogo SEM iniciar automaticamente — aguarda o toque em "COMEÇAR"
+      function resetGameToReady() {
+        board = createEmptyBoard();
+        currentPiece = null;
+        score = 0;
+        linesCleared = 0;
+        piecesSpawned = 0;
+        elapsedMs = 0;
+        dropAccumMs = 0;
+        isSoftDropHeld = false;
+        btnDown.classList.remove('is-pressed');
+        payoutSent = false;
+        clearingRows = [];
+        clearAnimMs = 0;
+        deathAnimMs = 0;
+        lastPieceIndex = -1;
+        fireworks.length = 0;
+        boardFrame.classList.remove('board-frame--warn', 'board-frame--danger');
+        state = 'ready';
+
+        resultModal.classList.add('hidden');
+        menuModal.classList.add('hidden');
+        centerOverlay.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function startGameFromButton() {
+        if (state !== 'ready') return;
+        state = 'playing';
+        centerOverlay.classList.add('hidden');
+        spawnNextPiece();
+        lastTs = performance.now();
+        updateHUD();
+      }
+
+      function endGame(wonMode100) {
+        if (payoutSent) return;
+        payoutSent = true;
+        state = 'ended';
+        isSoftDropHeld = false;
+        btnDown.classList.remove('is-pressed');
+
+        let silvias = score;
+        if (gameMode === 'mode100') {
+          if (wonMode100) {
+            silvias = score;
+            resultTitle.textContent = 'VITÓRIA NO MODO 100!';
+            resultDescText.textContent = `Você completou todas as 100 peças em ${formatTime(elapsedMs)} e levou 100% dos pontos!`;
+          } else {
+            silvias = Math.floor(score / 2);
+            resultTitle.textContent = 'TELA LOTADA';
+            resultDescText.textContent = `Você chegou à peça ${piecesSpawned}/100. No Modo 100, entupir a tela garante metade dos pontos (50%).`;
+          }
+        } else {
+          silvias = score;
+          resultTitle.textContent = 'FIM DE JOGO';
+          resultDescText.textContent = `Modo Infinito • ${piecesSpawned} peças • ${linesCleared} linhas em ${formatTime(elapsedMs)}.`;
+        }
+
+        resultPointsText.textContent = `${score} PTS`;
+        resultSilviasText.textContent =
+          silvias > 0
+            ? `+S$ ${silvias.toLocaleString('pt-BR')} enviadas para o Banco!`
+            : 'Nenhuma Silvia acumulada nesta partida.';
+
+        if (silvias > 0) {
+          emitEvent('tetris:payout', {
+            silvias,
+            mode: gameMode,
+            difficulty,
+            won: gameMode === 'mode100' ? wonMode100 : false,
+            score,
+            pieces: piecesSpawned,
+          });
+        }
+
+        resultModal.classList.remove('hidden');
+      }
+
+      function openLogoMenu() {
+        if (state === 'dying') return;
+        if (state === 'playing') {
+          state = 'paused';
+          isSoftDropHeld = false;
+          btnDown.classList.remove('is-pressed');
+        }
+        syncMenuSelections();
+        menuModal.classList.remove('hidden');
+      }
+
+      function closeLogoMenuAndResume() {
+        menuModal.classList.add('hidden');
+        if (state === 'paused') {
+          state = 'playing';
+          lastTs = performance.now();
+        }
+        updateHUD();
+      }
+
+      function exitGame() {
+        if (gameMode === 'infinite' && score > 0 && !payoutSent) {
+          payoutSent = true;
+          emitEvent('tetris:payout', {
+            silvias: score,
+            mode: gameMode,
+            difficulty,
+            won: false,
+            score,
+            pieces: piecesSpawned,
+          });
+        }
+        emitEvent('tetris:exit', { score, pieces: piecesSpawned });
+      }
+
+      // ============================================================
+      // RENDERIZAÇÃO DE BLOCOS CRISTAL NEON 70s (rente às bordas)
+      // ============================================================
+      function drawBlock(gx, gy, style, alpha = 1, outlineOnly = false) {
+        const x = gx * cellW;
+        const y = gy * cellH;
+        const w = cellW;
+        const h = cellH;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (outlineOnly) {
+          const inset = 1.5;
+          ctx.strokeStyle = style.color;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+          ctx.restore();
+          return;
+        }
+
+        // Borda externa rente à célula (garante toque exato nas laterais e na base)
+        const seam = 0.6;
+        const bx = x + seam;
+        const by = y + seam;
+        const bw = w - seam * 2;
+        const bh = h - seam * 2;
+        const bevel = Math.max(3, Math.min(bw, bh) * 0.19);
+
+        // Fundo neon base
+        ctx.fillStyle = style.color;
+        ctx.fillRect(bx, by, bw, bh);
+
+        // Faceta superior (brilho claro)
+        ctx.fillStyle = style.light;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + bw, by);
+        ctx.lineTo(bx + bw - bevel, by + bevel);
+        ctx.lineTo(bx + bevel, by + bevel);
+        ctx.closePath();
+        ctx.fill();
+
+        // Faceta esquerda (brilho médio)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + bevel, by + bevel);
+        ctx.lineTo(bx + bevel, by + bh - bevel);
+        ctx.lineTo(bx, by + bh);
+        ctx.closePath();
+        ctx.fill();
+
+        // Faceta inferior (sombra profunda)
+        ctx.fillStyle = style.dark;
+        ctx.beginPath();
+        ctx.moveTo(bx, by + bh);
+        ctx.lineTo(bx + bevel, by + bh - bevel);
+        ctx.lineTo(bx + bw - bevel, by + bh - bevel);
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.closePath();
+        ctx.fill();
+
+        // Faceta direita (sombra média)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw, by);
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.lineTo(bx + bw - bevel, by + bh - bevel);
+        ctx.lineTo(bx + bw - bevel, by + bevel);
+        ctx.closePath();
+        ctx.fill();
+
+        // Núcleo vítreo central com brilho sutil
+        const grad = ctx.createLinearGradient(bx + bevel, by + bevel, bx + bw - bevel, by + bh - bevel);
+        grad.addColorStop(0, style.light);
+        grad.addColorStop(0.45, style.color);
+        grad.addColorStop(1, style.dark);
+        ctx.fillStyle = grad;
+        ctx.fillRect(bx + bevel, by + bevel, bw - bevel * 2, bh - bevel * 2);
+
+        // Filete luminoso fino no contorno interno
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(bx + 0.4, by + 0.4, bw - 0.8, bh - 0.8);
+
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.fillStyle = '#05030e';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Grade 9 x 18 perfeitamente alinhada
+        ctx.save();
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.13)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 1; c < COLS; c++) {
+          const x = Math.round(c * cellW) + 0.5;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvasH);
+        }
+        for (let r = 1; r < ROWS; r++) {
+          const y = Math.round(r * cellH) + 0.5;
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvasW, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Peças fixadas no tabuleiro (com 3 brilhos em 1s para linhas completas + tremor/fade ao entupir)
+        const isFlashingBright =
+          clearingRows.length > 0 &&
+          Math.floor(((CLEAR_ANIM_DURATION_MS - clearAnimMs) / CLEAR_ANIM_DURATION_MS) * 6) % 2 === 0;
+
+        let boardShakeX = 0;
+        let boardShakeY = 0;
+        let boardAlpha = 1;
+        if (state === 'dying') {
+          const elapsedDeath = DEATH_ANIM_DURATION_MS - deathAnimMs;
+          const shakeAmp = elapsedDeath < 700 ? 5 : 2.5;
+          boardShakeX = (Math.random() - 0.5) * 2 * shakeAmp;
+          boardShakeY = (Math.random() - 0.5) * 2 * shakeAmp;
+          if (elapsedDeath >= 700) {
+            boardAlpha = Math.max(0, 1 - (elapsedDeath - 700) / (DEATH_ANIM_DURATION_MS - 700));
+          }
+        }
+
+        ctx.save();
+        ctx.translate(boardShakeX, boardShakeY);
+        for (let r = 0; r < ROWS; r++) {
+          const isClearingRow = clearingRows.includes(r);
+          for (let c = 0; c < COLS; c++) {
+            if (board[r][c]) {
+              drawBlock(c, r, board[r][c], boardAlpha, false);
+              if (isClearingRow && isFlashingBright && state !== 'dying') {
+                ctx.save();
+                ctx.shadowColor = '#ffffff';
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                ctx.restore();
+              }
+            }
+          }
+        }
+        ctx.restore();
+
+        // Peça atual + guia (ghost)
+        if (currentPiece && state !== 'dying') {
+          let ghostY = currentPiece.y;
+          while (!collides(currentPiece.matrix, currentPiece.x, ghostY + 1)) {
+            ghostY += 1;
+          }
+          if (ghostY !== currentPiece.y) {
+            for (let r = 0; r < currentPiece.matrix.length; r++) {
+              for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+                if (currentPiece.matrix[r][c]) {
+                  drawBlock(currentPiece.x + c, ghostY + r, currentPiece.style, 0.34, true);
+                }
+              }
+            }
+          }
+
+          for (let r = 0; r < currentPiece.matrix.length; r++) {
+            for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+              if (currentPiece.matrix[r][c]) {
+                drawBlock(currentPiece.x + c, currentPiece.y + r, currentPiece.style, 1, false);
+              }
+            }
+          }
+        }
+
+        // Fogos de artifício no topo da área de alocação
+        if (fireworks.length > 0) {
+          ctx.save();
+          for (const fw of fireworks) {
+            const a = Math.max(0, fw.life / fw.maxLife);
+            ctx.globalAlpha = a;
+            ctx.shadowColor = fw.color;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = fw.color;
+            ctx.beginPath();
+            ctx.arc(fw.x, fw.y, fw.size * (0.5 + 0.5 * a), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dtMs = Math.min(100, Math.max(0, ts - lastTs));
+        lastTs = ts;
+
+        const dtSec = dtMs / 1000;
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const fw = fireworks[i];
+          fw.life -= dtSec;
+          fw.x += fw.vx * dtSec;
+          fw.y += fw.vy * dtSec;
+          fw.vy += 120 * dtSec; // gravidade suave
+          fw.vx *= 0.985;
+          if (fw.life <= 0) fireworks.splice(i, 1);
+        }
+
+        if (state === 'dying') {
+          deathAnimMs -= dtMs;
+          if (deathAnimMs <= 0) {
+            deathAnimMs = 0;
+            board = createEmptyBoard();
+            endGame(false);
+          }
+        } else if (state === 'playing') {
+          elapsedMs += dtMs;
+          timeText.textContent = formatTime(elapsedMs);
+
+          if (clearingRows.length > 0) {
+            clearAnimMs -= dtMs;
+            if (clearAnimMs <= 0) {
+              finishLineClear();
+            }
+          } else {
+            const baseDrop = DIFFICULTY_CFG[difficulty].dropMs;
+            const activeDropMs = isSoftDropHeld ? Math.min(SOFT_DROP_MS, baseDrop) : baseDrop;
+
+            dropAccumMs += dtMs;
+            while (dropAccumMs >= activeDropMs && state === 'playing' && clearingRows.length === 0) {
+              dropAccumMs -= activeDropMs;
+              stepDown();
+            }
+          }
+        }
+
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // EVENTOS DOS 4 BOTÕES + LOGO + TECLADO
+      // ============================================================
+      btnCenterPlay.addEventListener('click', startGameFromButton);
+      btnLogoMenu.addEventListener('click', openLogoMenu);
+
+      btnLeft.addEventListener('click', () => moveHorizontal(-1));
+      btnRight.addEventListener('click', () => moveHorizontal(1));
+      btnRotate.addEventListener('click', rotatePiece);
+
+      function startSoftDrop(e) {
+        if (e) e.preventDefault();
+        if (state !== 'playing') return;
+        isSoftDropHeld = true;
+        btnDown.classList.add('is-pressed');
+        dropAccumMs = 0;
+        stepDown();
+      }
+      function stopSoftDrop() {
+        isSoftDropHeld = false;
+        btnDown.classList.remove('is-pressed');
+      }
+
+      btnDown.addEventListener('pointerdown', startSoftDrop);
+      btnDown.addEventListener('pointerup', stopSoftDrop);
+      btnDown.addEventListener('pointercancel', stopSoftDrop);
+      btnDown.addEventListener('pointerleave', stopSoftDrop);
+
+      // Opções do Menu Modal
+      optEasy.onclick = () => { difficulty = 'easy'; syncMenuSelections(); updateHUD(); };
+      optMedium.onclick = () => { difficulty = 'medium'; syncMenuSelections(); updateHUD(); };
+      optHard.onclick = () => { difficulty = 'hard'; syncMenuSelections(); updateHUD(); };
+      optInfinite.onclick = () => { gameMode = 'infinite'; syncMenuSelections(); updateHUD(); };
+      optMode100.onclick = () => { gameMode = 'mode100'; syncMenuSelections(); updateHUD(); };
+      optRotCcw.onclick = () => { rotationDir = 'ccw'; syncMenuSelections(); updateHUD(); };
+      optRotCw.onclick = () => { rotationDir = 'cw'; syncMenuSelections(); updateHUD(); };
+
+      btnResumeGame.onclick = closeLogoMenuAndResume;
+      // "Iniciar novo jogo" e "Jogar novamente" resetam e aguardam o clique em "COMEÇAR"
+      btnNewGame.onclick = resetGameToReady;
+      btnExitGame.onclick = exitGame;
+
+      btnResultReplay.onclick = resetGameToReady;
+      btnResultExit.onclick = exitGame;
+
+      // Teclado (apoio PC)
+      window.addEventListener('keydown', (e) => {
+        if (state !== 'playing') return;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          e.preventDefault();
+          moveHorizontal(-1);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          e.preventDefault();
+          moveHorizontal(1);
+        } else if (e.code === 'ArrowUp' || e.code === 'Space') {
+          e.preventDefault();
+          rotatePiece();
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          e.preventDefault();
+          if (!isSoftDropHeld) startSoftDrop();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          stopSoftDrop();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state === 'playing') {
+          openLogoMenu();
+        }
+      });
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeCanvas).observe(boardFrame);
+      } else {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      resizeCanvas();
+      resetGameToReady();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

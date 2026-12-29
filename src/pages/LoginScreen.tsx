@@ -17,7 +17,7 @@ import {
 import { loadManagedUsers, logActivity, syncSessionToRegistry } from '../utils/adminStore';
 
 interface LoginScreenProps {
-  registeredSession: TraditioSession;
+  registeredSession?: TraditioSession | null;
   onBackToWelcome: () => void;
   onContinueWithoutLogin: () => void;
   onLoginSuccess: (unlockedSession: TraditioSession) => void;
@@ -41,7 +41,7 @@ export function LoginScreen({
 }: LoginScreenProps) {
   const [firstName, setFirstName] = useState('');
   const [authMethod, setAuthMethod] = useState<AuthMethod>(
-    registeredSession.pin ? 'pin' : 'birthdate',
+    registeredSession ? (registeredSession.pin ? 'pin' : 'birthdate') : 'pin',
   );
   const [pin, setPin] = useState('');
   const [birthDay, setBirthDay] = useState('');
@@ -60,10 +60,44 @@ export function LoginScreen({
 
     // Master ADM Nacional login (Samuel + 0731) works from any state
     if (authMethod === 'pin' && isMasterAdminCredentials(firstName, pin)) {
-      const existing = loadSession() ?? registeredSession;
+      const managedUsers = loadManagedUsers();
+      const cloudSamuel =
+        managedUsers.find(
+          (u) =>
+            normalizeText(u.fullName).split(/\s+/)[0] === 'samuel' &&
+            Boolean(u.registrationNumber || u.photoUrl || (u.bankBalance ?? 0) > 0),
+        ) ??
+        managedUsers.find((u) => normalizeText(u.fullName).split(/\s+/)[0] === 'samuel');
+
+      const existing = loadSession() ?? registeredSession ?? null;
       const now = Date.now();
-      const adminSession: TraditioSession =
-        existing && normalizeText(existing.fullName).split(/\s+/)[0] === 'samuel'
+      const adminSession: TraditioSession = cloudSamuel
+        ? {
+            userId: cloudSamuel.id,
+            fullName: cloudSamuel.fullName,
+            birthDate: cloudSamuel.birthDate,
+            firstTraditionYear: cloudSamuel.firstTraditionYear,
+            pin: '0731',
+            photoUrl: cloudSamuel.photoUrl,
+            phoneNumber: cloudSamuel.phoneNumber,
+            registrationNumber: cloudSamuel.registrationNumber,
+            citizenshipYear: cloudSamuel.citizenshipYear,
+            politicalPermission: cloudSamuel.politicalPermission,
+            role:
+              cloudSamuel.role && cloudSamuel.role !== 'ADM Nacional'
+                ? cloudSamuel.role
+                : 'Primeiro Ministro',
+            isAdmin: true,
+            restrictedApps: cloudSamuel.restrictedApps,
+            bankFrozen: cloudSamuel.bankFrozen,
+            bankBalance: cloudSamuel.bankBalance,
+            nutiumSuspended: cloudSamuel.nutiumSuspended,
+            nutiumChatSuspended: cloudSamuel.nutiumChatSuspended,
+            nutiumPostingSuspended: cloudSamuel.nutiumPostingSuspended,
+            authExpiresAt: now + AUTH_DURATION_MS,
+            createdAt: cloudSamuel.createdAt,
+          }
+        : existing && normalizeText(existing.fullName).split(/\s+/)[0] === 'samuel'
           ? {
               ...existing,
               pin: '0731',
@@ -97,8 +131,8 @@ export function LoginScreen({
       return;
     }
 
-    // Check against all managed users + latest persisted session
-    const latestSession = loadSession() ?? registeredSession;
+    // Check against all managed users (synced from Firestore) + latest persisted session
+    const latestSession = loadSession() ?? registeredSession ?? null;
     const managedUsers = loadManagedUsers();
     const matchedManaged = managedUsers.find((u) => {
       const full = normalizeText(u.fullName);
@@ -106,15 +140,15 @@ export function LoginScreen({
       return enteredName === first || enteredName === full;
     });
 
-    const targetFull = matchedManaged ? matchedManaged.fullName : latestSession.fullName;
-    const targetPin = matchedManaged ? matchedManaged.pin : latestSession.pin;
-    const targetBirthDate = matchedManaged ? matchedManaged.birthDate : latestSession.birthDate;
+    const targetFull = matchedManaged ? matchedManaged.fullName : (latestSession?.fullName ?? '');
+    const targetPin = matchedManaged ? matchedManaged.pin : latestSession?.pin;
+    const targetBirthDate = matchedManaged ? matchedManaged.birthDate : latestSession?.birthDate;
 
     const storedFull = normalizeText(targetFull);
     const storedFirst = storedFull.split(/\s+/)[0] ?? '';
 
-    if (enteredName !== storedFirst && enteredName !== storedFull) {
-      setErrorMsg('Primeiro nome não encontrado neste dispositivo.');
+    if (!storedFull || (enteredName !== storedFirst && enteredName !== storedFull)) {
+      setErrorMsg('Primeiro nome não encontrado na base de dados.');
       return;
     }
 
@@ -146,7 +180,7 @@ export function LoginScreen({
     }
 
     setErrorMsg(null);
-    if (matchedManaged && matchedManaged.id !== latestSession.userId) {
+    if (matchedManaged && matchedManaged.id !== latestSession?.userId) {
       const switched: TraditioSession = {
         userId: matchedManaged.id,
         fullName: matchedManaged.fullName,

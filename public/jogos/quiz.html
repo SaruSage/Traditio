@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>QUIZ — Traditio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #111318;
+      --bg-hud: #151820;
+      --surface: #1b202c;
+      --surface-muted: #161921;
+      --surface-chip: #202533;
+      --gold: #d6b26e;
+      --gold-soft: rgba(214, 178, 110, 0.25);
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #f3f4f6;
+      --muted: rgba(203, 213, 225, 0.62);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Josefin Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg-deep);
+    }
+
+    /* TOP HUD — Dark editorial com logo QUIZ em serifa dourada */
+    .hud-top {
+      width: 100%;
+      min-height: 82px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px;
+      background: var(--bg-hud);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stat-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .stat-col--left { align-items: flex-start; }
+    .stat-col--right { align-items: flex-end; }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+
+    .logo-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .logo-btn:active {
+      transform: scale(0.95);
+      opacity: 0.85;
+    }
+
+    .logo-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.95rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding-left: 0.14em;
+      color: var(--gold);
+    }
+
+    /* MAIN CONTENT */
+    .stage {
+      width: 100%;
+      max-width: 460px;
+      flex: 1;
+      min-height: 0;
+      padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .stage.hidden {
+      display: none;
+    }
+
+    #playStage {
+      justify-content: flex-start;
+      padding-top: 14px;
+      gap: 12px;
+    }
+
+    /* MENU VIEW */
+    .menu-intro {
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .mode-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mode-main-btn {
+      width: 100%;
+      font-family: inherit;
+      padding: 24px 20px;
+      border-radius: 14px;
+      border: 1.5px solid var(--gold);
+      border-left: 5px solid var(--gold);
+      background: var(--surface);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .mode-main-btn--general {
+      border: 1px solid var(--border-subtle);
+      border-left: 1px solid var(--border-subtle);
+      background: var(--surface-muted);
+      color: rgba(203, 213, 225, 0.56);
+    }
+
+    .mode-main-btn--general.is-available {
+      border: 1.5px solid var(--gold);
+      border-left: 5px solid var(--gold);
+      background: var(--surface);
+      color: #ffffff;
+    }
+
+    .mode-main-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mode-main-title {
+      font-size: 1.28rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .mode-main-sub {
+      font-size: 0.86rem;
+      font-weight: 400;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Distância dobrada entre Conhecimento Geral e o controle de quantidade */
+    .count-box {
+      margin-top: 28px;
+      padding: 18px 16px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .count-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .count-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .count-step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-chip);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .count-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .count-step-btn:active:not(:disabled) {
+      transform: scale(0.93);
+      border-color: var(--gold);
+    }
+
+    .count-value {
+      min-width: 56px;
+      text-align: center;
+      font-size: 1.95rem;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .count-presets {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .preset-chip {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 10px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-chip);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .preset-chip.selected {
+      border: 1.5px solid var(--gold);
+      background: var(--surface);
+      color: #ffffff;
+    }
+
+    .menu-notice {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--gold);
+      min-height: 20px;
+    }
+
+    /* PLAY VIEW (estilo dark editorial + 4 opções centralizadas na tela) */
+    .quiz-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .diff-badge {
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .diff-badge--easy {
+      color: #8fd4ae;
+      border-color: rgba(143, 212, 174, 0.35);
+      background: rgba(34, 62, 48, 0.75);
+    }
+
+    .diff-badge--medium {
+      color: var(--gold);
+      border-color: rgba(214, 178, 110, 0.42);
+      background: rgba(74, 58, 28, 0.55);
+    }
+
+    .diff-badge--hard {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.42);
+      background: rgba(82, 28, 34, 0.65);
+    }
+
+    .pts-worth {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #232836;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--gold);
+      transition: width 0.25s ease;
+    }
+
+    .question-card {
+      min-height: 112px;
+      padding: 20px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--gold);
+      background: var(--surface);
+      font-size: 1.08rem;
+      font-weight: 600;
+      line-height: 1.48;
+      color: #ffffff;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .question-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: 32px;
+      margin-top: -4px;
+      flex-shrink: 0;
+    }
+
+    .btn-report-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(214, 178, 110, 0.36);
+      background: var(--surface-chip);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-report-icon:active:not(:disabled) {
+      transform: scale(0.92);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .btn-report-icon:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
+    /* 4 opções posicionadas no centro vertical da área disponível para conforto no celular */
+    .options-center-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      width: 100%;
+      font-family: inherit;
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      color: #ffffff;
+      font-size: 1.16rem;
+      font-weight: 600;
+      line-height: 1.32;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.985);
+      border-color: var(--gold);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface-chip);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-btn.is-correct {
+      border-color: #4ade80;
+      background: rgba(24, 62, 44, 0.92);
+      color: #ffffff;
+    }
+
+    .option-btn.is-correct .option-letter {
+      background: #4ade80;
+      border-color: #4ade80;
+      color: #0b1f15;
+    }
+
+    .option-btn.is-wrong {
+      border-color: #f87171;
+      background: rgba(74, 24, 30, 0.9);
+      color: #fee2e2;
+    }
+
+    .option-btn.is-wrong .option-letter {
+      background: #f87171;
+      border-color: #f87171;
+      color: #1f090c;
+    }
+
+    /* Barra de feedback fixa na base para nunca deslocar os elementos */
+    .feedback-bar {
+      height: 86px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    .feedback-msg {
+      height: 22px;
+      line-height: 22px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    .feedback-msg--ok { color: #86efac; }
+    .feedback-msg--err { color: #fca5a5; }
+
+    .btn-next-q {
+      width: 100%;
+      height: 50px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.14em;
+      color: #111318;
+      background: var(--gold);
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      cursor: pointer;
+      transition: opacity 0.18s ease, transform 0.1s ease;
+    }
+
+    .btn-next-q:active {
+      transform: scale(0.98);
+    }
+
+    .btn-next-q.is-hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Padrão do projeto: botão Sair apenas texto branco sem fundo e sem borda */
+    .btn-exit-clean {
+      align-self: center;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      background: transparent;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+    }
+
+    .btn-exit-clean:active {
+      opacity: 0.7;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(8, 10, 14, 0.86);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    #resultModal:not(.hidden) {
+      animation: resultBackdropFade 0.75s ease-out forwards;
+    }
+
+    #resultModal:not(.hidden) .modal-card {
+      transform-origin: center center;
+      animation: resultCardGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes resultBackdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes resultCardGrow {
+      from {
+        opacity: 0;
+        transform: scale(0.62);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', Georgia, serif;
+      text-align: center;
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+    }
+
+    .result-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-pts {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .result-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .result-silvias {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-menu-primary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.96rem;
+      letter-spacing: 0.14em;
+      color: #111318;
+      background: var(--gold);
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+    }
+
+    .btn-menu-secondary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      background: var(--surface-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
+
+    .report-info {
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .report-reason-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .report-reason-btn {
+      width: 100%;
+      font-family: inherit;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-muted);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .report-reason-btn.selected {
+      border: 1.5px solid var(--gold);
+      background: rgba(214, 178, 110, 0.12);
+    }
+
+    .report-reason-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .report-reason-sub {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .btn-report-confirm {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.94rem;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      background: #b91c1c;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+    }
+
+    .btn-report-confirm:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HUD -->
+    <header class="hud-top">
+      <div class="stat-col stat-col--left">
+        <span class="stat-label">PONTOS</span>
+        <span class="stat-value" id="scoreText">0</span>
+      </div>
+
+      <button class="logo-btn" id="btnLogoMenu" type="button" aria-label="Opções do Quiz">
+        <span class="logo-title">QUIZ</span>
+      </button>
+
+      <div class="stat-col stat-col--right">
+        <span class="stat-label">QUESTÃO</span>
+        <span class="stat-value" id="progressText">0/10</span>
+      </div>
+    </header>
+
+    <!-- TELA DE SELEÇÃO DE MODO E QUANTIDADE -->
+    <section class="stage" id="menuStage">
+      <p class="menu-intro">Escolha o tema do Quiz</p>
+
+      <div class="mode-cards">
+        <button class="mode-main-btn" id="btnModeBiblical" type="button">
+          <span class="mode-main-title">Perguntas Bíblicas</span>
+          <span class="mode-main-sub" id="biblicalCountSub">Carregando banco de questões...</span>
+        </button>
+
+        <button class="mode-main-btn mode-main-btn--general" id="btnModeGeneral" type="button">
+          <span class="mode-main-title">Conhecimento Geral</span>
+          <span class="mode-main-sub" id="generalCountSub">Carregando banco de questões...</span>
+        </button>
+      </div>
+
+      <!-- Controles menores para ajustar quantidade de questões (5 a 30) -->
+      <div class="count-box" aria-label="Quantidade de questões">
+        <span class="count-label">Quantidade de questões (5 a 30)</span>
+        <div class="count-row">
+          <button class="count-step-btn" id="btnCountMinus" type="button" aria-label="Diminuir questões">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="count-value" id="countValueText">10</span>
+          <button class="count-step-btn" id="btnCountPlus" type="button" aria-label="Aumentar questões">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="count-presets" id="countPresets">
+          <button class="preset-chip" data-count="5" type="button">5</button>
+          <button class="preset-chip selected" data-count="10" type="button">10</button>
+          <button class="preset-chip" data-count="15" type="button">15</button>
+          <button class="preset-chip" data-count="20" type="button">20</button>
+          <button class="preset-chip" data-count="30" type="button">30</button>
+        </div>
+      </div>
+
+      <p class="menu-notice" id="menuNotice"></p>
+
+      <button class="btn-exit-clean" id="btnMenuExit" type="button">SAIR DO JOGO</button>
+    </section>
+
+    <!-- TELA DA PARTIDA -->
+    <section class="stage hidden" id="playStage">
+      <div class="quiz-top-meta">
+        <span class="diff-badge diff-badge--easy" id="diffBadge">FÁCIL</span>
+        <span class="pts-worth" id="ptsWorthText">+10 PTS</span>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="question-card" id="questionText">...</div>
+
+      <div class="question-footer-row">
+        <button
+          class="btn-report-icon"
+          id="btnReportError"
+          type="button"
+          aria-label="Denunciar erro na pergunta ou resposta"
+          title="Denunciar erro na pergunta ou resposta"
+        >!</button>
+      </div>
+
+      <div class="options-center-wrap">
+        <div class="options-list" id="optionsList"></div>
+      </div>
+
+      <div class="feedback-bar">
+        <div class="feedback-msg" id="feedbackMsg"></div>
+        <button class="btn-next-q is-hidden" id="btnNextQuestion" type="button">PRÓXIMA PERGUNTA</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL DE PAUSA / OPÇÕES (clicando em QUIZ) -->
+  <div class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-label="Opções do Quiz">
+    <div class="modal-card">
+      <h2 class="modal-title">QUIZ</h2>
+      <div class="result-box" style="text-align:left;font-size:0.84rem;color:#cbd5e1;">
+        <div><strong>Pontuação por dificuldade:</strong></div>
+        <div>&bull; Fácil: <strong>10 pts</strong></div>
+        <div>&bull; Média / Intermediária: <strong>20 pts</strong></div>
+        <div>&bull; Difícil: <strong>40 pts</strong></div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn-menu-primary" id="btnResumeQuiz" type="button">CONTINUAR NO JOGO ATUAL</button>
+        <button class="btn-menu-secondary" id="btnBackToModes" type="button">ESCOLHER OUTRO MODO</button>
+        <button class="btn-exit-clean" id="btnPauseExit" type="button">SAIR DO JOGO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE DENÚNCIA DE ERRO -->
+  <div class="modal-backdrop hidden" id="reportModal" role="dialog" aria-modal="true" aria-label="Denunciar erro na questão">
+    <div class="modal-card">
+      <h2 class="modal-title">DENUNCIAR ERRO</h2>
+      <p class="report-info">
+        Escolha o tipo de problema encontrado. Ao confirmar, esta questão será retirada de circulação para todos os usuários.
+      </p>
+      <div class="report-reason-list" id="reportReasonList">
+        <button class="report-reason-btn selected" type="button" data-reason="question">
+          <span class="report-reason-title">Erro na pergunta</span>
+          <span class="report-reason-sub">Enunciado incorreto, incompleto ou confuso</span>
+        </button>
+        <button class="report-reason-btn" type="button" data-reason="answer">
+          <span class="report-reason-title">Erro na resposta</span>
+          <span class="report-reason-sub">Alternativa marcada errada ou opções inconsistentes</span>
+        </button>
+      </div>
+      <div class="menu-actions">
+        <button class="btn-report-confirm" id="btnConfirmReport" type="button">DENUNCIAR E RETIRAR</button>
+        <button class="btn-menu-secondary" id="btnCancelReport" type="button">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE RESULTADO FINAL -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-label="Resultado do Quiz">
+    <div class="modal-card">
+      <h2 class="modal-title">QUIZ CONCLUÍDO!</h2>
+      <div class="result-box">
+        <div class="result-pts" id="resultPointsText">0 PTS</div>
+        <div class="result-desc" id="resultDescText"></div>
+        <div class="result-silvias" id="resultSilviasText"></div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn-menu-primary" id="btnResultReplay" type="button">JOGAR NOVAMENTE</button>
+        <button class="btn-menu-secondary" id="btnResultModes" type="button">MUDAR MODO / QUESTÕES</button>
+        <button class="btn-exit-clean" id="btnResultExit" type="button">SAIR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const MIN_QUESTIONS = 5;
+      const MAX_QUESTIONS = 30;
+      const LETTERS = ['A', 'B', 'C', 'D'];
+
+      // DOM
+      const scoreText = document.getElementById('scoreText');
+      const progressText = document.getElementById('progressText');
+      const btnLogoMenu = document.getElementById('btnLogoMenu');
+
+      const menuStage = document.getElementById('menuStage');
+      const playStage = document.getElementById('playStage');
+      const btnModeBiblical = document.getElementById('btnModeBiblical');
+      const btnModeGeneral = document.getElementById('btnModeGeneral');
+      const biblicalCountSub = document.getElementById('biblicalCountSub');
+      const generalCountSub = document.getElementById('generalCountSub');
+      const btnCountMinus = document.getElementById('btnCountMinus');
+      const btnCountPlus = document.getElementById('btnCountPlus');
+      const countValueText = document.getElementById('countValueText');
+      const countPresets = document.getElementById('countPresets');
+      const menuNotice = document.getElementById('menuNotice');
+      const btnMenuExit = document.getElementById('btnMenuExit');
+
+      const diffBadge = document.getElementById('diffBadge');
+      const ptsWorthText = document.getElementById('ptsWorthText');
+      const progressFill = document.getElementById('progressFill');
+      const questionText = document.getElementById('questionText');
+      const btnReportError = document.getElementById('btnReportError');
+      const optionsList = document.getElementById('optionsList');
+      const feedbackMsg = document.getElementById('feedbackMsg');
+      const btnNextQuestion = document.getElementById('btnNextQuestion');
+
+      const reportModal = document.getElementById('reportModal');
+      const reportReasonList = document.getElementById('reportReasonList');
+      const btnConfirmReport = document.getElementById('btnConfirmReport');
+      const btnCancelReport = document.getElementById('btnCancelReport');
+
+      const pauseModal = document.getElementById('pauseModal');
+      const btnResumeQuiz = document.getElementById('btnResumeQuiz');
+      const btnBackToModes = document.getElementById('btnBackToModes');
+      const btnPauseExit = document.getElementById('btnPauseExit');
+
+      const resultModal = document.getElementById('resultModal');
+      const resultPointsText = document.getElementById('resultPointsText');
+      const resultDescText = document.getElementById('resultDescText');
+      const resultSilviasText = document.getElementById('resultSilviasText');
+      const btnResultReplay = document.getElementById('btnResultReplay');
+      const btnResultModes = document.getElementById('btnResultModes');
+      const btnResultExit = document.getElementById('btnResultExit');
+
+      const REPORTED_STORAGE_KEY = 'traditio_quiz_reported_questions_v1';
+      let reportedIds = new Set();
+      let selectedReportReason = 'question';
+
+      const banks = {
+        biblical: [],
+        general: [],
+      };
+
+      function getQuestionId(q) {
+        if (q && typeof q.id === 'string' && q.id.trim()) {
+          return q.id.trim();
+        }
+        return String((q && q.pergunta) || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ' ');
+      }
+
+      function loadReportedIdsFromStorage() {
+        try {
+          const raw = window.localStorage.getItem(REPORTED_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.ids)) {
+            parsed.ids.forEach((id) => {
+              if (typeof id === 'string' && id.trim()) reportedIds.add(id.trim());
+            });
+          }
+        } catch {}
+      }
+
+      function persistReportedIdLocally(qid) {
+        try {
+          const raw = window.localStorage.getItem(REPORTED_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : { ids: [], reports: [] };
+          const ids = Array.isArray(parsed.ids) ? parsed.ids : [];
+          if (!ids.includes(qid)) ids.push(qid);
+          window.localStorage.setItem(
+            REPORTED_STORAGE_KEY,
+            JSON.stringify({
+              ids,
+              reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+            })
+          );
+        } catch {}
+      }
+
+      function getAvailablePool(mode) {
+        const raw = banks[mode] || [];
+        return raw.filter((q) => !reportedIds.has(getQuestionId(q)));
+      }
+
+      function refreshBankCountLabels() {
+        if (banks.biblical.length > 0) {
+          const avail = getAvailablePool('biblical').length;
+          biblicalCountSub.textContent = `${avail} questões disponíveis`;
+        }
+        if (banks.general.length > 0) {
+          const avail = getAvailablePool('general').length;
+          btnModeGeneral.classList.toggle('is-available', avail > 0);
+          generalCountSub.textContent = `${avail} questões disponíveis`;
+        }
+      }
+
+      let selectedCount = 10;
+      let currentMode = 'biblical';
+      let sessionQuestions = [];
+      let currentIndex = 0;
+      let score = 0;
+      let correctCount = 0;
+      let answeredCurrent = false;
+      let inMatch = false;
+      let payoutSent = false;
+
+      function emitEvent(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: name, detail }, '*');
+          }
+        } catch (_) {}
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function normalizeDifficulty(raw) {
+        const norm = String(raw || '')
+          .trim()
+          .toUpperCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        if (norm.includes('DIFICIL') || norm.includes('HARD')) {
+          return { key: 'hard', label: 'DIFÍCIL', points: 40, badgeClass: 'diff-badge--hard' };
+        }
+        if (norm.includes('MEDI') || norm.includes('INTERMEDI') || norm.includes('MEDIUM')) {
+          return { key: 'medium', label: 'MÉDIA', points: 20, badgeClass: 'diff-badge--medium' };
+        }
+        return { key: 'easy', label: 'FÁCIL', points: 10, badgeClass: 'diff-badge--easy' };
+      }
+
+      function extractQuestionsArray(json) {
+        if (Array.isArray(json)) return json;
+        if (json && Array.isArray(json.perguntas)) return json.perguntas;
+        return [];
+      }
+
+      async function loadQuestionBanks() {
+        try {
+          const res = await fetch('/jogos/perguntas-biblicas.json?v=1');
+          if (res.ok) {
+            const data = await res.json();
+            banks.biblical = extractQuestionsArray(data).filter(
+              (q) => q && typeof q.pergunta === 'string' && Array.isArray(q.opcoes) && q.opcoes.length === 4
+            );
+            refreshBankCountLabels();
+          } else {
+            biblicalCountSub.textContent = 'Erro ao carregar banco bíblico';
+          }
+        } catch {
+          biblicalCountSub.textContent = 'Erro ao carregar banco bíblico';
+        }
+
+        try {
+          const res = await fetch('/jogos/conhecimento-geral.json?v=2');
+          if (res.ok) {
+            const data = await res.json();
+            banks.general = extractQuestionsArray(data).filter(
+              (q) => q && typeof q.pergunta === 'string' && Array.isArray(q.opcoes) && q.opcoes.length === 4
+            );
+            refreshBankCountLabels();
+          }
+        } catch {
+          // Banco geral ainda não adicionado
+        }
+      }
+
+      function getPrevSessionStorageKey(mode) {
+        return `traditio_quiz_prev_session_ids_v1_${mode}`;
+      }
+
+      function loadPrevSessionIds(mode) {
+        try {
+          const raw = window.localStorage.getItem(getPrevSessionStorageKey(mode));
+          if (!raw) return new Set();
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? new Set(arr) : new Set();
+        } catch {
+          return new Set();
+        }
+      }
+
+      function savePrevSessionIds(mode, ids) {
+        try {
+          window.localStorage.setItem(getPrevSessionStorageKey(mode), JSON.stringify(ids));
+        } catch {}
+      }
+
+      function pickFromBucket(bucket, needed, prevIds) {
+        if (needed <= 0 || bucket.length === 0) return [];
+        const fresh = shuffle(bucket.filter((q) => !prevIds.has(getQuestionId(q))));
+        const recycled = shuffle(bucket.filter((q) => prevIds.has(getQuestionId(q))));
+        return fresh.concat(recycled).slice(0, needed);
+      }
+
+      function drawSessionQuestions(mode, count) {
+        const pool = getAvailablePool(mode);
+        if (pool.length === 0) return [];
+
+        const targetTotal = Math.min(count, pool.length);
+        const targetHard = Math.floor(targetTotal / 10);
+        const targetMedium = Math.floor(targetTotal / 5);
+        const targetEasy = Math.max(0, targetTotal - targetMedium - targetHard);
+
+        const prevIds = loadPrevSessionIds(mode);
+
+        const easyBucket = [];
+        const mediumBucket = [];
+        const hardBucket = [];
+        for (const q of pool) {
+          const diffKey = normalizeDifficulty(q.dificuldade).key;
+          if (diffKey === 'hard') hardBucket.push(q);
+          else if (diffKey === 'medium') mediumBucket.push(q);
+          else easyBucket.push(q);
+        }
+
+        let picked = [
+          ...pickFromBucket(hardBucket, targetHard, prevIds),
+          ...pickFromBucket(mediumBucket, targetMedium, prevIds),
+          ...pickFromBucket(easyBucket, targetEasy, prevIds),
+        ];
+
+        // Se algum nível ainda não tiver questões suficientes no JSON, completa com o restante disponível
+        if (picked.length < targetTotal) {
+          const usedIds = new Set(picked.map((q) => getQuestionId(q)));
+          const leftover = pool.filter((q) => !usedIds.has(getQuestionId(q)));
+          picked = picked.concat(pickFromBucket(leftover, targetTotal - picked.length, prevIds));
+        }
+
+        picked = shuffle(picked);
+        const pickedIds = picked.map((q) => getQuestionId(q));
+        savePrevSessionIds(mode, pickedIds);
+        return picked;
+      }
+
+      function syncCountUI() {
+        countValueText.textContent = String(selectedCount);
+        btnCountMinus.disabled = selectedCount <= MIN_QUESTIONS;
+        btnCountPlus.disabled = selectedCount >= MAX_QUESTIONS;
+        if (!inMatch) {
+          progressText.textContent = `0/${selectedCount}`;
+        }
+        countPresets.querySelectorAll('.preset-chip').forEach((chip) => {
+          chip.classList.toggle('selected', Number(chip.dataset.count) === selectedCount);
+        });
+      }
+
+      function startMatch(mode) {
+        menuNotice.textContent = '';
+        const pool = getAvailablePool(mode);
+        if (pool.length === 0) {
+          menuNotice.textContent =
+            mode === 'general'
+              ? 'Banco de Conhecimento Geral ainda não adicionado!'
+              : 'Nenhuma pergunta bíblica disponível no momento.';
+          return;
+        }
+
+        currentMode = mode;
+        sessionQuestions = drawSessionQuestions(mode, Math.min(selectedCount, pool.length));
+        currentIndex = 0;
+        score = 0;
+        correctCount = 0;
+        answeredCurrent = false;
+        inMatch = true;
+        payoutSent = false;
+
+        resultModal.classList.add('hidden');
+        pauseModal.classList.add('hidden');
+        menuStage.classList.add('hidden');
+        playStage.classList.remove('hidden');
+
+        renderCurrentQuestion();
+      }
+
+      function renderCurrentQuestion() {
+        const q = sessionQuestions[currentIndex];
+        if (!q) {
+          finishMatch();
+          return;
+        }
+
+        answeredCurrent = false;
+        const diff = normalizeDifficulty(q.dificuldade);
+        const total = sessionQuestions.length;
+
+        scoreText.textContent = String(score);
+        progressText.textContent = `${currentIndex + 1}/${total}`;
+        progressFill.style.width = `${(currentIndex / total) * 100}%`;
+
+        diffBadge.className = `diff-badge ${diff.badgeClass}`;
+        diffBadge.textContent = diff.label;
+        ptsWorthText.textContent = `+${diff.points} PTS`;
+
+        questionText.textContent = q.pergunta;
+        btnReportError.disabled = reportedIds.has(getQuestionId(q));
+        feedbackMsg.textContent = '';
+        feedbackMsg.className = 'feedback-msg';
+        btnNextQuestion.classList.add('is-hidden');
+        btnNextQuestion.textContent =
+          currentIndex + 1 >= total ? 'VER RESULTADO' : 'PRÓXIMA PERGUNTA';
+
+        const correctIdx = typeof q.respostaCorretaIndex === 'number' ? q.respostaCorretaIndex : 0;
+        const shuffledOpts = shuffle(
+          q.opcoes.map((text, idx) => ({
+            text,
+            isCorrect: idx === correctIdx,
+          }))
+        );
+
+        optionsList.innerHTML = '';
+        shuffledOpts.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.dataset.correct = opt.isCorrect ? 'true' : 'false';
+          btn.innerHTML = `<span class="option-letter">${LETTERS[i] || i + 1}</span><span></span>`;
+          btn.lastElementChild.textContent = opt.text;
+          btn.onclick = () => handleSelectOption(btn, opt.isCorrect, diff.points);
+          optionsList.appendChild(btn);
+        });
+      }
+
+      function handleSelectOption(clickedBtn, isCorrect, points) {
+        if (answeredCurrent) return;
+        answeredCurrent = true;
+
+        const allBtns = Array.from(optionsList.querySelectorAll('.option-btn'));
+        allBtns.forEach((b) => {
+          b.disabled = true;
+          if (b.dataset.correct === 'true') {
+            b.classList.add('is-correct');
+          }
+        });
+
+        if (isCorrect) {
+          score += points;
+          correctCount += 1;
+          scoreText.textContent = String(score);
+          feedbackMsg.textContent = `CORRETO! +${points} PONTOS`;
+          feedbackMsg.className = 'feedback-msg feedback-msg--ok';
+        } else {
+          clickedBtn.classList.add('is-wrong');
+          feedbackMsg.textContent = 'INCORRETO! A resposta certa foi destacada.';
+          feedbackMsg.className = 'feedback-msg feedback-msg--err';
+        }
+
+        progressFill.style.width = `${((currentIndex + 1) / sessionQuestions.length) * 100}%`;
+        btnNextQuestion.classList.remove('is-hidden');
+      }
+
+      function finishMatch() {
+        if (payoutSent) return;
+        payoutSent = true;
+        inMatch = false;
+
+        const total = sessionQuestions.length;
+        const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+        const modeName = currentMode === 'biblical' ? 'Perguntas Bíblicas' : 'Conhecimento Geral';
+
+        resultPointsText.textContent = `${score} PTS`;
+        resultDescText.textContent = `${modeName} • Você acertou ${correctCount} de ${total} questões (${pct}%).`;
+        resultSilviasText.textContent =
+          score > 0
+            ? `+S$ ${score.toLocaleString('pt-BR')} enviadas para o Banco!`
+            : 'Nenhuma Silvia acumulada nesta partida.';
+
+        if (score > 0) {
+          emitEvent('quiz:payout', {
+            silvias: score,
+            mode: currentMode,
+            correct: correctCount,
+            total,
+            score,
+          });
+        }
+
+        resultModal.classList.remove('hidden');
+      }
+
+      function showModesMenu() {
+        inMatch = false;
+        pauseModal.classList.add('hidden');
+        resultModal.classList.add('hidden');
+        playStage.classList.add('hidden');
+        menuStage.classList.remove('hidden');
+        scoreText.textContent = '0';
+        syncCountUI();
+      }
+
+      function exitGame() {
+        emitEvent('quiz:exit', { score, correct: correctCount });
+      }
+
+      btnModeBiblical.onclick = () => startMatch('biblical');
+      btnModeGeneral.onclick = () => startMatch('general');
+
+      btnCountMinus.onclick = () => {
+        selectedCount = Math.max(MIN_QUESTIONS, selectedCount - 1);
+        syncCountUI();
+      };
+      btnCountPlus.onclick = () => {
+        selectedCount = Math.min(MAX_QUESTIONS, selectedCount + 1);
+        syncCountUI();
+      };
+      countPresets.addEventListener('click', (e) => {
+        const chip = e.target.closest('.preset-chip');
+        if (!chip) return;
+        selectedCount = Math.max(MIN_QUESTIONS, Math.min(MAX_QUESTIONS, Number(chip.dataset.count)));
+        syncCountUI();
+      });
+
+      btnNextQuestion.onclick = () => {
+        currentIndex += 1;
+        renderCurrentQuestion();
+      };
+
+      btnLogoMenu.onclick = () => {
+        btnResumeQuiz.style.display = inMatch ? 'block' : 'none';
+        pauseModal.classList.remove('hidden');
+      };
+
+      btnResumeQuiz.onclick = () => pauseModal.classList.add('hidden');
+      btnBackToModes.onclick = showModesMenu;
+      btnPauseExit.onclick = exitGame;
+      btnMenuExit.onclick = exitGame;
+
+      function openReportModal() {
+        const q = sessionQuestions[currentIndex];
+        if (!q || !inMatch) return;
+        selectedReportReason = 'question';
+        reportReasonList.querySelectorAll('.report-reason-btn').forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.reason === selectedReportReason);
+        });
+        reportModal.classList.remove('hidden');
+      }
+
+      function confirmReportCurrentQuestion() {
+        const q = sessionQuestions[currentIndex];
+        if (!q) {
+          reportModal.classList.add('hidden');
+          return;
+        }
+
+        const qid = getQuestionId(q);
+        reportedIds.add(qid);
+        persistReportedIdLocally(qid);
+        refreshBankCountLabels();
+
+        emitEvent('quiz:report', {
+          id: qid,
+          mode: currentMode,
+          reason: selectedReportReason,
+          questionText: q.pergunta,
+        });
+
+        reportModal.classList.add('hidden');
+
+        if (!answeredCurrent) {
+          const usedIds = new Set(sessionQuestions.map((item) => getQuestionId(item)));
+          const currentDiffKey = normalizeDifficulty(q.dificuldade).key;
+          const allCandidates = getAvailablePool(currentMode).filter(
+            (item) => !usedIds.has(getQuestionId(item))
+          );
+          const sameDiffCandidates = allCandidates.filter(
+            (item) => normalizeDifficulty(item.dificuldade).key === currentDiffKey
+          );
+          const candidates = sameDiffCandidates.length > 0 ? sameDiffCandidates : allCandidates;
+
+          if (candidates.length > 0) {
+            const replacement = candidates[Math.floor(Math.random() * candidates.length)];
+            sessionQuestions[currentIndex] = replacement;
+            renderCurrentQuestion();
+            feedbackMsg.textContent = 'Questão denunciada e substituída!';
+            feedbackMsg.className = 'feedback-msg feedback-msg--ok';
+          } else {
+            sessionQuestions.splice(currentIndex, 1);
+            if (currentIndex >= sessionQuestions.length) {
+              finishMatch();
+            } else {
+              renderCurrentQuestion();
+              feedbackMsg.textContent = 'Questão denunciada e retirada!';
+              feedbackMsg.className = 'feedback-msg feedback-msg--ok';
+            }
+          }
+        } else {
+          btnReportError.disabled = true;
+          feedbackMsg.textContent = 'Questão denunciada e retirada de circulação!';
+          feedbackMsg.className = 'feedback-msg feedback-msg--ok';
+        }
+      }
+
+      window.addEventListener('message', (event) => {
+        const data = event.data;
+        if (!data || data.type !== 'quiz:reported_sync') return;
+        const ids = data.detail && Array.isArray(data.detail.ids) ? data.detail.ids : [];
+        ids.forEach((id) => {
+          if (typeof id === 'string' && id.trim()) reportedIds.add(id.trim());
+        });
+        refreshBankCountLabels();
+      });
+
+      btnReportError.onclick = openReportModal;
+      reportReasonList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.report-reason-btn');
+        if (!btn) return;
+        selectedReportReason = btn.dataset.reason === 'answer' ? 'answer' : 'question';
+        reportReasonList.querySelectorAll('.report-reason-btn').forEach((item) => {
+          item.classList.toggle('selected', item === btn);
+        });
+      });
+      btnConfirmReport.onclick = confirmReportCurrentQuestion;
+      btnCancelReport.onclick = () => reportModal.classList.add('hidden');
+
+      btnResultReplay.onclick = () => startMatch(currentMode);
+      btnResultModes.onclick = showModesMenu;
+      btnResultExit.onclick = exitGame;
+
+      loadReportedIdsFromStorage();
+      syncCountUI();
+      emitEvent('quiz:ready', {});
+      void loadQuestionBanks();
+    })();
+  </script>
+</body>
+</html>

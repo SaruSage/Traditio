@@ -1,4 +1,5 @@
 import { normalizeNameToken } from './sessionStorage';
+import { saveAppStateDoc } from '../services/traditioFirestore';
 
 export type ParliamentAvatarId = 'm1' | 'm2' | 'm3' | 'm4' | 'w1' | 'w2' | 'w3' | 'w4';
 
@@ -68,12 +69,21 @@ export function loadParliamentBills(): ParliamentBill[] {
   }
 }
 
+function syncParliamentToCloud(): void {
+  void saveAppStateDoc('parliament', {
+    bills: loadParliamentBills(),
+    avatars: loadParliamentAvatars(),
+    priorities: loadAllParliamentPriorities(),
+  });
+}
+
 export function saveParliamentBills(bills: ParliamentBill[]): void {
   try {
     window.localStorage.setItem(BILLS_STORAGE_KEY, JSON.stringify(bills));
   } catch {
     // Ignore storage quota errors
   }
+  syncParliamentToCloud();
 }
 
 export function createParliamentBill(input: {
@@ -126,6 +136,7 @@ export function deleteParliamentBill(billId: string): ParliamentBill[] {
     }
     if (changed) {
       window.localStorage.setItem(PRIORITIES_STORAGE_KEY, JSON.stringify(priorities));
+      syncParliamentToCloud();
     }
   } catch {
     // Ignore storage errors
@@ -149,6 +160,7 @@ export function saveParliamentAvatar(userId: string, avatarId: ParliamentAvatarI
     const current = loadParliamentAvatars();
     current[userId] = avatarId;
     window.localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(current));
+    syncParliamentToCloud();
   } catch {
     // Ignore storage quota errors
   }
@@ -175,6 +187,7 @@ export function saveUserPriorityBillIds(userId: string, billIds: string[]): void
     const all = loadAllParliamentPriorities();
     all[userId] = billIds;
     window.localStorage.setItem(PRIORITIES_STORAGE_KEY, JSON.stringify(all));
+    syncParliamentToCloud();
   } catch {
     // Ignore storage quota errors
   }

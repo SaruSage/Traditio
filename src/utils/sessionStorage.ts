@@ -1,4 +1,5 @@
 import type { AppId } from '../components/TraditioApps';
+import { saveAppStateDoc } from '../services/traditioFirestore';
 
 export const AUTH_DURATION_MS = 48 * 60 * 60 * 1000; // 48 hours
 
@@ -86,6 +87,7 @@ export function generateUniqueRegistrationNumber(): string {
   } catch {
     // Ignore storage quota errors
   }
+  void saveAppStateDoc('used_nrs', { items: used });
 
   return candidate;
 }

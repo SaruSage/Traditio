@@ -148,7 +148,9 @@ export function ProfileScreen({ profile, onClose }: ProfileScreenProps) {
   const displayNR = profile.registrationNumber?.trim() || '(Não possui)';
   const isCitizen = Boolean(profile.registrationNumber?.trim() && profile.politicalPermission);
   const displayCitizenshipYear =
-    profile.citizenshipYear?.trim() || String(new Date().getFullYear());
+    profile.firstTraditionYear?.trim() ||
+    profile.citizenshipYear?.trim() ||
+    String(new Date().getFullYear());
   const displayPolitical = profile.politicalPermission ? 'Permitida' : 'Não permitido(a)';
   const displayFirstYear = profile.firstTraditionYear?.trim() || 'ANO';
 

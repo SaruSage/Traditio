@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PONG — Traditio Arcade</title>
+  <style>
+    :root {
+      --bg-hud: #080d18;
+      --bg-court: #04070f;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.24);
+      --gold: #ffc42e;
+      --gold-soft: rgba(255, 196, 46, 0.28);
+      --wall: #18ff9c;
+      --wall-soft: rgba(24, 255, 156, 0.26);
+      --red: #ff5a67;
+      --text: #eef6ff;
+      --muted: rgba(203, 213, 225, 0.62);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-hud);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      touch-action: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-hud);
+    }
+
+    /* Barra superior */
+    .hud-top {
+      width: 100%;
+      min-height: 62px;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-hud);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      font-family: inherit;
+      color: rgba(255, 90, 103, 0.75);
+      background: rgba(255, 90, 103, 0.06);
+      border: 1.5px solid rgba(255, 90, 103, 0.75);
+      border-radius: 999px;
+      width: 94px;
+      height: 36px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-back svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .btn-back:active {
+      transform: scale(0.95);
+      background: rgba(255, 90, 103, 0.18);
+    }
+
+    .top-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .logo-mode-btn {
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .logo-mode-btn:active {
+      transform: scale(0.95);
+      filter: brightness(1.2);
+    }
+
+    .logo-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      padding-left: 0.24em;
+      color: var(--cyan);
+      text-shadow:
+        0 0 10px rgba(0, 229, 255, 0.7),
+        0 0 22px rgba(0, 229, 255, 0.35);
+      line-height: 1;
+    }
+
+    .cpu-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .cpu-tag {
+      color: var(--cyan);
+    }
+
+    .cpu-def {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .power-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+    }
+
+    .power-pill.turbo {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(255, 196, 46, 0.14);
+    }
+
+    .power-pill.wall {
+      color: var(--wall);
+      border-color: var(--wall);
+      background: rgba(24, 255, 156, 0.14);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sq-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1.12rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .sq-btn:active {
+      transform: scale(0.94);
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+    }
+
+    /* Arena central */
+    .arena {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-court);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Aviso discreto no centro (estilo da referência) */
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      z-index: 4;
+      pointer-events: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: rgba(8, 18, 30, 0.92);
+      border: 1.5px solid rgba(0, 229, 255, 0.42);
+      color: #c7f2ff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.12em;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .toast.gold {
+      border-color: rgba(255, 196, 46, 0.65);
+      color: #ffe28a;
+    }
+
+    .toast.wall {
+      border-color: rgba(24, 255, 156, 0.62);
+      color: #b7ffdf;
+    }
+
+    /* Botão PLAY centralizado no meio do campo (sem paredes de texto) */
+    .center-play-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.18s ease;
+    }
+
+    .center-play-wrap.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-center-play {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.16em;
+      color: #e6fbff;
+      background: rgba(6, 20, 34, 0.94);
+      border: 2px solid var(--cyan);
+      border-radius: 999px;
+      padding: 14px 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.32);
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-center-play:active {
+      transform: scale(0.95);
+      background: rgba(0, 229, 255, 0.22);
+    }
+
+    .center-play-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(203, 213, 225, 0.75);
+      background: rgba(8, 13, 24, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+
+    /* Botão FINALIZAR no modo Infinito (aparece apenas quando pausado, acima de CONTINUAR) */
+    .btn-finish-infinite {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #ffe49a;
+      background: rgba(255, 196, 46, 0.12);
+      border: 1.5px solid rgba(255, 196, 46, 0.65);
+      border-radius: 999px;
+      padding: 9px 24px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 196, 46, 0.22);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-finish-infinite:active {
+      transform: scale(0.95);
+      background: rgba(255, 196, 46, 0.24);
+    }
+
+    /* Modais (Regras, Modos/Dificuldade, Fim de Partida) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(2, 6, 14, 0.84);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #0c1424;
+      border: 1.5px solid rgba(0, 229, 255, 0.42);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      text-align: center;
+    }
+
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .rule-item {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .rule-item strong {
+      color: #ffffff;
+    }
+
+    .hl-cyan { color: var(--cyan); font-weight: 700; }
+    .hl-gold { color: var(--gold); font-weight: 700; }
+    .hl-wall { color: var(--wall); font-weight: 700; }
+
+    .option-group-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .option-card {
+      font-family: inherit;
+      text-align: center;
+      padding: 15px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .option-card.selected {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
+    }
+
+    .option-card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .mode-help-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .btn-mode-help {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.45);
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--cyan);
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-mode-help:active {
+      transform: scale(0.93);
+      background: rgba(0, 229, 255, 0.2);
+    }
+
+    .modal-backdrop--top {
+      z-index: 30;
+    }
+
+    .result-summary {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .result-score-big {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+    }
+
+    .result-silvias {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .modal-actions--stacked {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-modal-featured {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      color: #03151c;
+      background: linear-gradient(180deg, #33ecff 0%, #00c8e6 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.42);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-modal-featured:active {
+      transform: scale(0.97);
+      filter: brightness(1.08);
+    }
+
+    .btn-modal-exit-sub {
+      width: auto;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      background: transparent;
+      border: none;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-modal-exit-sub:active {
+      transform: scale(0.96);
+      opacity: 0.7;
+    }
+
+    .btn-modal-primary {
+      flex: 1;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      color: #03151c;
+      background: var(--cyan);
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
+
+    .btn-modal-secondary {
+      flex: 1;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+
+    /* Barra inferior */
+    .hud-bottom {
+      width: 100%;
+      padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+      background: var(--bg-hud);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .player-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .player-stats-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-stats strong {
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .player-stats .muted {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .charge-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: rgba(226, 232, 240, 0.86);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .charge-wrap span {
+      flex-shrink: 0;
+      min-width: 48px;
+    }
+
+    .charge-bar {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .charge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.2s ease;
+    }
+
+    .power-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .power-btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      letter-spacing: 0.1em;
+      height: 46px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.55);
+      color: rgba(148, 163, 184, 0.58);
+      transition: transform 0.1s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    .power-btn:disabled {
+      cursor: not-allowed;
+    }
+
+    .power-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .power-btn.turbo.ready {
+      color: #fff6d1;
+      border-color: var(--gold);
+      background: rgba(255, 196, 46, 0.14);
+      box-shadow: 0 0 14px var(--gold-soft);
+      animation: pulseGold 1.15s infinite alternate;
+    }
+
+    .power-btn.wall.ready {
+      color: #d6ffec;
+      border-color: var(--wall);
+      background: rgba(24, 255, 156, 0.12);
+      box-shadow: 0 0 14px var(--wall-soft);
+      animation: pulseWall 1.15s infinite alternate;
+    }
+
+    .power-btn.turbo.active {
+      color: #161100;
+      border-color: var(--gold);
+      background: var(--gold);
+      box-shadow: 0 0 16px rgba(255, 196, 46, 0.65);
+    }
+
+    .power-btn.wall.active {
+      color: #031f13;
+      border-color: var(--wall);
+      background: var(--wall);
+      box-shadow: 0 0 16px rgba(24, 255, 156, 0.6);
+    }
+
+    .power-btn:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    @keyframes pulseGold {
+      from { box-shadow: 0 0 6px rgba(255, 196, 46, 0.25); }
+      to   { box-shadow: 0 0 16px rgba(255, 196, 46, 0.65); }
+    }
+
+    @keyframes pulseWall {
+      from { box-shadow: 0 0 6px rgba(24, 255, 156, 0.24); }
+      to   { box-shadow: 0 0 16px rgba(24, 255, 156, 0.58); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topo -->
+    <header class="hud-top">
+      <button class="btn-back" id="btnBack" type="button" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="M11 6l-6 6 6 6" />
+        </svg>
+      </button>
+
+      <div class="top-center">
+        <button class="logo-mode-btn" id="btnModeLogo" type="button" aria-label="Selecionar modo de jogo e dificuldade">
+          <span class="logo-title">PONG</span>
+        </button>
+      </div>
+
+      <div class="hud-actions">
+        <button class="sq-btn" id="btnPause" type="button" aria-label="Pausar">II</button>
+        <button class="sq-btn" id="btnHelp" type="button" aria-label="Regras e modos de jogo">?</button>
+      </div>
+    </header>
+
+    <!-- Arena central -->
+    <main class="arena" id="arena">
+      <canvas id="pongCanvas"></canvas>
+      <div class="toast" id="toast"></div>
+
+      <!-- Botão PLAY / CONTINUAR no meio do campo -->
+      <div class="center-play-wrap" id="centerPlayWrap">
+        <button class="btn-finish-infinite" id="btnFinishInfinite" type="button" hidden>
+          FINALIZAR
+        </button>
+        <button class="btn-center-play" id="btnCenterPlay" type="button">
+          <span id="centerPlayIcon">&#9654;</span>
+          <span id="centerPlayLabel">PLAY</span>
+        </button>
+        <span class="center-play-sub" id="centerPlaySub">Melhor de Três &bull; CPU Fácil</span>
+      </div>
+    </main>
+
+    <!-- Base -->
+    <footer class="hud-bottom">
+      <div class="charge-wrap">
+        <span id="playerChargeText">0/20</span>
+        <div class="charge-bar"><div class="charge-fill" id="playerChargeFill"></div></div>
+      </div>
+
+      <div class="power-row">
+        <button class="power-btn turbo" id="btnTurbo" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>
+          </svg>
+          <span id="turboLabel">TURBO</span>
+        </button>
+
+        <button class="power-btn wall" id="btnWall" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/>
+          </svg>
+          <span id="wallLabel">MURALHA</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal de Regras (?) -->
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-label="Regras do Pong">
+    <div class="modal-card">
+      <h2 class="modal-title">REGRAS &amp; MODOS DE JOGO</h2>
+      <div class="modal-body">
+        <div class="rule-item">
+          <strong>Controles:</strong> arraste o dedo ou toque na quadra para mover sua barra (no PC, use as setas ou A/D). A bola sempre começa indo para a CPU para você se posicionar.
+        </div>
+        <div class="rule-item">
+          <strong>Pontuação:</strong> cada defesa vale <span class="hl-cyan">1 + &lfloor;defesas / 10&rfloor;</span> pontos. Na dificuldade <span class="hl-gold">Difícil</span>, você ganha o <strong>dobro (2&times;)</strong> dos pontos!
+        </div>
+        <div class="rule-item">
+          <strong>Poderes Progressivos:</strong> o 1º poder libera com <strong>20 pts</strong>, o 2º com <strong>+40 pts</strong>, o 3º com <strong>+80 pts</strong>, o 4º com <strong>+140 pts</strong>, aumentando sucessivamente em múltiplos de 20 (+20, +40, +60, +80...).<br />
+          &bull; <span class="hl-gold">TURBO</span>: bola 1,6&times; mais rápida (3 turnos).<br />
+          &bull; <span class="hl-wall">MURALHA</span>: barra 1,6&times; mais larga (3 turnos).
+        </div>
+        <div class="rule-item">
+          <strong>Modo Melhor de Três:</strong> ganha quem fizer <strong>3 gols</strong> primeiro. Se vencer, recebe <strong>100%</strong> dos seus pontos em Silvias no banco; se perder, recebe <strong>50%</strong>.
+        </div>
+        <div class="rule-item">
+          <strong>Modo Infinito:</strong> jogue livremente até encerrar. Você leva para o banco os pontos feitos nos rallies em que <strong>marcou gol</strong> (rallies em que sofreu gol não contam).
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal-primary" id="btnCloseHelp" type="button">ENTENDI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Modos e Dificuldade (Logo no topo) -->
+  <div class="modal-backdrop hidden" id="modeModal" role="dialog" aria-modal="true" aria-label="Selecionar modo e dificuldade">
+    <div class="modal-card">
+      <h2 class="modal-title">MODO &amp; DIFICULDADE</h2>
+
+      <div>
+        <div class="option-group-label">Modo de Jogo</div>
+        <div class="option-grid">
+          <button class="option-card selected" id="optModeBest3" type="button">
+            <span class="option-card-title">Melhor de Três</span>
+          </button>
+          <button class="option-card" id="optModeInfinite" type="button">
+            <span class="option-card-title">Infinito</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="option-group-label">Dificuldade da CPU</div>
+        <div class="option-grid">
+          <button class="option-card selected" id="optDiffEasy" type="button">
+            <span class="option-card-title">Fácil</span>
+          </button>
+          <button class="option-card" id="optDiffHard" type="button">
+            <span class="option-card-title">Difícil</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mode-help-row">
+        <button class="btn-mode-help" id="btnModeInfo" type="button" aria-label="Informações sobre modos e dificuldades">?</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-modal-secondary" id="btnCancelMode" type="button">CANCELAR</button>
+        <button class="btn-modal-primary" id="btnApplyMode" type="button">APLICAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Informações das Opções (?) -->
+  <div class="modal-backdrop modal-backdrop--top hidden" id="modeInfoModal" role="dialog" aria-modal="true" aria-label="Detalhes de modos e dificuldades">
+    <div class="modal-card">
+      <h2 class="modal-title">SOBRE AS OPÇÕES</h2>
+      <div class="modal-body">
+        <div class="rule-item">
+          <strong class="hl-cyan">Melhor de Três:</strong> ganha quem fizer <strong>3 gols</strong> primeiro. Se você vencer, recebe <strong>100%</strong> dos pontos em Silvias no banco; se perder, recebe <strong>50%</strong>.
+        </div>
+        <div class="rule-item">
+          <strong class="hl-cyan">Infinito:</strong> jogue sem limite de gols até pausar e tocar em <strong>FINALIZAR</strong>. Você leva para o banco apenas os pontos dos rallies em que <strong>marcou gol</strong> (rallies em que sofreu gol não contam).
+        </div>
+        <div class="rule-item">
+          <strong class="hl-wall">Fácil:</strong> CPU mais lenta e pontuação normal (<strong>1&times;</strong>).
+        </div>
+        <div class="rule-item">
+          <strong class="hl-gold">Difícil:</strong> CPU mais rápida e precisa, valendo o <strong>dobro de pontos (2&times;)</strong> em cada defesa!
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal-primary" id="btnCloseModeInfo" type="button">FECHAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Fim de Partida -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-label="Resultado da partida">
+    <div class="modal-card">
+      <h2 class="modal-title" id="resultTitle">VITÓRIA!</h2>
+      <div class="result-summary">
+        <div class="result-score-big" id="resultScoreText">3 &times; 0</div>
+        <div id="resultDetailsText" style="font-size:0.9rem;color:#cbd5e1;"></div>
+        <div class="result-silvias" id="resultSilviasText">+0 Silvias enviadas ao banco</div>
+      </div>
+      <div class="modal-actions modal-actions--stacked">
+        <button class="btn-modal-featured" id="btnResultReplay" type="button">JOGAR NOVAMENTE</button>
+        <button class="btn-modal-exit-sub" id="btnResultBack" type="button">SAIR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // CONFIGURAÇÕES PRINCIPAIS
+      // ============================================================
+      const CONFIG = {
+        FIRST_POWER_COST: 20,       // 1º poder: 20 pts; 2º: 20+20=40; 3º: 40+40=80; 4º: 80+60=140...
+        POWER_STEP_INCREMENT: 20,   // Incremento por múltiplo de 20 a cada novo poder
+        POWER_DURATION_TURNS: 3,    // Turnos que Turbo ou Muralha permanecem ativos
+        TURBO_SPEED_MULT: 1.6,      // Multiplicador da velocidade da bola no Turbo
+        WALL_WIDTH_MULT: 1.6,       // Multiplicador do comprimento da barra na Muralha
+        SERVE_DELAY_SEC: 0.65,      // Pausa antes de lançar a bola
+        MAX_DEFLECTION_RAD: Math.PI / 3.1,
+        BEST3_GOALS_TO_WIN: 3,
+      };
+
+      // Referências DOM
+      const arena = document.getElementById('arena');
+      const canvas = document.getElementById('pongCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const btnBack = document.getElementById('btnBack');
+      const btnModeLogo = document.getElementById('btnModeLogo');
+      const btnPause = document.getElementById('btnPause');
+      const btnHelp = document.getElementById('btnHelp');
+      const toastEl = document.getElementById('toast');
+
+      const centerPlayWrap = document.getElementById('centerPlayWrap');
+      const btnCenterPlay = document.getElementById('btnCenterPlay');
+      const centerPlayLabel = document.getElementById('centerPlayLabel');
+      const centerPlaySub = document.getElementById('centerPlaySub');
+      const btnFinishInfinite = document.getElementById('btnFinishInfinite');
+
+      const playerChargeText = document.getElementById('playerChargeText');
+      const playerChargeFill = document.getElementById('playerChargeFill');
+
+      const btnTurbo = document.getElementById('btnTurbo');
+      const btnWall = document.getElementById('btnWall');
+      const turboLabel = document.getElementById('turboLabel');
+      const wallLabel = document.getElementById('wallLabel');
+
+      // Modais
+      const helpModal = document.getElementById('helpModal');
+      const btnCloseHelp = document.getElementById('btnCloseHelp');
+
+      const modeModal = document.getElementById('modeModal');
+      const optModeBest3 = document.getElementById('optModeBest3');
+      const optModeInfinite = document.getElementById('optModeInfinite');
+      const optDiffEasy = document.getElementById('optDiffEasy');
+      const optDiffHard = document.getElementById('optDiffHard');
+      const btnCancelMode = document.getElementById('btnCancelMode');
+      const btnApplyMode = document.getElementById('btnApplyMode');
+      const btnModeInfo = document.getElementById('btnModeInfo');
+      const modeInfoModal = document.getElementById('modeInfoModal');
+      const btnCloseModeInfo = document.getElementById('btnCloseModeInfo');
+
+      const resultModal = document.getElementById('resultModal');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultScoreText = document.getElementById('resultScoreText');
+      const resultDetailsText = document.getElementById('resultDetailsText');
+      const resultSilviasText = document.getElementById('resultSilviasText');
+      const btnResultBack = document.getElementById('btnResultBack');
+      const btnResultReplay = document.getElementById('btnResultReplay');
+
+      // Estado geral
+      let W = 360;
+      let H = 640;
+      let basePaddleW = 88;
+      let paddleH = 11;
+      let paddleMarginY = 26;
+      let ballSize = 11;
+      let baseBallSpeed = 390;
+
+      let gameMode = 'best3';      // 'best3' | 'infinite'
+      let difficulty = 'easy';     // 'easy' | 'hard'
+      let draftMode = gameMode;
+      let draftDifficulty = difficulty;
+
+      let state = 'ready';         // 'ready' | 'playing' | 'paused' | 'countdown' | 'ended'
+      let pausedBeforeModal = false;
+      let resumeCountdownMs = 0;
+      let lastCountdownDigit = 0;
+      let serveTimer = 0;
+      let lastTime = 0;
+      let toastTimer = null;
+      let cpuDecisionTimer = 0;
+      let audioCtx = null;
+
+      // Controle de pontos por rally no modo Infinito
+      let currentRallyPlayerPoints = 0;
+      let infiniteBankedPoints = 0;
+      let payoutSentForCurrentMatch = false;
+
+      // Controle de toque / clique
+      let isPointerDown = false;
+      let activePointerId = null;
+
+      // Efeitos visuais
+      const trail = [];
+      const popups = [];
+      const sparks = [];
+      const keys = new Set();
+
+      /**
+       * Custo progressivo dos poderes:
+       * 1º poder (level 1): 50
+       * 2º poder (level 2): 50 + 20 = 70
+       * 3º poder (level 3): 70 + 40 = 110
+       * 4º poder (level 4): 110 + 60 = 170
+       * Fórmula: 50 + 20 * (level - 1) * level / 2
+       */
+      function getPowerCost(level) {
+        return CONFIG.FIRST_POWER_COST + (CONFIG.POWER_STEP_INCREMENT * (level - 1) * level) / 2;
+      }
+
+      function createParticipant() {
+        return {
+          x: 0,
+          y: 0,
+          w: basePaddleW,
+          targetCenterX: W / 2,
+          defenses: 0,
+          score: 0,
+          goals: 0,
+          hasPower: false,
+          powerLevel: 1,
+          powerCharge: 0,
+          powerTarget: getPowerCost(1),
+          activePower: null,
+          powerTurns: 0,
+          cpuErrorOffset: 0,
+        };
+      }
+
+      const player = createParticipant();
+      const cpu = createParticipant();
+      const ball = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        speed: 390,
+        isTurbo: false,
+      };
+
+      function calcDefensePoints(defenseCount, isPlayer) {
+        const base = 1 + Math.floor(defenseCount / 10);
+        return isPlayer && difficulty === 'hard' ? base * 2 : base;
+      }
+
+      function emitEvent(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: name, detail }, '*');
+          }
+        } catch (_) {}
+      }
+
+      // Áudio retrô sutil
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, endFreq, duration, volume = 0.05) {
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (_) {}
+      }
+
+      const sfx = {
+        hit: () => playTone(520, 440, 0.05, 0.05),
+        turboHit: () => playTone(760, 280, 0.12, 0.07),
+        wall: () => playTone(280, 220, 0.04, 0.04),
+        miss: () => playTone(220, 120, 0.2, 0.06),
+        powerReady: () => {
+          playTone(580, 580, 0.07, 0.05);
+          setTimeout(() => playTone(860, 860, 0.1, 0.05), 80);
+        },
+        powerActivate: () => playTone(440, 920, 0.16, 0.06),
+      };
+
+      function resizeArena() {
+        const rect = arena.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const prevW = W || rect.width;
+        const playerRatio = (player.x + player.w / 2) / prevW;
+        const cpuRatio = (cpu.x + cpu.w / 2) / prevW;
+
+        W = rect.width;
+        H = rect.height;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        basePaddleW = Math.max(66, Math.min(112, W * 0.23));
+        paddleH = Math.max(10, Math.min(13, H * 0.018));
+        paddleMarginY = Math.max(22, Math.min(44, H * 0.05));
+        ballSize = Math.max(10, Math.min(14, Math.min(W, H) * 0.03));
+        const diffSpeedBoost = difficulty === 'hard' ? 1.1 : 1;
+        baseBallSpeed = Math.max(300, Math.min(540, H * 0.6)) * diffSpeedBoost;
+
+        cpu.y = paddleMarginY;
+        player.y = H - paddleMarginY - paddleH;
+
+        cpu.w = basePaddleW * (cpu.activePower === 'wall' ? CONFIG.WALL_WIDTH_MULT : 1);
+        player.w = basePaddleW * (player.activePower === 'wall' ? CONFIG.WALL_WIDTH_MULT : 1);
+
+        const validPlayerRatio = Number.isFinite(playerRatio) ? playerRatio : 0.5;
+        const validCpuRatio = Number.isFinite(cpuRatio) ? cpuRatio : 0.5;
+
+        player.x = clampPaddleX(validPlayerRatio * W - player.w / 2, player.w);
+        player.targetCenterX = player.x + player.w / 2;
+        cpu.x = clampPaddleX(validCpuRatio * W - cpu.w / 2, cpu.w);
+
+        ball.x = Math.max(0, Math.min(W - ballSize, ball.x));
+        ball.y = Math.max(0, Math.min(H - ballSize, ball.y));
+      }
+
+      function clampPaddleX(x, w) {
+        return Math.max(0, Math.min(W - w, x));
+      }
+
+      function showToast(text, variant = '') {
+        toastEl.textContent = text;
+        toastEl.className = 'toast show' + (variant ? ` ${variant}` : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 1100);
+      }
+
+      function spawnPopup(x, y, text, color) {
+        popups.push({ x, y, text, color, life: 0.72, maxLife: 0.72 });
+      }
+
+      function spawnSparks(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 65 + Math.random() * 170;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0.22 + Math.random() * 0.22,
+            maxLife: 0.44,
+            color,
+            size: 2 + Math.random() * 2,
+          });
+        }
+      }
+
+      // Poderes progressivos (50 -> 70 -> 110 -> 170 -> ...)
+      function addPowerCharge(entity, gained, isPlayer) {
+        if (entity.hasPower) return; // Não acumula enquanto já tem poder pronto
+        entity.powerCharge += gained;
+        if (entity.powerCharge >= entity.powerTarget) {
+          entity.powerCharge = 0;
+          entity.hasPower = true;
+          entity.powerLevel += 1;
+          entity.powerTarget = getPowerCost(entity.powerLevel);
+          if (isPlayer) {
+            sfx.powerReady();
+            showToast('PODER LIBERADO!', 'gold');
+          } else {
+            cpuDecisionTimer = 0.45 + Math.random() * 0.5;
+          }
+        }
+      }
+
+      function activatePower(entity, type, isPlayer) {
+        if (!entity.hasPower || entity.activePower) return;
+        entity.hasPower = false;
+        entity.activePower = type;
+        entity.powerTurns = CONFIG.POWER_DURATION_TURNS;
+
+        if (isPlayer) {
+          sfx.powerActivate();
+          if (navigator.vibrate) navigator.vibrate(22);
+          showToast(
+            type === 'turbo' ? 'TURBO ATIVADO!' : 'MURALHA ATIVADA!',
+            type === 'turbo' ? 'gold' : 'wall'
+          );
+        } else {
+          showToast(
+            type === 'turbo' ? 'CPU ATIVOU TURBO!' : 'CPU ATIVOU MURALHA!',
+            type === 'turbo' ? 'gold' : 'wall'
+          );
+        }
+        updateHUD();
+      }
+
+      function consumePowerTurn(entity) {
+        if (!entity.activePower) return;
+        entity.powerTurns--;
+        if (entity.powerTurns <= 0) {
+          entity.activePower = null;
+          entity.powerTurns = 0;
+        }
+      }
+
+      function updateHUD() {
+        const modeFull = gameMode === 'best3' ? 'Melhor de Três' : 'Modo Infinito';
+        const diffFull = difficulty === 'hard' ? 'CPU Difícil (2× pts)' : 'CPU Fácil';
+        centerPlaySub.textContent = `${modeFull} • ${diffFull}`;
+
+        playerChargeText.textContent = player.hasPower
+          ? 'PRONTO!'
+          : `${player.powerCharge}/${player.powerTarget}`;
+        playerChargeFill.style.width = player.hasPower
+          ? '100%'
+          : `${Math.min(100, (player.powerCharge / Math.max(1, player.powerTarget)) * 100)}%`;
+
+        // Botões de poder
+        const canPick = player.hasPower && !player.activePower && state === 'playing';
+        const turboActive = player.activePower === 'turbo';
+        const wallActive = player.activePower === 'wall';
+
+        btnTurbo.disabled = !canPick;
+        btnWall.disabled = !canPick;
+
+        btnTurbo.className = 'power-btn turbo' + (canPick ? ' ready' : turboActive ? ' active' : '');
+        btnWall.className = 'power-btn wall' + (canPick ? ' ready' : wallActive ? ' active' : '');
+
+        turboLabel.textContent = turboActive ? `TURBO (${player.powerTurns})` : 'TURBO';
+        wallLabel.textContent = wallActive ? `MURALHA (${player.powerTurns})` : 'MURALHA';
+
+        // Botão FINALIZAR no modo infinito: aparece apenas quando pausado, acima de CONTINUAR
+        btnFinishInfinite.hidden = !(gameMode === 'infinite' && state === 'paused');
+      }
+
+      // A bola SEMPRE começa indo para o lado da CPU (-1) para dar tempo ao jogador
+      function serveBallToCpu() {
+        ball.x = W / 2 - ballSize / 2;
+        ball.y = H / 2 - ballSize / 2;
+        ball.speed = baseBallSpeed;
+        ball.isTurbo = false;
+
+        const angle = (Math.random() * 0.64 - 0.32);
+        ball.vx = Math.sin(angle) * ball.speed;
+        ball.vy = -1 * Math.cos(angle) * ball.speed; // Sempre em direção à CPU (topo)
+        trail.length = 0;
+        serveTimer = CONFIG.SERVE_DELAY_SEC;
+
+        const errScale = difficulty === 'hard' ? 0.14 : 0.38;
+        cpu.cpuErrorOffset = (Math.random() - 0.5) * basePaddleW * errScale;
+      }
+
+      function resetMatchToReady() {
+        resizeArena();
+        Object.assign(player, createParticipant());
+        Object.assign(cpu, createParticipant());
+
+        player.y = H - paddleMarginY - paddleH;
+        player.x = (W - basePaddleW) / 2;
+        player.targetCenterX = W / 2;
+
+        cpu.y = paddleMarginY;
+        cpu.x = (W - basePaddleW) / 2;
+
+        ball.x = W / 2 - ballSize / 2;
+        ball.y = H / 2 - ballSize / 2;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.isTurbo = false;
+
+        trail.length = 0;
+        popups.length = 0;
+        sparks.length = 0;
+        currentRallyPlayerPoints = 0;
+        infiniteBankedPoints = 0;
+        payoutSentForCurrentMatch = false;
+
+        state = 'ready';
+        resumeCountdownMs = 0;
+        lastCountdownDigit = 0;
+        btnPause.textContent = 'II';
+        centerPlayLabel.textContent = 'PLAY';
+        centerPlayWrap.classList.remove('hidden');
+        resultModal.classList.add('hidden');
+        updateHUD();
+      }
+
+      function beginResumeCountdown() {
+        state = 'countdown';
+        resumeCountdownMs = 3000;
+        lastCountdownDigit = 3;
+        isPointerDown = false;
+        activePointerId = null;
+        btnPause.textContent = 'II';
+        centerPlayWrap.classList.add('hidden');
+        playTone(520, 520, 0.06, 0.04);
+        lastTime = performance.now();
+        updateHUD();
+      }
+
+      function startPlay() {
+        initAudio();
+        if (state === 'paused') {
+          beginResumeCountdown();
+          return;
+        }
+        if (state === 'countdown') return;
+        resizeArena();
+        state = 'playing';
+        btnPause.textContent = 'II';
+        centerPlayWrap.classList.add('hidden');
+        serveBallToCpu();
+        updateHUD();
+        lastTime = performance.now();
+      }
+
+      function togglePause() {
+        if (state === 'ready' || state === 'ended') return;
+        if (state === 'playing' || state === 'countdown') {
+          state = 'paused';
+          resumeCountdownMs = 0;
+          btnPause.textContent = '▶';
+          centerPlayLabel.textContent = 'CONTINUAR';
+          centerPlayWrap.classList.remove('hidden');
+        } else if (state === 'paused') {
+          beginResumeCountdown();
+          return;
+        }
+        updateHUD();
+      }
+
+      function finalizeMatchAndPayout(reason) {
+        if (payoutSentForCurrentMatch) return;
+        payoutSentForCurrentMatch = true;
+        state = 'ended';
+        centerPlayWrap.classList.add('hidden');
+
+        let silvias = 0;
+        let won = false;
+
+        if (gameMode === 'best3') {
+          won = player.goals >= CONFIG.BEST3_GOALS_TO_WIN;
+          silvias = won ? player.score : Math.floor(player.score / 2);
+
+          resultTitle.textContent = won ? 'VITÓRIA!' : 'DERROTA';
+          resultTitle.style.color = won ? '#18ff9c' : '#ff5a67';
+          resultScoreText.textContent = `${player.goals} × ${cpu.goals}`;
+          resultDetailsText.textContent = won
+            ? `Você fez ${player.score} pontos e venceu a Melhor de Três (100% em Silvias).`
+            : `Você fez ${player.score} pontos na Melhor de Três (50% em Silvias na derrota).`;
+        } else {
+          won = player.goals >= cpu.goals;
+          silvias = infiniteBankedPoints;
+
+          resultTitle.textContent = 'PARTIDA ENCERRADA';
+          resultTitle.style.color = '#00e5ff';
+          resultScoreText.textContent = `${player.goals} × ${cpu.goals}`;
+          resultDetailsText.textContent =
+            `Total de ${player.score} pts • ${infiniteBankedPoints} pts válidos nos rallies com gol marcado.`;
+        }
+
+        resultSilviasText.textContent =
+          silvias > 0
+            ? `+S$ ${silvias.toLocaleString('pt-BR')} enviadas para o Banco!`
+            : 'Nenhuma Silvia acumulada nesta partida.';
+
+        if (silvias > 0) {
+          emitEvent('pong:payout', {
+            silvias,
+            mode: gameMode,
+            difficulty,
+            won,
+            playerGoals: player.goals,
+            cpuGoals: cpu.goals,
+            totalPoints: player.score,
+          });
+        }
+
+        if (reason !== 'exit') {
+          resultModal.classList.remove('hidden');
+        }
+        updateHUD();
+      }
+
+      function handleExit() {
+        // No modo Infinito, se o jogador sair com pontos já garantidos em gols, credita antes de sair
+        if (gameMode === 'infinite' && infiniteBankedPoints > 0 && !payoutSentForCurrentMatch) {
+          finalizeMatchAndPayout('exit');
+        }
+
+        emitEvent('pong:exit', {
+          playerScore: player.score,
+          playerDefenses: player.defenses,
+          cpuScore: cpu.score,
+          cpuDefenses: cpu.defenses,
+        });
+        if (typeof window.onPongExit === 'function') {
+          window.onPongExit({
+            playerScore: player.score,
+            playerDefenses: player.defenses,
+          });
+        }
+      }
+
+      // Colisão e rebatida
+      function handlePaddleHit(entity, isPlayer) {
+        const hitDirectionY = isPlayer ? -1 : 1;
+        ball.y = isPlayer ? entity.y - ballSize : entity.y + paddleH;
+
+        const paddleCenter = entity.x + entity.w / 2;
+        const ballCenter = ball.x + ballSize / 2;
+        const normalized = Math.max(-1, Math.min(1, (ballCenter - paddleCenter) / (entity.w / 2)));
+        const angle = normalized * CONFIG.MAX_DEFLECTION_RAD;
+
+        const turboNow = entity.activePower === 'turbo';
+        const ramp = Math.min(entity.defenses * 1.4, baseBallSpeed * 0.14);
+        const normalSpeed = baseBallSpeed + ramp;
+
+        ball.speed = turboNow ? normalSpeed * CONFIG.TURBO_SPEED_MULT : normalSpeed;
+        ball.isTurbo = turboNow;
+        ball.vx = Math.sin(angle) * ball.speed;
+        ball.vy = hitDirectionY * Math.cos(angle) * ball.speed;
+
+        entity.defenses += 1;
+        const gained = calcDefensePoints(entity.defenses, isPlayer);
+        entity.score += gained;
+
+        if (isPlayer) {
+          currentRallyPlayerPoints += gained;
+          const baseErr = difficulty === 'hard' ? 0.14 : 0.46;
+          const turboErr = difficulty === 'hard' ? 0.32 : 0.68;
+          cpu.cpuErrorOffset = (Math.random() - 0.5) * basePaddleW * (turboNow ? turboErr : baseErr);
+        }
+
+        const fxColor = turboNow ? '#ffc42e' : entity.activePower === 'wall' ? '#18ff9c' : '#00e5ff';
+        spawnPopup(ballCenter, isPlayer ? entity.y - 12 : entity.y + paddleH + 22, `+${gained}`, fxColor);
+        spawnSparks(ballCenter, isPlayer ? entity.y : entity.y + paddleH, fxColor, turboNow ? 16 : 8);
+
+        if (turboNow) {
+          sfx.turboHit();
+          if (isPlayer && navigator.vibrate) navigator.vibrate([16, 18, 24]);
+        } else {
+          sfx.hit();
+          if (isPlayer && navigator.vibrate) navigator.vibrate(8);
+        }
+
+        consumePowerTurn(entity);
+        addPowerCharge(entity, gained, isPlayer);
+        updateHUD();
+
+        emitEvent('pong:score', {
+          side: isPlayer ? 'player' : 'cpu',
+          defenses: entity.defenses,
+          gained,
+          totalScore: entity.score,
+        });
+      }
+
+      function updatePaddleWidth(entity, dt) {
+        const targetW = basePaddleW * (entity.activePower === 'wall' ? CONFIG.WALL_WIDTH_MULT : 1);
+        const centerX = entity.x + entity.w / 2;
+        const k = 1 - Math.exp(-14 * dt);
+        entity.w += (targetW - entity.w) * k;
+        if (Math.abs(targetW - entity.w) < 0.4) entity.w = targetW;
+        entity.x = clampPaddleX(centerX - entity.w / 2, entity.w);
+      }
+
+      function update(dt) {
+        for (let i = popups.length - 1; i >= 0; i--) {
+          popups[i].life -= dt;
+          popups[i].y -= 32 * dt;
+          if (popups[i].life <= 0) popups.splice(i, 1);
+        }
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.life -= dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.life <= 0) sparks.splice(i, 1);
+        }
+
+        if (state === 'countdown') {
+          resumeCountdownMs -= dt * 1000;
+          const digit = Math.ceil(resumeCountdownMs / 1000);
+          if (digit > 0 && digit !== lastCountdownDigit) {
+            lastCountdownDigit = digit;
+            playTone(520, 520, 0.06, 0.04);
+          }
+          if (resumeCountdownMs <= 0) {
+            resumeCountdownMs = 0;
+            lastCountdownDigit = 0;
+            state = 'playing';
+            playTone(820, 820, 0.09, 0.05);
+            updateHUD();
+          }
+          return;
+        }
+
+        if (state !== 'playing') return;
+
+        updatePaddleWidth(player, dt);
+        updatePaddleWidth(cpu, dt);
+
+        const kbSpeed = W * 1.15;
+        if (keys.has('ArrowLeft') || keys.has('KeyA')) {
+          player.targetCenterX = Math.max(player.w / 2, (player.x + player.w / 2) - kbSpeed * dt);
+        }
+        if (keys.has('ArrowRight') || keys.has('KeyD')) {
+          player.targetCenterX = Math.min(W - player.w / 2, (player.x + player.w / 2) + kbSpeed * dt);
+        }
+
+        const desiredPlayerX = clampPaddleX(player.targetCenterX - player.w / 2, player.w);
+        if (isPointerDown) {
+          player.x = desiredPlayerX;
+        } else {
+          const snap = 1 - Math.exp(-26 * dt);
+          player.x += (desiredPlayerX - player.x) * snap;
+          if (Math.abs(desiredPlayerX - player.x) < 0.5) player.x = desiredPlayerX;
+        }
+
+        // Decisão de poder da CPU
+        if (cpu.hasPower && !cpu.activePower) {
+          cpuDecisionTimer -= dt;
+          if (cpuDecisionTimer <= 0 && ball.vy < 0) {
+            const pick = Math.random() < 0.55 ? 'turbo' : 'wall';
+            activatePower(cpu, pick, false);
+          }
+        }
+
+        // Movimento da CPU (Fácil mais lenta e reage mais tarde vs Difícil)
+        const cpuCenter = cpu.x + cpu.w / 2;
+        const cpuShouldTrack =
+          difficulty === 'hard'
+            ? ball.vy < 0
+            : ball.vy < 0 && ball.y < H * 0.64;
+        const targetX = cpuShouldTrack
+          ? (ball.x + ballSize / 2) + cpu.cpuErrorOffset
+          : W / 2;
+        const diff = targetX - cpuCenter;
+        const cpuFactor = difficulty === 'hard'
+          ? (ball.isTurbo ? 0.88 : 0.96)
+          : (ball.isTurbo ? 0.48 : 0.58);
+        const maxCpuStep = baseBallSpeed * cpuFactor * dt;
+        if (Math.abs(diff) > 3) {
+          cpu.x = clampPaddleX(cpu.x + Math.sign(diff) * Math.min(Math.abs(diff), maxCpuStep), cpu.w);
+        }
+
+        if (serveTimer > 0) {
+          serveTimer -= dt;
+          return;
+        }
+
+        trail.push({ x: ball.x, y: ball.y, turbo: ball.isTurbo });
+        const maxTrail = ball.isTurbo ? 11 : 6;
+        while (trail.length > maxTrail) trail.shift();
+
+        const steps = Math.max(1, Math.min(8, Math.ceil((ball.speed * dt) / (ballSize * 0.45))));
+        const subDt = dt / steps;
+
+        for (let s = 0; s < steps; s++) {
+          ball.x += ball.vx * subDt;
+          ball.y += ball.vy * subDt;
+
+          if (ball.x <= 0) {
+            ball.x = 0;
+            ball.vx = Math.abs(ball.vx);
+            sfx.wall();
+          } else if (ball.x + ballSize >= W) {
+            ball.x = W - ballSize;
+            ball.vx = -Math.abs(ball.vx);
+            sfx.wall();
+          }
+
+          // Colisão barra do jogador
+          if (
+            ball.vy > 0 &&
+            ball.y + ballSize >= player.y &&
+            ball.y <= player.y + paddleH &&
+            ball.x + ballSize >= player.x &&
+            ball.x <= player.x + player.w
+          ) {
+            handlePaddleHit(player, true);
+            break;
+          }
+
+          // Colisão barra da CPU
+          if (
+            ball.vy < 0 &&
+            ball.y <= cpu.y + paddleH &&
+            ball.y + ballSize >= cpu.y &&
+            ball.x + ballSize >= cpu.x &&
+            ball.x <= cpu.x + cpu.w
+          ) {
+            handlePaddleHit(cpu, false);
+            break;
+          }
+
+          // CPU marcou gol (jogador falhou defesa)
+          if (ball.y > H + ballSize) {
+            cpu.goals += 1;
+            currentRallyPlayerPoints = 0; // No modo infinito, não leva os pontos do rally sofrido
+            consumePowerTurn(player);
+            sfx.miss();
+            updateHUD();
+
+            if (gameMode === 'best3' && cpu.goals >= CONFIG.BEST3_GOALS_TO_WIN) {
+              finalizeMatchAndPayout('match_end');
+            } else {
+              showToast('PASSOU! NOVO SAQUE');
+              serveBallToCpu();
+            }
+            break;
+          }
+
+          // Jogador marcou gol (CPU falhou defesa)
+          if (ball.y < -ballSize * 2) {
+            player.goals += 1;
+            if (gameMode === 'infinite') {
+              infiniteBankedPoints += currentRallyPlayerPoints;
+            }
+            currentRallyPlayerPoints = 0;
+            consumePowerTurn(cpu);
+            sfx.miss();
+            updateHUD();
+
+            if (gameMode === 'best3' && player.goals >= CONFIG.BEST3_GOALS_TO_WIN) {
+              finalizeMatchAndPayout('match_end');
+            } else {
+              showToast('GOL! NOVO SAQUE', 'wall');
+              serveBallToCpu();
+            }
+            break;
+          }
+        }
+      }
+
+      // ============================================================
+      // RENDERIZAÇÃO MODERNA NEON (fiel à arte anexada)
+      // ============================================================
+      function drawRoundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawPaddle(entity) {
+        const isTurbo = entity.activePower === 'turbo';
+        const isWall = entity.activePower === 'wall';
+
+        const color = isTurbo ? '#ffc42e' : isWall ? '#18ff9c' : '#00e5ff';
+
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isTurbo ? 24 : isWall ? 20 : 18;
+        ctx.fillStyle = color;
+        drawRoundedRect(entity.x, entity.y, entity.w, paddleH, paddleH / 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Indicador de turnos restantes (3 pontos sutis)
+        if (entity.activePower && entity.powerTurns > 0) {
+          const isPlayer = entity === player;
+          const dotY = isPlayer ? entity.y + paddleH + 10 : entity.y - 10;
+          const cx = entity.x + entity.w / 2;
+          const spacing = 10;
+          ctx.save();
+          for (let i = 0; i < CONFIG.POWER_DURATION_TURNS; i++) {
+            const filled = i < entity.powerTurns;
+            const dx = cx + (i - 1) * spacing;
+            ctx.beginPath();
+            ctx.arc(dx, dotY, 2.8, 0, Math.PI * 2);
+            if (filled) {
+              ctx.fillStyle = color;
+              ctx.shadowColor = color;
+              ctx.shadowBlur = 8;
+              ctx.fill();
+            } else {
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#04070f';
+        ctx.fillRect(0, 0, W, H);
+
+        // Linha central tracejada bem discreta
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 9]);
+        ctx.beginPath();
+        ctx.moveTo(28, H / 2);
+        ctx.lineTo(W - 28, H / 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Placar de gols em marca-d'água limpa no meio de cada campo
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `400 ${Math.round(Math.min(W, H) * 0.16)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.fillStyle = 'rgba(186, 212, 240, 0.28)';
+        ctx.fillText(String(cpu.goals), W / 2, H * 0.24);
+        ctx.fillText(String(player.goals), W / 2, H * 0.76);
+        ctx.restore();
+
+        // Pontuação da CPU (em cima) e do Jogador (em baixo) bem próximas no centro com linha separando
+        if (state === 'playing') {
+          const ptsFontSize = Math.max(18, Math.round(Math.min(W, H) * 0.062));
+          const ptsOffset = Math.round(ptsFontSize * 0.85);
+          const divHalf = Math.max(26, Math.round(W * 0.095));
+
+          ctx.save();
+          // Linha separadora central destacada entre os dois números de pontos
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.36)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - divHalf, H / 2);
+          ctx.lineTo(W / 2 + divHalf, H / 2);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `600 ${ptsFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.fillStyle = 'rgba(186, 212, 240, 0.42)';
+          ctx.fillText(String(cpu.score), W / 2, H / 2 - ptsOffset);
+          ctx.fillStyle = 'rgba(0, 229, 255, 0.48)';
+          ctx.fillText(String(player.score), W / 2, H / 2 + ptsOffset);
+          ctx.restore();
+        }
+
+        // Barras
+        drawPaddle(cpu);
+        drawPaddle(player);
+
+        // Só desenha bola/rastro quando em jogo, pausado ou em contagem regressiva
+        if (state === 'playing' || state === 'paused' || state === 'countdown') {
+          trail.forEach((pos, idx) => {
+            const ratio = (idx + 1) / (trail.length + 1);
+            ctx.fillStyle = pos.turbo
+              ? `rgba(255, 196, 46, ${ratio * 0.36})`
+              : `rgba(0, 229, 255, ${ratio * 0.28})`;
+            ctx.beginPath();
+            ctx.arc(pos.x + ballSize / 2, pos.y + ballSize / 2, (ballSize / 2) * (0.65 + ratio * 0.35), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.save();
+          const ballColor = ball.isTurbo ? '#ffc42e' : '#00e5ff';
+          ctx.shadowColor = ballColor;
+          ctx.shadowBlur = ball.isTurbo ? 20 : 14;
+          ctx.fillStyle = ball.isTurbo ? '#fff2b2' : '#eafaff';
+          ctx.beginPath();
+          ctx.arc(ball.x + ballSize / 2, ball.y + ballSize / 2, ballSize / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Contagem regressiva 3..2..1 ao despausar
+        if (state === 'countdown' && resumeCountdownMs > 0) {
+          const digit = Math.max(1, Math.ceil(resumeCountdownMs / 1000));
+          const frac = (resumeCountdownMs % 1000) / 1000;
+          const scale = 0.92 + frac * 0.28;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `800 ${Math.round(Math.min(W, H) * 0.24)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.shadowColor = '#00e5ff';
+          ctx.shadowBlur = 26;
+          ctx.fillStyle = '#eafaff';
+          ctx.fillText(String(digit), 0, 0);
+          ctx.restore();
+        }
+
+        // Faíscas
+        sparks.forEach((s) => {
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.fillRect(s.x, s.y, s.size, s.size);
+        });
+        ctx.globalAlpha = 1;
+
+        // Popups de pontos
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        popups.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.fillText(p.text, p.x, p.y);
+        });
+        ctx.restore();
+      }
+
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.032, Math.max(0, (timestamp - lastTime) / 1000));
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Controles de toque / clique
+      function setPlayerTargetFromClientX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        player.targetCenterX = Math.max(player.w / 2, Math.min(W - player.w / 2, relX));
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing') return;
+        e.preventDefault();
+        initAudio();
+        isPointerDown = true;
+        activePointerId = e.pointerId;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        setPlayerTargetFromClientX(e.clientX);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isPointerDown || e.pointerId !== activePointerId || state !== 'playing') return;
+        e.preventDefault();
+        setPlayerTargetFromClientX(e.clientX);
+      });
+
+      function endPointer(e) {
+        if (e.pointerId !== activePointerId) return;
+        isPointerDown = false;
+        activePointerId = null;
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+        if (e.code === 'Space') {
+          if (state === 'ready') startPlay();
+          else togglePause();
+          return;
+        }
+        keys.add(e.code);
+      });
+      window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+      // Modais helpers
+      function openHelpModal() {
+        pausedBeforeModal = state === 'playing' || state === 'countdown';
+        if (pausedBeforeModal) {
+          state = 'paused';
+          resumeCountdownMs = 0;
+          btnPause.textContent = '▶';
+        }
+        helpModal.classList.remove('hidden');
+      }
+
+      function closeHelpModal() {
+        helpModal.classList.add('hidden');
+        if (pausedBeforeModal) {
+          pausedBeforeModal = false;
+          beginResumeCountdown();
+        }
+      }
+
+      function syncModeModalUI() {
+        optModeBest3.classList.toggle('selected', draftMode === 'best3');
+        optModeInfinite.classList.toggle('selected', draftMode === 'infinite');
+        optDiffEasy.classList.toggle('selected', draftDifficulty === 'easy');
+        optDiffHard.classList.toggle('selected', draftDifficulty === 'hard');
+      }
+
+      function openModeModal() {
+        pausedBeforeModal = state === 'playing' || state === 'countdown';
+        if (pausedBeforeModal) {
+          state = 'paused';
+          resumeCountdownMs = 0;
+          btnPause.textContent = '▶';
+        }
+        draftMode = gameMode;
+        draftDifficulty = difficulty;
+        syncModeModalUI();
+        modeModal.classList.remove('hidden');
+      }
+
+      function closeModeModal(apply) {
+        modeModal.classList.add('hidden');
+        if (apply) {
+          const changed = draftMode !== gameMode || draftDifficulty !== difficulty;
+          gameMode = draftMode;
+          difficulty = draftDifficulty;
+          pausedBeforeModal = false;
+          if (changed || state === 'ended') {
+            resetMatchToReady();
+            return;
+          }
+        }
+        if (pausedBeforeModal) {
+          pausedBeforeModal = false;
+          beginResumeCountdown();
+        }
+      }
+
+      // Eventos de botões
+      btnCenterPlay.onclick = startPlay;
+      btnPause.onclick = togglePause;
+      btnBack.onclick = handleExit;
+      btnHelp.onclick = openHelpModal;
+      btnCloseHelp.onclick = closeHelpModal;
+      helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) closeHelpModal();
+      });
+
+      btnModeLogo.onclick = openModeModal;
+      optModeBest3.onclick = () => { draftMode = 'best3'; syncModeModalUI(); };
+      optModeInfinite.onclick = () => { draftMode = 'infinite'; syncModeModalUI(); };
+      optDiffEasy.onclick = () => { draftDifficulty = 'easy'; syncModeModalUI(); };
+      optDiffHard.onclick = () => { draftDifficulty = 'hard'; syncModeModalUI(); };
+      btnCancelMode.onclick = () => closeModeModal(false);
+      btnApplyMode.onclick = () => closeModeModal(true);
+      modeModal.addEventListener('click', (e) => {
+        if (e.target === modeModal) closeModeModal(false);
+      });
+
+      btnModeInfo.onclick = () => modeInfoModal.classList.remove('hidden');
+      btnCloseModeInfo.onclick = () => modeInfoModal.classList.add('hidden');
+      modeInfoModal.addEventListener('click', (e) => {
+        if (e.target === modeInfoModal) modeInfoModal.classList.add('hidden');
+      });
+
+      btnFinishInfinite.onclick = () => {
+        if (gameMode === 'infinite' && (state === 'playing' || state === 'paused')) {
+          finalizeMatchAndPayout('manual');
+        }
+      };
+
+      btnResultReplay.onclick = resetMatchToReady;
+      btnResultBack.onclick = handleExit;
+
+      btnTurbo.onclick = () => {
+        initAudio();
+        activatePower(player, 'turbo', true);
+      };
+      btnWall.onclick = () => {
+        initAudio();
+        activatePower(player, 'wall', true);
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state === 'playing') togglePause();
+      });
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeArena).observe(arena);
+      } else {
+        window.addEventListener('resize', resizeArena);
+      }
+
+      resetMatchToReady();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

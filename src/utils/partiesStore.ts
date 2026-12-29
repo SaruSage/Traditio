@@ -1,3 +1,5 @@
+import { saveAppStateDoc } from '../services/traditioFirestore';
+
 export type CandidateRole = 'presidente' | 'parlamentar';
 
 export interface PartyMember {
@@ -42,6 +44,7 @@ export function setElectionsActive(active: boolean): void {
   } catch {
     // Ignore storage errors
   }
+  void saveAppStateDoc('parties', { items: loadParties(), electionsActive: active });
 }
 
 export function normalizeNR(value: string): string {
@@ -76,6 +79,7 @@ export function saveParties(parties: PoliticalParty[]): void {
   } catch {
     // Ignore storage quota errors
   }
+  void saveAppStateDoc('parties', { items: parties, electionsActive: isElectionsActive() });
 }
 
 export function isMemberOfParty(

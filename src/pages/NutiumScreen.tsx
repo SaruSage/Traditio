@@ -831,7 +831,7 @@ export function NutiumScreen({
     ensureFirebaseAuth().then((user) => {
       if (!active || !user) return;
       syncUserProfileToFirestore({
-        fullName: userName || profile.displayName || 'Usuario',
+        fullName: userName || profile.displayName || 'Usuário',
         nutiumUsername: profile.displayName,
         bio: profile.bio,
       });
@@ -3325,7 +3325,7 @@ export function NutiumScreen({
                 <p className="nutium-card-heading">Histórico:</p>
                 {notifications.length === 0 ? (
                   <p className="nutium-card-empty">
-                    Nenhuma notificação de seguimento ainda.
+                    Nenhuma notificação de novos seguidores ainda.
                   </p>
                 ) : (
                   <ul className="nutium-notif-list">

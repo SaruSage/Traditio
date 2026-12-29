@@ -1,6 +1,7 @@
 import { loadManagedUsers, logActivity, updateManagedUser } from './adminStore';
 import { loadParliamentAvatars, type ParliamentAvatarId } from './parliamentStore';
 import { loadParties, normalizeNR } from './partiesStore';
+import { saveAppStateDoc } from '../services/traditioFirestore';
 
 export interface ElectionSurveyAnswers {
   gender: 'masculino' | 'feminino';
@@ -141,12 +142,22 @@ export function isElectionsClosedByAdmin(): boolean {
   }
 }
 
+function syncElectionsToCloud(): void {
+  void saveAppStateDoc('elections', {
+    closed: isElectionsClosedByAdmin(),
+    surveys: loadElectionSurveys(),
+    parliamentVotes: loadParliamentVoteBallots(),
+    presidentVotes: loadPresidentVoteBallots(),
+  });
+}
+
 export function setElectionsClosedByAdmin(closed: boolean): void {
   try {
     window.localStorage.setItem(ELECTIONS_CLOSED_KEY, closed ? 'true' : 'false');
   } catch {
     // Ignore storage errors
   }
+  syncElectionsToCloud();
 }
 
 export function loadElectionSurveys(): ElectionSurveyRecord[] {
@@ -172,6 +183,7 @@ export function saveElectionSurvey(answers: ElectionSurveyAnswers): ElectionSurv
   } catch {
     // Ignore storage quota errors
   }
+  syncElectionsToCloud();
   return record;
 }
 
@@ -212,6 +224,7 @@ export function saveParliamentVoteBallot(input: {
   } catch {
     // Ignore storage quota errors
   }
+  syncElectionsToCloud();
   syncElectedRolesFromCurrentResults();
   return ballot;
 }
@@ -253,6 +266,7 @@ export function savePresidentVoteBallot(input: {
   } catch {
     // Ignore storage quota errors
   }
+  syncElectionsToCloud();
   syncElectedRolesFromCurrentResults();
   return ballot;
 }
@@ -273,6 +287,7 @@ export function resetElections(): void {
   } catch {
     // Ignore storage errors
   }
+  syncElectionsToCloud();
 }
 
 export function computeElectionResults(): ComputedElectionResults {

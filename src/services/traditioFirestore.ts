@@ -1,0 +1,561 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { db, ensureFirebaseAuth } from '../lib/firebase';
+
+export const TRADITIO_CLOUD_SYNC_EVENT = 'traditio-cloud-synced';
+
+export type CloudSyncStatus = 'idle' | 'syncing' | 'connected' | 'permission-denied' | 'error';
+
+const SESSION_STORAGE_KEY = 'traditio_active_session_v1';
+const USERS_REGISTRY_KEY = 'traditio_users_registry_v1';
+const DOC_REQUESTS_STORAGE_KEY = 'traditio_doc_requests_v1';
+const ACTIVITY_LOG_KEY = 'traditio_activity_log_v1';
+const BANK_BALANCE_KEY = 'traditio_bank_balance_v1';
+const USED_NR_STORAGE_KEY = 'traditio_used_nr_registry_v1';
+const PARTIES_STORAGE_KEY = 'traditio_political_parties_v1';
+const ELECTIONS_ACTIVE_KEY = 'traditio_elections_active_v1';
+const ELECTIONS_CLOSED_KEY = 'traditio_elections_2027_closed_v1';
+const SURVEY_STORAGE_KEY = 'traditio_elections_2027_survey_v1';
+const PARLIAMENT_VOTES_STORAGE_KEY = 'traditio_elections_2027_parliament_votes_v1';
+const PRESIDENT_VOTES_STORAGE_KEY = 'traditio_elections_2027_president_votes_v1';
+const BILLS_STORAGE_KEY = 'traditio_parliament_bills_v1';
+const AVATARS_STORAGE_KEY = 'traditio_parliament_avatars_v1';
+const PRIORITIES_STORAGE_KEY = 'traditio_parliament_priorities_v1';
+const MEMORIAL_CLOSED_KEY = 'traditio_memorial_closed_v1';
+const MEMORIAL_EXCLUDED_KEY = 'traditio_memorial_excluded_ids_v1';
+export const QUIZ_REPORTED_QUESTIONS_KEY = 'traditio_quiz_reported_questions_v1';
+
+const MAX_PHOTO_DATA_URL_LEN = 450_000;
+
+let currentSyncStatus: CloudSyncStatus = 'idle';
+const statusListeners = new Set<(status: CloudSyncStatus) => void>();
+
+export function getCloudSyncStatus(): CloudSyncStatus {
+  return currentSyncStatus;
+}
+
+export function subscribeCloudSyncStatus(listener: (status: CloudSyncStatus) => void): () => void {
+  statusListeners.add(listener);
+  listener(currentSyncStatus);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
+function setSyncStatus(next: CloudSyncStatus): void {
+  if (currentSyncStatus === next) return;
+  currentSyncStatus = next;
+  statusListeners.forEach((fn) => fn(next));
+}
+
+function normalizeToken(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Recursively strips `undefined` values because Cloud Firestore rejects them.
+ */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function safeWriteLocalStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (err) {
+    console.warn(`[Traditio Storage] Falha ao gravar cache local (${key}):`, err);
+  }
+}
+
+function safeReadLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function handleFirestoreError(context: string, err: unknown): void {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+  if (code === 'permission-denied') {
+    setSyncStatus('permission-denied');
+    console.error(
+      `[Traditio Firestore] Permissão negada em "${context}". Publique o arquivo firestore.rules no Firebase Console (Firestore Database → Rules).`,
+      err,
+    );
+  } else {
+    setSyncStatus('error');
+    console.warn(`[Traditio Firestore] Erro em "${context}":`, err);
+  }
+}
+
+export interface CitizenCloudRecord {
+  id: string;
+  fullName: string;
+  nutiumUsername?: string;
+  birthDate: string;
+  firstTraditionYear: string;
+  pin?: string;
+  photoUrl?: string;
+  phoneNumber?: string;
+  registrationNumber?: string;
+  citizenshipYear?: string;
+  politicalPermission?: boolean;
+  role?: string;
+  pmPrivilegeDisabled?: boolean;
+  isAdmin?: boolean;
+  restrictedApps?: string[];
+  bankFrozen?: boolean;
+  bankBalance?: number;
+  bankTransactions?: Array<{
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  }>;
+  nutiumSuspended?: boolean;
+  nutiumChatSuspended?: boolean;
+  nutiumPostingSuspended?: boolean;
+  snakeBestScore?: number;
+  snakeBestApples?: number;
+  pongHighScore?: number;
+  createdAt: number;
+  updatedAt?: number;
+}
+
+/**
+ * Persists a citizen record permanently in Cloud Firestore (`citizens/{id}`).
+ */
+export async function saveCitizenToFirestore(citizen: CitizenCloudRecord): Promise<boolean> {
+  if (!citizen?.id) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  try {
+    const sanitized: CitizenCloudRecord = {
+      ...citizen,
+      photoUrl:
+        citizen.photoUrl && citizen.photoUrl.length <= MAX_PHOTO_DATA_URL_LEN
+          ? citizen.photoUrl
+          : undefined,
+      updatedAt: Date.now(),
+    };
+    const payload = stripUndefined(sanitized);
+    await setDoc(doc(db, 'citizens', citizen.id), payload, { merge: true });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`citizens/${citizen.id}`, err);
+    return false;
+  }
+}
+
+/**
+ * Persists a shared republic state document in Cloud Firestore (`app_state/{docId}`).
+ */
+export async function saveAppStateDoc(
+  docId: string,
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  try {
+    const clean = stripUndefined({
+      ...payload,
+      updatedAt: Date.now(),
+    });
+    await setDoc(doc(db, 'app_state', docId), clean, { merge: true });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`app_state/${docId}`, err);
+    return false;
+  }
+}
+
+function mergeCitizenLists(
+  localUsers: CitizenCloudRecord[],
+  cloudUsers: CitizenCloudRecord[],
+): { merged: CitizenCloudRecord[]; toPushUp: CitizenCloudRecord[] } {
+  const byId = new Map<string, CitizenCloudRecord>();
+  const toPushUp: CitizenCloudRecord[] = [];
+
+  for (const cu of cloudUsers) {
+    if (cu && typeof cu.id === 'string') {
+      byId.set(cu.id, cu);
+    }
+  }
+
+  for (const lu of localUsers) {
+    if (!lu || typeof lu.id !== 'string') continue;
+    const cloudMatch = byId.get(lu.id);
+    if (!cloudMatch) {
+      byId.set(lu.id, lu);
+      toPushUp.push(lu);
+    } else {
+      const localUpdated = typeof lu.updatedAt === 'number' ? lu.updatedAt : 0;
+      const cloudUpdated = typeof cloudMatch.updatedAt === 'number' ? cloudMatch.updatedAt : 0;
+      if (localUpdated > cloudUpdated) {
+        byId.set(lu.id, lu);
+        toPushUp.push(lu);
+      } else {
+        // Cloud wins, but preserve local photo/data only if cloud lacks it
+        byId.set(lu.id, {
+          ...lu,
+          ...cloudMatch,
+          photoUrl: cloudMatch.photoUrl || lu.photoUrl,
+        });
+      }
+    }
+  }
+
+  const merged = Array.from(byId.values()).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  return { merged, toPushUp };
+}
+
+function reconcileActiveSessionWithCitizens(citizens: CitizenCloudRecord[]): boolean {
+  const session = safeReadLocalJson<Record<string, unknown> | null>(SESSION_STORAGE_KEY, null);
+  if (!session || typeof session.fullName !== 'string') return false;
+
+  const sessionId = typeof session.userId === 'string' ? session.userId : '';
+  const sessionNR =
+    typeof session.registrationNumber === 'string' ? session.registrationNumber : '';
+  const sessionNameNorm = normalizeToken(session.fullName);
+  const sessionPin = typeof session.pin === 'string' ? session.pin : '';
+
+  const matched =
+    citizens.find((c) => c.id === sessionId) ||
+    (sessionNR ? citizens.find((c) => c.registrationNumber === sessionNR) : undefined) ||
+    citizens.find(
+      (c) =>
+        normalizeToken(c.fullName) === sessionNameNorm &&
+        (!sessionPin || !c.pin || c.pin === sessionPin),
+    ) ||
+    (sessionPin === '0731' && sessionNameNorm.split(/\s+/)[0] === 'samuel'
+      ? citizens.find(
+          (c) =>
+            normalizeToken(c.fullName).split(/\s+/)[0] === 'samuel' &&
+            (c.isAdmin || c.pin === '0731'),
+        )
+      : undefined);
+
+  if (!matched) return false;
+
+  const nextSession: Record<string, unknown> = {
+    ...session,
+    userId: matched.id,
+    fullName: matched.fullName,
+    birthDate: matched.birthDate ?? session.birthDate ?? '',
+    firstTraditionYear: matched.firstTraditionYear ?? session.firstTraditionYear ?? '',
+    pin: matched.pin ?? session.pin,
+    photoUrl: matched.photoUrl ?? session.photoUrl,
+    phoneNumber: matched.phoneNumber ?? session.phoneNumber,
+    registrationNumber: matched.registrationNumber ?? session.registrationNumber,
+    citizenshipYear: matched.citizenshipYear ?? session.citizenshipYear,
+    politicalPermission:
+      matched.politicalPermission !== undefined
+        ? matched.politicalPermission
+        : session.politicalPermission,
+    role: matched.role ?? session.role,
+    pmPrivilegeDisabled:
+      matched.pmPrivilegeDisabled !== undefined
+        ? matched.pmPrivilegeDisabled
+        : session.pmPrivilegeDisabled,
+    isAdmin: matched.isAdmin !== undefined ? matched.isAdmin : session.isAdmin,
+    restrictedApps: matched.restrictedApps ?? session.restrictedApps ?? [],
+    bankFrozen: matched.bankFrozen !== undefined ? matched.bankFrozen : session.bankFrozen,
+    bankBalance:
+      typeof matched.bankBalance === 'number' ? matched.bankBalance : session.bankBalance,
+    nutiumSuspended:
+      matched.nutiumSuspended !== undefined ? matched.nutiumSuspended : session.nutiumSuspended,
+    nutiumChatSuspended:
+      matched.nutiumChatSuspended !== undefined
+        ? matched.nutiumChatSuspended
+        : session.nutiumChatSuspended,
+    nutiumPostingSuspended:
+      matched.nutiumPostingSuspended !== undefined
+        ? matched.nutiumPostingSuspended
+        : session.nutiumPostingSuspended,
+    createdAt: matched.createdAt ?? session.createdAt,
+  };
+
+  safeWriteLocalStorage(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
+  if (typeof matched.bankBalance === 'number') {
+    safeWriteLocalStorage(BANK_BALANCE_KEY, String(matched.bankBalance));
+  }
+  return true;
+}
+
+/**
+ * Starts real-time Cloud Firestore synchronization for all citizens and republic state.
+ * Safe to call once on App mount; returns an unsubscribe cleanup function.
+ */
+export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => void {
+  let active = true;
+  const unsubscribers: Unsubscribe[] = [];
+
+  setSyncStatus('syncing');
+
+  void ensureFirebaseAuth().then((user) => {
+    if (!active || !user) return;
+
+    // 1. Real-time citizens registry sync
+    const unsubCitizens = onSnapshot(
+      collection(db, 'citizens'),
+      (snapshot) => {
+        if (!active) return;
+        setSyncStatus('connected');
+
+        const cloudUsers: CitizenCloudRecord[] = snapshot.docs.map((d) => ({
+          ...(d.data() as CitizenCloudRecord),
+          id: d.id,
+        }));
+
+        const localUsers = safeReadLocalJson<CitizenCloudRecord[]>(USERS_REGISTRY_KEY, []);
+        const { merged, toPushUp } = mergeCitizenLists(localUsers, cloudUsers);
+
+        safeWriteLocalStorage(USERS_REGISTRY_KEY, JSON.stringify(merged));
+        reconcileActiveSessionWithCitizens(merged);
+
+        // Push any local-only or newer citizens up to Cloud Firestore
+        for (const u of toPushUp) {
+          void saveCitizenToFirestore(u);
+        }
+
+        window.dispatchEvent(new Event(TRADITIO_CLOUD_SYNC_EVENT));
+        onCloudUpdated();
+      },
+      (err) => {
+        handleFirestoreError('citizens', err);
+      },
+    );
+    unsubscribers.push(unsubCitizens);
+
+    // 2. Real-time shared republic app_state sync
+    const unsubAppState = onSnapshot(
+      collection(db, 'app_state'),
+      (snapshot) => {
+        if (!active) return;
+        setSyncStatus('connected');
+
+        const cloudDocs = new Map<string, Record<string, unknown>>();
+        snapshot.docs.forEach((d) => {
+          cloudDocs.set(d.id, d.data() as Record<string, unknown>);
+        });
+
+        // doc_requests
+        const docReqs = cloudDocs.get('doc_requests');
+        if (docReqs && Array.isArray(docReqs.items)) {
+          safeWriteLocalStorage(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(docReqs.items));
+        } else {
+          const localReqs = safeReadLocalJson<unknown[]>(DOC_REQUESTS_STORAGE_KEY, []);
+          if (localReqs.length > 0) {
+            void saveAppStateDoc('doc_requests', { items: localReqs });
+          }
+        }
+
+        // activity_log
+        const actLog = cloudDocs.get('activity_log');
+        if (actLog && Array.isArray(actLog.items)) {
+          safeWriteLocalStorage(ACTIVITY_LOG_KEY, JSON.stringify(actLog.items));
+        } else {
+          const localLog = safeReadLocalJson<unknown[]>(ACTIVITY_LOG_KEY, []);
+          if (localLog.length > 0) {
+            void saveAppStateDoc('activity_log', { items: localLog });
+          }
+        }
+
+        // used_nrs
+        const usedNrs = cloudDocs.get('used_nrs');
+        if (usedNrs && Array.isArray(usedNrs.items)) {
+          safeWriteLocalStorage(USED_NR_STORAGE_KEY, JSON.stringify(usedNrs.items));
+        } else {
+          const localNrs = safeReadLocalJson<string[]>(USED_NR_STORAGE_KEY, []);
+          if (localNrs.length > 0) {
+            void saveAppStateDoc('used_nrs', { items: localNrs });
+          }
+        }
+
+        // parties + electionsActive
+        const partiesDoc = cloudDocs.get('parties');
+        if (partiesDoc) {
+          if (Array.isArray(partiesDoc.items)) {
+            safeWriteLocalStorage(PARTIES_STORAGE_KEY, JSON.stringify(partiesDoc.items));
+          }
+          if (typeof partiesDoc.electionsActive === 'boolean') {
+            safeWriteLocalStorage(
+              ELECTIONS_ACTIVE_KEY,
+              partiesDoc.electionsActive ? 'true' : 'false',
+            );
+          }
+        } else {
+          const localParties = safeReadLocalJson<unknown[]>(PARTIES_STORAGE_KEY, []);
+          const localActive = window.localStorage.getItem(ELECTIONS_ACTIVE_KEY) === 'true';
+          if (localParties.length > 0 || localActive) {
+            void saveAppStateDoc('parties', {
+              items: localParties,
+              electionsActive: localActive,
+            });
+          }
+        }
+
+        // elections
+        const electionsDoc = cloudDocs.get('elections');
+        if (electionsDoc) {
+          if (typeof electionsDoc.closed === 'boolean') {
+            safeWriteLocalStorage(
+              ELECTIONS_CLOSED_KEY,
+              electionsDoc.closed ? 'true' : 'false',
+            );
+          }
+          if (Array.isArray(electionsDoc.surveys)) {
+            safeWriteLocalStorage(SURVEY_STORAGE_KEY, JSON.stringify(electionsDoc.surveys));
+          }
+          if (Array.isArray(electionsDoc.parliamentVotes)) {
+            safeWriteLocalStorage(
+              PARLIAMENT_VOTES_STORAGE_KEY,
+              JSON.stringify(electionsDoc.parliamentVotes),
+            );
+          }
+          if (Array.isArray(electionsDoc.presidentVotes)) {
+            safeWriteLocalStorage(
+              PRESIDENT_VOTES_STORAGE_KEY,
+              JSON.stringify(electionsDoc.presidentVotes),
+            );
+          }
+        }
+
+        // parliament
+        const parliamentDoc = cloudDocs.get('parliament');
+        if (parliamentDoc) {
+          if (Array.isArray(parliamentDoc.bills)) {
+            safeWriteLocalStorage(BILLS_STORAGE_KEY, JSON.stringify(parliamentDoc.bills));
+          }
+          if (parliamentDoc.avatars && typeof parliamentDoc.avatars === 'object') {
+            safeWriteLocalStorage(AVATARS_STORAGE_KEY, JSON.stringify(parliamentDoc.avatars));
+          }
+          if (parliamentDoc.priorities && typeof parliamentDoc.priorities === 'object') {
+            safeWriteLocalStorage(
+              PRIORITIES_STORAGE_KEY,
+              JSON.stringify(parliamentDoc.priorities),
+            );
+          }
+        }
+
+        // memorial
+        const memorialDoc = cloudDocs.get('memorial');
+        if (memorialDoc) {
+          if (typeof memorialDoc.closed === 'boolean') {
+            safeWriteLocalStorage(MEMORIAL_CLOSED_KEY, memorialDoc.closed ? 'true' : 'false');
+          }
+          if (Array.isArray(memorialDoc.excludedIds)) {
+            const cloudExcluded = memorialDoc.excludedIds.filter(
+              (id): id is string => typeof id === 'string',
+            );
+            const localExcluded = safeReadLocalJson<string[]>(MEMORIAL_EXCLUDED_KEY, []);
+            const mergedExcluded = Array.from(new Set([...cloudExcluded, ...localExcluded]));
+            safeWriteLocalStorage(MEMORIAL_EXCLUDED_KEY, JSON.stringify(mergedExcluded));
+            if (mergedExcluded.length > cloudExcluded.length) {
+              void saveAppStateDoc('memorial', {
+                closed: memorialDoc.closed === true,
+                excludedIds: mergedExcluded,
+              });
+            }
+          }
+          window.dispatchEvent(new Event('traditio-memorial-updated'));
+        } else {
+          const localClosed = window.localStorage.getItem(MEMORIAL_CLOSED_KEY) === 'true';
+          const localExcluded = safeReadLocalJson<string[]>(MEMORIAL_EXCLUDED_KEY, []);
+          if (localClosed || localExcluded.length > 0) {
+            void saveAppStateDoc('memorial', {
+              closed: localClosed,
+              excludedIds: localExcluded,
+            });
+          }
+        }
+
+        // quiz_reported_questions (global blocklist of reported quiz questions)
+        const quizReportedDoc = cloudDocs.get('quiz_reported_questions');
+        const localReported = safeReadLocalJson<{
+          ids?: string[];
+          reports?: Array<Record<string, unknown>>;
+        }>(QUIZ_REPORTED_QUESTIONS_KEY, { ids: [], reports: [] });
+        const localIds = Array.isArray(localReported.ids) ? localReported.ids : [];
+        const localReports = Array.isArray(localReported.reports) ? localReported.reports : [];
+
+        if (quizReportedDoc && Array.isArray(quizReportedDoc.ids)) {
+          const cloudIds = quizReportedDoc.ids.filter((id): id is string => typeof id === 'string');
+          const cloudReports = Array.isArray(quizReportedDoc.reports)
+            ? (quizReportedDoc.reports as Array<Record<string, unknown>>)
+            : [];
+
+          const mergedIds = Array.from(new Set([...cloudIds, ...localIds]));
+          const reportById = new Map<string, Record<string, unknown>>();
+          for (const r of [...cloudReports, ...localReports]) {
+            if (r && typeof r.id === 'string') {
+              reportById.set(r.id, r);
+            }
+          }
+          const mergedReports = Array.from(reportById.values());
+
+          safeWriteLocalStorage(
+            QUIZ_REPORTED_QUESTIONS_KEY,
+            JSON.stringify({ ids: mergedIds, reports: mergedReports }),
+          );
+
+          if (mergedIds.length > cloudIds.length) {
+            void saveAppStateDoc('quiz_reported_questions', {
+              ids: mergedIds,
+              reports: mergedReports,
+            });
+          }
+        } else if (localIds.length > 0) {
+          void saveAppStateDoc('quiz_reported_questions', {
+            ids: localIds,
+            reports: localReports,
+          });
+        }
+
+        window.dispatchEvent(new Event(TRADITIO_CLOUD_SYNC_EVENT));
+        onCloudUpdated();
+      },
+      (err) => {
+        handleFirestoreError('app_state', err);
+      },
+    );
+    unsubscribers.push(unsubAppState);
+  });
+
+  return () => {
+    active = false;
+    unsubscribers.forEach((unsub) => unsub());
+  };
+}

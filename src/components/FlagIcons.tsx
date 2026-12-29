@@ -1,4 +1,4 @@
-export type LanguageCode = 'pt' | 'en' | 'es' | 'fr';
+export type LanguageCode = 'pt' | 'uto';
 
 interface FlagIconProps {
   code: LanguageCode;
@@ -30,7 +30,7 @@ export function FlagIcon({ code, width = 32, height = 22 }: FlagIconProps) {
         </svg>
       );
 
-    case 'en':
+    case 'uto':
       return (
         <svg
           width={width}
@@ -40,54 +40,44 @@ export function FlagIcon({ code, width = 32, height = 22 }: FlagIconProps) {
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <rect width="32" height="22" rx="2" fill="#FFFFFF" />
-          <rect y="0" width="32" height="2.2" fill="#B22234" />
-          <rect y="4.4" width="32" height="2.2" fill="#B22234" />
-          <rect y="8.8" width="32" height="2.2" fill="#B22234" />
-          <rect y="13.2" width="32" height="2.2" fill="#B22234" />
-          <rect y="17.6" width="32" height="2.2" fill="#B22234" />
-          <rect y="19.8" width="32" height="2.2" fill="#B22234" />
-          <rect width="14" height="11.5" fill="#3C3B6E" />
-          <circle cx="3.5" cy="3" r="0.9" fill="#FFFFFF" />
-          <circle cx="7" cy="3" r="0.9" fill="#FFFFFF" />
-          <circle cx="10.5" cy="3" r="0.9" fill="#FFFFFF" />
-          <circle cx="5.2" cy="5.8" r="0.9" fill="#FFFFFF" />
-          <circle cx="8.8" cy="5.8" r="0.9" fill="#FFFFFF" />
-          <circle cx="3.5" cy="8.6" r="0.9" fill="#FFFFFF" />
-          <circle cx="7" cy="8.6" r="0.9" fill="#FFFFFF" />
-          <circle cx="10.5" cy="8.6" r="0.9" fill="#FFFFFF" />
-        </svg>
-      );
-
-    case 'es':
-      return (
-        <svg
-          width={width}
-          height={height}
-          viewBox="0 0 32 22"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect width="32" height="22" rx="2" fill="#AA151B" />
-          <rect y="5.5" width="32" height="11" fill="#F1BF00" />
-          <rect x="7" y="8" width="3.5" height="5" rx="0.8" fill="#AA151B" />
-        </svg>
-      );
-
-    case 'fr':
-      return (
-        <svg
-          width={width}
-          height={height}
-          viewBox="0 0 32 22"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect width="32" height="22" rx="2" fill="#FFFFFF" />
-          <path d="M0 2C0 0.9 0.9 0 2 0H10.7V22H2C0.9 22 0 21.1 0 20V2Z" fill="#002395" />
-          <path d="M21.3 0H30C31.1 0 32 0.9 32 2V20C32 21.1 31.1 22 30 22H21.3V0Z" fill="#ED2939" />
+          <rect width="32" height="22" rx="2" fill="#002776" />
+          <g transform="translate(16, 11)">
+            <circle cx="0" cy="0" r="2.9" fill="#FFDF00" />
+            <polygon points="0,-7.8 1.3,-5.4 0,-3.4 -1.3,-5.4" fill="#FFDF00" />
+            <polygon points="7.8,0 5.4,1.3 3.4,0 5.4,-1.3" fill="#FFDF00" />
+            <polygon points="0,7.8 1.3,5.4 0,3.4 -1.3,5.4" fill="#FFDF00" />
+            <polygon points="-7.8,0 -5.4,1.3 -3.4,0 -5.4,-1.3" fill="#FFDF00" />
+            <polygon
+              points="0,-5.8 0.7,-4.3 0,-3.2 -0.7,-4.3"
+              fill="#FFDF00"
+              transform="rotate(45)"
+            />
+            <polygon
+              points="0,-5.8 0.7,-4.3 0,-3.2 -0.7,-4.3"
+              fill="#FFDF00"
+              transform="rotate(135)"
+            />
+            <polygon
+              points="0,-5.8 0.7,-4.3 0,-3.2 -0.7,-4.3"
+              fill="#FFDF00"
+              transform="rotate(225)"
+            />
+            <polygon
+              points="0,-5.8 0.7,-4.3 0,-3.2 -0.7,-4.3"
+              fill="#FFDF00"
+              transform="rotate(315)"
+            />
+            <polygon
+              points="0,-1.6 0.4,-0.5 1.6,-0.5 0.6,0.2 1,1.3 0,0.7 -1,1.3 -0.6,0.2 -1.6,-0.5 -0.4,-0.5"
+              fill="#FFFFFF"
+              transform="translate(9.5, -5.8)"
+            />
+            <polygon
+              points="0,-1.6 0.4,-0.5 1.6,-0.5 0.6,0.2 1,1.3 0,0.7 -1,1.3 -0.6,0.2 -1.6,-0.5 -0.4,-0.5"
+              fill="#FFFFFF"
+              transform="translate(-9.5, 5.8)"
+            />
+          </g>
         </svg>
       );
   }

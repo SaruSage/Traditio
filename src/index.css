@@ -15144,6 +15144,7 @@ button {
 }
 
 .slot-bet-box {
+  position: relative;
   width: min(296px, 92%);
   padding: 9px 14px 11px;
   border-radius: 16px;
@@ -15155,7 +15156,23 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+}
+
+.slot-bet-rivet {
+  display: none;
+}
+
+.slot-bet-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.slot-bet-deco-lines {
+  display: none;
 }
 
 .slot-bet-label {
@@ -15178,24 +15195,34 @@ button {
 .slot-step-btn {
   width: 38px;
   height: 38px;
+  padding: 0;
   border-radius: 50%;
   border: 2px solid #fbbf24;
   background: rgba(120, 53, 15, 0.35);
   color: #fef3c7;
-  font-family: 'Kanit', sans-serif;
-  font-weight: 700;
-  font-size: 1.4rem;
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 100ms ease, background-color 120ms ease;
+  cursor: pointer;
+  transition: transform 100ms ease, background-color 120ms ease, opacity 140ms ease;
 }
 
-.slot-step-btn:active {
+.slot-step-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.slot-step-btn:active:not(:disabled) {
   transform: scale(0.92);
   background: rgba(245, 158, 11, 0.32);
+}
+
+.slot-step-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  filter: saturate(0.45);
 }
 
 .slot-bet-input {
@@ -15680,59 +15707,148 @@ button {
   text-shadow: 0 0 8px rgba(212, 170, 88, 0.75);
 }
 
-/* Brushed Bronze Bet Control Plate */
+/* Brushed Bronze Art Deco Bet Control Plate (1930s Noir) */
 .slot-screen--noir .slot-bet-box {
-  width: min(306px, 95%);
-  padding: 10px 14px 12px;
-  border-radius: 10px;
-  border: 2.5px solid #a8834a;
+  width: min(312px, 95%);
+  padding: 11px 18px 14px;
+  border-radius: 8px;
+  border: 2px solid #b58d52;
   background:
-    linear-gradient(180deg, #684f30 0%, #4b3822 45%, #372817 100%);
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 175, 0.025) 0px,
+      rgba(255, 232, 175, 0.025) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(180deg, #755936 0%, #584127 42%, #3f2d19 100%);
   box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.72),
-    inset 0 1px 2px rgba(246, 224, 170, 0.4),
-    inset 0 -2px 5px rgba(0, 0, 0, 0.55);
+    0 12px 24px rgba(0, 0, 0, 0.78),
+    inset 0 1px 2px rgba(255, 234, 180, 0.5),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.65);
+  gap: 8px;
+}
+
+.slot-screen--noir .slot-bet-box::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(232, 198, 130, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(28, 18, 9, 0.55);
+  pointer-events: none;
+}
+
+.slot-screen--noir .slot-bet-rivet {
+  display: block;
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #f5dfa8 0%, #b58c4c 58%, #4d3618 100%);
+  border: 0.8px solid rgba(35, 22, 10, 0.75);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.slot-screen--noir .slot-bet-rivet--tl { top: 6px; left: 6px; }
+.slot-screen--noir .slot-bet-rivet--tr { top: 6px; right: 6px; }
+.slot-screen--noir .slot-bet-rivet--bl { bottom: 6px; left: 6px; }
+.slot-screen--noir .slot-bet-rivet--br { bottom: 6px; right: 6px; }
+
+.slot-screen--noir .slot-bet-header {
+  position: relative;
+  z-index: 1;
+  padding: 0 8px;
+  gap: 9px;
+}
+
+.slot-screen--noir .slot-bet-deco-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+}
+
+.slot-screen--noir .slot-bet-deco-lines i {
+  display: block;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 196, 126, 0.15) 0%,
+    rgba(232, 196, 126, 0.78) 50%,
+    rgba(232, 196, 126, 0.15) 100%
+  );
+  box-shadow: 0 1px 0 rgba(22, 14, 7, 0.65);
+}
+
+.slot-screen--noir .slot-bet-deco-lines i:nth-child(2) {
+  height: 1.5px;
+  opacity: 0.95;
 }
 
 .slot-screen--noir .slot-bet-label {
-  color: #f2dfb3;
-  letter-spacing: 0.16em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  color: #f6e4bc;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.slot-screen--noir .slot-bet-controls {
+  position: relative;
+  z-index: 1;
 }
 
 .slot-screen--noir .slot-step-btn {
-  border: 2px solid #c9a462;
-  background: linear-gradient(180deg, #3c2b1a 0%, #24190e 100%);
-  color: #f4e2b8;
+  width: 39px;
+  height: 39px;
+  border: 2px solid #cfa968;
+  background:
+    radial-gradient(circle at 35% 28%, #584026 0%, #312113 68%, #1e140b 100%);
+  color: #f8e8c2;
   box-shadow:
-    0 3px 6px rgba(0, 0, 0, 0.55),
-    inset 0 1px 1px rgba(255, 232, 175, 0.25);
+    0 3px 7px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(34, 22, 11, 0.85),
+    inset 0 1px 2px rgba(255, 234, 182, 0.35),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.slot-screen--noir .slot-step-btn:active:not(:disabled) {
+  transform: scale(0.93);
+  background: radial-gradient(circle at 50% 50%, #3c2b1a 0%, #1d140b 100%);
 }
 
 .slot-screen--noir .slot-bet-input {
-  background: linear-gradient(180deg, #17120d 0%, #241d15 100%);
-  border: 2px solid #8a6c3e;
-  border-radius: 6px;
-  color: #f5e6c4;
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75);
+  background: linear-gradient(180deg, #140f0a 0%, #221a12 100%);
+  border: 2px solid #9c7a45;
+  border-radius: 5px;
+  color: #f8e9c7;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 230, 175, 0.25);
 }
 
 .slot-screen--noir .slot-bet-input:focus {
-  border-color: #dfbc74;
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75), 0 0 8px rgba(223, 188, 116, 0.4);
+  border-color: #e4c17a;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(228, 193, 122, 0.45);
 }
 
 /* Vintage Emerald Engraved Confirm Button */
 .slot-screen--noir .slot-confirm-btn {
   width: 44px;
-  height: 38px;
-  border-radius: 8px;
-  border: 2px solid #8fbc95;
-  background: linear-gradient(180deg, #4b7d5d 0%, #2d513b 100%);
-  color: #ecf6ee;
+  height: 39px;
+  border-radius: 7px;
+  border: 2px solid #9cc7a1;
+  background: linear-gradient(180deg, #4f8563 0%, #30573f 55%, #223f2d 100%);
+  color: #eef9f0;
   box-shadow:
-    0 3px 7px rgba(0, 0, 0, 0.55),
-    inset 0 1px 2px rgba(210, 240, 215, 0.35);
+    0 3px 7px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(28, 18, 9, 0.8),
+    inset 0 1px 2px rgba(220, 248, 224, 0.4),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.45);
 }
 
 /* Art Deco Brass Spin Button */

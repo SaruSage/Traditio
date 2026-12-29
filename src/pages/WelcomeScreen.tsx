@@ -26,23 +26,11 @@ const UI_COPY: Record<
     loginFeedback: 'TELA DE LOGIN EM BREVE',
     guestFeedback: 'ACESSO VISITANTE EM BREVE',
   },
-  en: {
-    login: 'SIGN IN',
-    guest: 'ENTER WITHOUT LOGIN',
-    loginFeedback: 'LOGIN SCREEN COMING SOON',
-    guestFeedback: 'GUEST ACCESS COMING SOON',
-  },
-  es: {
+  uto: {
     login: 'ENTRAR',
-    guest: 'ENTRAR SIN LOGIN',
-    loginFeedback: 'PANTALLA DE LOGIN PRÓXIMAMENTE',
-    guestFeedback: 'ACCESO INVITADO PRÓXIMAMENTE',
-  },
-  fr: {
-    login: 'SE CONNECTER',
-    guest: 'ENTRER SANS CONNEXION',
-    loginFeedback: 'ÉCRAN DE CONNEXION BIENTÔT',
-    guestFeedback: 'ACCÈS INVITÉ BIENTÔT',
+    guest: 'ENTRAR SEM LOGIN',
+    loginFeedback: 'TELA DE LOGIN EM BREVE',
+    guestFeedback: 'ACESSO VISITANTE EM BREVE',
   },
 };
 
