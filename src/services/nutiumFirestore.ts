@@ -107,12 +107,13 @@ export async function createPostInFirestore(
 
 export async function updatePostInFirestore(
   postId: string,
-  patch: Partial<Pick<FirestorePost, 'caption' | 'images' | 'likesCount' | 'comments'>>,
+  patch: Partial<Pick<FirestorePost, 'authorName' | 'caption' | 'images' | 'likesCount' | 'comments'>>,
 ): Promise<boolean> {
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
     const cleanPatch: Record<string, unknown> = {};
+    if (patch.authorName !== undefined) cleanPatch.authorName = patch.authorName;
     if (patch.caption !== undefined) cleanPatch.caption = patch.caption.slice(0, 300);
     if (patch.images !== undefined && patch.images.length > 0) cleanPatch.images = patch.images;
     if (patch.likesCount !== undefined) cleanPatch.likesCount = patch.likesCount;

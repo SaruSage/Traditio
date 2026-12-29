@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { HomeFeedCarousel, type HomeCarouselItem } from '../components/HomeFeedCarousel';
 import { MemorialHub } from '../components/MemorialHub';
+import { MemorialAdminScreen } from './MemorialAdminScreen';
 import { NavUpTriangle } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
 import { TranslatorScreen } from './TranslatorScreen';
 import { BankScreen } from './BankScreen';
-import { NutiumScreen } from './NutiumScreen';
+import { NutiumScreen, type NutiumInitialTarget } from './NutiumScreen';
 import { ProfileScreen, type ProfileData } from './ProfileScreen';
 import { DocumentationScreen } from './DocumentationScreen';
+import { GamesScreen } from './GamesScreen';
+import { MapScreen } from './MapScreen';
 import { AdminPanelScreen } from './AdminPanelScreen';
 import { ResPublicaScreen } from './ResPublicaScreen';
 import { loadManagedUsers } from '../utils/adminStore';
@@ -45,6 +49,28 @@ const FONT_SCALE_STORAGE_KEY = 'traditio_font_scale_v1';
 
 type DrawerPanelMode = 'apps' | 'settings';
 type DrawerFadePhase = 'idle' | 'out' | 'in';
+
+const CAROUSEL_SPEED_STORAGE_KEY = 'traditio_carousel_speed_sec_v1';
+const CAROUSEL_AUTOPLAY_STORAGE_KEY = 'traditio_carousel_autoplay_v1';
+
+function loadCarouselSpeed(): number {
+  try {
+    const raw = window.localStorage.getItem(CAROUSEL_SPEED_STORAGE_KEY);
+    const parsed = raw ? Number.parseInt(raw, 10) : 10;
+    if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 20) return parsed;
+  } catch {
+    // Ignore storage errors
+  }
+  return 10;
+}
+
+function loadCarouselAutoPlay(): boolean {
+  try {
+    return window.localStorage.getItem(CAROUSEL_AUTOPLAY_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 function loadFontScale(): number {
   try {
@@ -101,13 +127,17 @@ export function GuestHomeScreen({
   const [showMissingError, setShowMissingError] = useState(false);
 
   // Active app screen & "Ainda por vir" state
-  const [openApp, setOpenApp] = useState<AppId | 'adm' | null>(null);
+  const [openApp, setOpenApp] = useState<AppId | 'adm' | 'memorial-adm' | null>(null);
+  const [nutiumTarget, setNutiumTarget] = useState<NutiumInitialTarget | null>(null);
   const [activeComingSoon, setActiveComingSoon] = useState<boolean>(false);
+  const drawerBodyRef = useRef<HTMLDivElement | null>(null);
 
   // Settings panel inside white apps sheet (0.4s fade-out -> 0.35s fade-in)
   const [drawerPanelMode, setDrawerPanelMode] = useState<DrawerPanelMode>('apps');
   const [drawerFadePhase, setDrawerFadePhase] = useState<DrawerFadePhase>('idle');
   const [fontScale, setFontScale] = useState<number>(() => loadFontScale());
+  const [carouselSpeedSec, setCarouselSpeedSec] = useState<number>(() => loadCarouselSpeed());
+  const [carouselAutoPlay, setCarouselAutoPlay] = useState<boolean>(() => loadCarouselAutoPlay());
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => getIsDocumentFullscreen());
   const drawerFadeTimersRef = useRef<number[]>([]);
 
@@ -196,19 +226,32 @@ export function GuestHomeScreen({
     setNoticeState('closing');
   }
 
+  function closeAppsDrawer() {
+    setIsDrawerOpen(false);
+    setTriangleAngle((prev) => prev + 180);
+    setIsEditing(false);
+    setShowMissingError(false);
+    setActiveComingSoon(false);
+    setDrawerPanelMode('apps');
+    setDrawerFadePhase('idle');
+    if (drawerBodyRef.current) {
+      drawerBodyRef.current.scrollTop = 0;
+    }
+  }
+
   function handleSunClick() {
     triggerSunSpin();
-    if (useSunMenu) {
-      setIsSunMenuOpen((prev) => !prev);
+    if (isDrawerOpen) {
+      closeAppsDrawer();
+      if (useSunMenu) {
+        setIsSunMenuOpen(true);
+      } else {
+        setNoticeState('opening');
+      }
       return;
     }
-    if (isDrawerOpen) {
-      // Closing drawer first if open so the notice is visible
-      setIsDrawerOpen(false);
-      setTriangleAngle((prev) => prev + 180);
-      setIsEditing(false);
-      setActiveComingSoon(false);
-      setNoticeState('opening');
+    if (useSunMenu) {
+      setIsSunMenuOpen((prev) => !prev);
       return;
     }
     if (noticeState === 'closed') {
@@ -220,6 +263,12 @@ export function GuestHomeScreen({
 
   function handleToggleDrawer() {
     const nextOpen = !isDrawerOpen;
+    if (nextOpen) {
+      setIsSunMenuOpen(false);
+      if (noticeState === 'open' || noticeState === 'opening') {
+        setNoticeState('closing');
+      }
+    }
     setIsDrawerOpen(nextOpen);
     setTriangleAngle((prev) => prev + 180); // Always rotates clockwise!
     if (!nextOpen) {
@@ -228,6 +277,9 @@ export function GuestHomeScreen({
       setActiveComingSoon(false);
       setDrawerPanelMode('apps');
       setDrawerFadePhase('idle');
+      if (drawerBodyRef.current) {
+        drawerBodyRef.current.scrollTop = 0;
+      }
     }
   }
 
@@ -263,6 +315,11 @@ export function GuestHomeScreen({
   function handleSaveSettings() {
     try {
       window.localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(fontScale));
+      window.localStorage.setItem(CAROUSEL_SPEED_STORAGE_KEY, String(carouselSpeedSec));
+      window.localStorage.setItem(
+        CAROUSEL_AUTOPLAY_STORAGE_KEY,
+        carouselAutoPlay ? 'true' : 'false',
+      );
     } catch {
       // Ignore storage errors
     }
@@ -329,7 +386,9 @@ export function GuestHomeScreen({
         target === 'nutium' ||
         target === 'perfil' ||
         target === 'documentacao' ||
-        target === 'respublica'
+        target === 'respublica' ||
+        target === 'mapas' ||
+        target === 'jogos'
       ) {
         setOpenApp(target);
         setActiveComingSoon(false);
@@ -459,8 +518,22 @@ export function GuestHomeScreen({
           onClose={() => setOpenApp(null)}
           onSessionSynced={() => onSessionSynced?.()}
         />
+      ) : openApp === 'memorial-adm' && isAdmin ? (
+        <MemorialAdminScreen
+          adminName={userProfile?.fullName || userName}
+          onClose={() => setOpenApp(null)}
+        />
       ) : openApp === 'tradutor' ? (
         <TranslatorScreen onClose={() => setOpenApp(null)} />
+      ) : openApp === 'mapas' ? (
+        <MapScreen onClose={() => setOpenApp(null)} />
+      ) : openApp === 'jogos' ? (
+        <GamesScreen
+          onClose={() => setOpenApp(null)}
+          bankBalance={bankBalance}
+          bankFrozen={bankFrozen}
+          onBalanceUpdated={() => onSessionSynced?.()}
+        />
       ) : openApp === 'banco' ? (
         <BankScreen
           onClose={() => setOpenApp(null)}
@@ -488,12 +561,17 @@ export function GuestHomeScreen({
         />
       ) : openApp === 'nutium' ? (
         <NutiumScreen
-          onClose={() => setOpenApp(null)}
+          onClose={() => {
+            setNutiumTarget(null);
+            setOpenApp(null);
+          }}
           userName={userProfile?.fullName || userName}
           phoneNumber={userProfile?.phoneNumber}
           isAccountSuspended={nutiumSuspended}
           isChatSuspended={nutiumChatSuspended}
           isPostingSuspended={nutiumPostingSuspended}
+          initialTarget={nutiumTarget}
+          onInitialTargetHandled={() => setNutiumTarget(null)}
           onOpenDocumentation={() => setOpenApp('documentacao')}
         />
       ) : openApp === 'perfil' ? (
@@ -749,10 +827,39 @@ export function GuestHomeScreen({
           </div>
         )}
 
+        <HomeFeedCarousel
+          speedSeconds={carouselSpeedSec}
+          autoPlay={carouselAutoPlay}
+          onToggleAutoPlay={() => {
+            setCarouselAutoPlay((prev) => {
+              const next = !prev;
+              try {
+                window.localStorage.setItem(
+                  CAROUSEL_AUTOPLAY_STORAGE_KEY,
+                  next ? 'true' : 'false',
+                );
+              } catch {
+                // Ignore storage errors
+              }
+              return next;
+            });
+          }}
+          onOpenItem={(item: HomeCarouselItem, action) => {
+            setNutiumTarget({
+              type: item.kind,
+              id: item.id,
+              action,
+            });
+            handleLaunchApp('nutium');
+          }}
+        />
+
         <MemorialHub
           isLoggedIn={Boolean(userProfile || userName || isAdmin)}
           isAdmin={isAdmin}
           authorName={userProfile?.fullName || userName}
+          onOpenNutium={() => handleLaunchApp('nutium')}
+          onOpenAdminMemorial={() => setOpenApp('memorial-adm')}
         />
       </section>
 
@@ -835,6 +942,7 @@ export function GuestHomeScreen({
 
             {/* Drawer Content (Apps Grid OR Settings Panel) */}
             <div
+              ref={drawerBodyRef}
               className={`apps-drawer-body ${
                 drawerPanelMode === 'settings' ? 'apps-drawer-body--settings' : ''
               }`}
@@ -971,6 +1079,49 @@ export function GuestHomeScreen({
                         </div>
                       );
                     })}
+
+                    {isAdmin && (
+                      <div className="app-card-wrapper">
+                        <button
+                          type="button"
+                          className="app-card app-card--memorial-adm"
+                          onClick={() => {
+                            if (!isEditing) {
+                              setIsDrawerOpen(false);
+                              setOpenApp('memorial-adm');
+                            }
+                          }}
+                        >
+                          <div className="app-card-icon">
+                            <svg width="40" height="36" viewBox="0 0 44 40" fill="none" aria-hidden="true">
+                              <rect
+                                x="3"
+                                y="4"
+                                width="38"
+                                height="32"
+                                rx="6"
+                                stroke="#6E7EDA"
+                                strokeWidth="2.6"
+                              />
+                              <circle cx="14" cy="14" r="3.6" fill="#FFFFFF" stroke="#6E7EDA" strokeWidth="1.8" />
+                              <path
+                                d="M5 32L15 21L22.5 27.5L30.5 18.5L39 32H5Z"
+                                fill="#6E7EDA"
+                                opacity="0.22"
+                              />
+                              <path
+                                d="M5 32L15 21L22.5 27.5L30.5 18.5L39 32"
+                                stroke="#6E7EDA"
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </div>
+                          <span className="app-card-label">{'Memorial\n(ADM)'}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -1000,6 +1151,45 @@ export function GuestHomeScreen({
                     />
 
                     <span className="settings-font-percent">{fontScale}%</span>
+                  </div>
+
+                  <h2 className="settings-section-title settings-section-title--spaced">
+                    Velocidade do carrossel
+                  </h2>
+
+                  <div className="settings-font-control">
+                    <div
+                      className="settings-font-markers settings-font-markers--speed"
+                      aria-hidden="true"
+                    >
+                      <span className="settings-speed-marker">1s</span>
+                      <span className="settings-speed-marker">10s</span>
+                      <span className="settings-speed-marker">20s</span>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={1}
+                      max={20}
+                      step={1}
+                      value={carouselSpeedSec}
+                      onChange={(e) => setCarouselSpeedSec(Number(e.target.value))}
+                      className="settings-font-slider"
+                      aria-label="Velocidade do carrossel em segundos"
+                    />
+
+                    <span className="settings-font-percent">{carouselSpeedSec}s</span>
+
+                    <button
+                      type="button"
+                      className={`settings-carousel-toggle-btn ${
+                        !carouselAutoPlay ? 'settings-carousel-toggle-btn--paused' : ''
+                      }`}
+                      onClick={() => setCarouselAutoPlay((prev) => !prev)}
+                      aria-pressed={!carouselAutoPlay}
+                    >
+                      {carouselAutoPlay ? 'Parar giro automático' : 'Ativar giro automático'}
+                    </button>
                   </div>
 
                   <button

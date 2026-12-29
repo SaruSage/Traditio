@@ -13,6 +13,7 @@ import {
   isElectionsClosedByAdmin,
   resetElections,
 } from '../utils/electionsStore';
+import { isElectionsActive, setElectionsActive } from '../utils/partiesStore';
 import { ElectionResultsScreen } from './ElectionResultsScreen';
 import { ElectionsScreen } from './ElectionsScreen';
 import { ParliamentPlenaryScreen } from './ParliamentPlenaryScreen';
@@ -360,6 +361,7 @@ export function ResPublicaScreen({
   const [bills, setBills] = useState<ParliamentBill[]>(() => loadParliamentBills());
   const [selectedHistoryBill, setSelectedHistoryBill] = useState<ParliamentBill | null>(null);
   const [resPublicaToast, setResPublicaToast] = useState<string | null>(null);
+  const [electionsStarted, setElectionsStarted] = useState<boolean>(() => isElectionsActive());
   const [isResetElectionsModalOpen, setIsResetElectionsModalOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
   const lastHistoryTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
@@ -384,8 +386,15 @@ export function ResPublicaScreen({
   }
 
   function handleSelectResPublicaItem(id: ResPublicaSection) {
+    const started = isElectionsActive();
+    const closed = isElectionsClosedByAdmin();
+
     if (id === 'eleicoes') {
-      if (isElectionsClosedByAdmin()) {
+      if (!started && !isAdmin) {
+        showResPublicaToast('As eleições ainda não foram iniciadas pelo ADM.');
+        return;
+      }
+      if (closed) {
         showResPublicaToast('As eleições foram encerradas.');
         return;
       }
@@ -395,19 +404,39 @@ export function ResPublicaScreen({
         return;
       }
     }
+
+    if (id === 'resultados' && !started && !closed && !isAdmin) {
+      showResPublicaToast('Os resultados estarão disponíveis quando as eleições iniciarem.');
+      return;
+    }
+
     setActiveSection(id);
+  }
+
+  function handleStartElections() {
+    if (!isAdmin) return;
+    setElectionsActive(true);
+    setElectionsStarted(true);
+    logActivity(
+      currentUser?.fullName || 'ADM Nacional',
+      'adm',
+      'Iniciou as Eleições 2027 (acesso liberado para todos os usuários).',
+    );
+    showResPublicaToast('Eleições iniciadas! Todos os usuários já podem votar.');
   }
 
   function handleConfirmResetElections() {
     if (!isAdmin) return;
     resetElections();
+    setElectionsActive(false);
+    setElectionsStarted(false);
     setIsResetElectionsModalOpen(false);
     logActivity(
       currentUser?.fullName || 'ADM Nacional',
       'adm',
       'Reiniciou as eleições (votos e pesquisas zerados).',
     );
-    showResPublicaToast('Eleições reiniciadas com sucesso.');
+    showResPublicaToast('Eleições reiniciadas e pausadas com sucesso.');
   }
 
   // Sugerir Pauta form state
@@ -1030,39 +1059,56 @@ export function ResPublicaScreen({
                       showAdminReset ? 'respublica-menu-row--with-admin' : ''
                     }`}
                   >
-                    {showAdminReset && (
-                      <button
-                        type="button"
-                        className="respublica-admin-reset-btn"
-                        onClick={() => setIsResetElectionsModalOpen(true)}
-                        title="Reiniciar eleições (ADM)"
-                        aria-label="Reiniciar eleições"
-                      >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 12A8 8 0 0 1 18.2 7M20 12A8 8 0 0 1 5.8 17"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M18.5 3.5V7.5H14.5"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M5.5 20.5V16.5H9.5"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        <span>Zerar</span>
-                      </button>
-                    )}
+                    {showAdminReset &&
+                      (!electionsStarted ? (
+                        <button
+                          type="button"
+                          className="respublica-admin-reset-btn respublica-admin-start-btn"
+                          onClick={handleStartElections}
+                          title="Iniciar eleições (ADM)"
+                          aria-label="Iniciar eleições"
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M7 5.2C7 4.4 7.9 3.9 8.6 4.3L19 11.1C19.6 11.5 19.6 12.5 19 12.9L8.6 19.7C7.9 20.1 7 19.6 7 18.8V5.2Z"
+                              fill="currentColor"
+                            />
+                          </svg>
+                          <span>Iniciar</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="respublica-admin-reset-btn"
+                          onClick={() => setIsResetElectionsModalOpen(true)}
+                          title="Reiniciar eleições (ADM)"
+                          aria-label="Reiniciar eleições"
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M4 12A8 8 0 0 1 18.2 7M20 12A8 8 0 0 1 5.8 17"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M18.5 3.5V7.5H14.5"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M5.5 20.5V16.5H9.5"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          <span>Zerar</span>
+                        </button>
+                      ))}
 
                     <button
                       type="button"

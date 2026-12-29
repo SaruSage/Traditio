@@ -30,6 +30,12 @@ import {
   updatePostInFirestore,
 } from '../services/nutiumFirestore';
 
+export interface NutiumInitialTarget {
+  type: 'post' | 'story';
+  id: string;
+  action: 'comments' | 'menu' | 'view';
+}
+
 interface NutiumScreenProps {
   onClose: () => void;
   userName?: string;
@@ -38,6 +44,8 @@ interface NutiumScreenProps {
   isAccountSuspended?: boolean;
   isChatSuspended?: boolean;
   isPostingSuspended?: boolean;
+  initialTarget?: NutiumInitialTarget | null;
+  onInitialTargetHandled?: () => void;
   onOpenDocumentation?: () => void;
   onUpdateModeration?: (updates: {
     nutiumSuspended?: boolean;
@@ -324,34 +332,21 @@ function savePosts(posts: NutiumPost[]): void {
   }
 }
 
+const REMOVED_DEMO_IDS = new Set(['demo-1', 'demo-2']);
+
 function loadDirectoryUsers(): DirectoryUser[] {
   try {
     const raw = window.localStorage.getItem(DIRECTORY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter((u: DirectoryUser) => !REMOVED_DEMO_IDS.has(u?.id));
+      }
     }
   } catch {
     // Ignore storage errors
   }
-  return [
-    {
-      id: 'demo-1',
-      name: 'Fulano de Tal',
-      bio: 'Cidadão de Traditio.',
-      followingCount: 14,
-      followersCount: 28,
-      isFollowing: false,
-    },
-    {
-      id: 'demo-2',
-      name: 'Fulana de Tal',
-      bio: 'Explorando a cultura e a língua Uto.',
-      followingCount: 21,
-      followersCount: 35,
-      isFollowing: true,
-    },
-  ];
+  return [];
 }
 
 function loadOwnFollowerIds(): string[] {
@@ -359,12 +354,14 @@ function loadOwnFollowerIds(): string[] {
     const raw = window.localStorage.getItem(FOLLOWERS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter((id: string) => !REMOVED_DEMO_IDS.has(id));
+      }
     }
   } catch {
     // Ignore storage errors
   }
-  return ['demo-1', 'demo-2'];
+  return [];
 }
 
 function saveOwnFollowerIds(ids: string[]): void {
@@ -419,45 +416,18 @@ function loadContacts(): NutiumContact[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map((c: NutiumContact) => ({
-          ...c,
-          messages: Array.isArray(c.messages) ? splitCombinedMessages(c.messages) : [],
-        }));
+        return parsed
+          .filter((c: NutiumContact) => !REMOVED_DEMO_IDS.has(c?.id))
+          .map((c: NutiumContact) => ({
+            ...c,
+            messages: Array.isArray(c.messages) ? splitCombinedMessages(c.messages) : [],
+          }));
       }
     }
   } catch {
     // Ignore storage errors
   }
-  const now = Date.now();
-  return [
-    {
-      id: 'demo-1',
-      name: 'Fulano de Tal',
-      messages: [
-        {
-          id: 'm1',
-          sender: 'other',
-          text: 'Olá! Seja muito bem-vindo ao Nutium de Traditio!',
-          createdAt: now - 15 * 60 * 1000,
-          read: false,
-        },
-      ],
-    },
-    {
-      id: 'demo-2',
-      name: 'Fulana de Tal',
-      messages: [
-        {
-          id: 'm2',
-          sender: 'me',
-          text: 'Combinado para a próxima reunião da Tradição!',
-          createdAt: now - 2 * 60 * 60 * 1000,
-          delivered: true,
-          read: true,
-        },
-      ],
-    },
-  ];
+  return [];
 }
 
 function saveContacts(contacts: NutiumContact[]): void {
@@ -568,6 +538,8 @@ export function NutiumScreen({
   isAccountSuspended = false,
   isChatSuspended = false,
   isPostingSuspended = false,
+  initialTarget = null,
+  onInitialTargetHandled,
   onOpenDocumentation,
   onUpdateModeration,
 }: NutiumScreenProps) {
@@ -623,6 +595,13 @@ export function NutiumScreen({
   const [postSlideMap, setPostSlideMap] = useState<Record<string, number>>({});
   const postGalleryInputRef = useRef<HTMLInputElement>(null);
   const postCameraInputRef = useRef<HTMLInputElement>(null);
+
+  // Live Camera Modal state (exclusively opens real camera, never gallery)
+  const [liveCameraTarget, setLiveCameraTarget] = useState<'post' | 'story' | 'chat' | null>(null);
+  const [cameraFacingMode, setCameraFacingMode] = useState<'environment' | 'user'>('environment');
+  const [liveCameraError, setLiveCameraError] = useState<string | null>(null);
+  const liveCameraVideoRef = useRef<HTMLVideoElement | null>(null);
+  const liveCameraStreamRef = useRef<MediaStream | null>(null);
 
   // Contacts & Chat state
   const [contacts, setContacts] = useState<NutiumContact[]>(() => loadContacts());
@@ -728,7 +707,53 @@ export function NutiumScreen({
   // Persist stories & auto-clean expired (>24h)
   useEffect(() => {
     saveStories(stories);
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
   }, [stories]);
+
+  // Propagate Nutium username changes to all own publicados, destaques and comments
+  useEffect(() => {
+    const cleanHandle = sanitizeNutiumUsername(profile.displayName);
+    if (!cleanHandle) return;
+
+    setStories((prev) => {
+      const needsUpdate = prev.some((s) => s.isOwn && s.authorName !== cleanHandle);
+      if (!needsUpdate) return prev;
+      return prev.map((s) => (s.isOwn ? { ...s, authorName: cleanHandle } : s));
+    });
+
+    setPosts((prev) => {
+      const ownPostsToSync: string[] = [];
+      let changed = false;
+      const next = prev.map((p) => {
+        const updateAuthor = p.authorId === 'me' && p.authorName !== cleanHandle;
+        const commentsChanged = (p.comments ?? []).some(
+          (c) => c.authorId === 'me' && c.authorName !== cleanHandle,
+        );
+        if (!updateAuthor && !commentsChanged) return p;
+        changed = true;
+        if (updateAuthor && p.syncStatus === 'synced') {
+          ownPostsToSync.push(p.id);
+        }
+        return {
+          ...p,
+          authorName: updateAuthor ? cleanHandle : p.authorName,
+          comments: commentsChanged
+            ? (p.comments ?? []).map((c) =>
+                c.authorId === 'me' ? { ...c, authorName: cleanHandle } : c,
+              )
+            : p.comments,
+        };
+      });
+
+      if (ownPostsToSync.length > 0) {
+        for (const postId of ownPostsToSync) {
+          void updatePostInFirestore(postId, { authorName: cleanHandle });
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [profile.displayName]);
 
   useEffect(() => {
     const prune = () => {
@@ -765,7 +790,38 @@ export function NutiumScreen({
   // Auto-save publicados (posts) to localStorage cache
   useEffect(() => {
     savePosts(posts);
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
   }, [posts]);
+
+  // Navigate directly to a post or story when opened from the Home Carousel
+  useEffect(() => {
+    if (!initialTarget) return;
+    if (initialTarget.type === 'post') {
+      const targetPost = posts.find((p) => p.id === initialTarget.id);
+      if (targetPost) {
+        setView('home');
+        if (initialTarget.action === 'comments') {
+          setCommentsPostId(targetPost.id);
+          setCommentDraft('');
+          setActivePostMenuId(null);
+        } else if (initialTarget.action === 'menu') {
+          setActivePostMenuId(targetPost.id);
+          setCommentsPostId(null);
+        }
+      }
+    } else if (initialTarget.type === 'story') {
+      const ownList = stories.filter((s) => s.isOwn);
+      const idx = ownList.findIndex((s) => s.id === initialTarget.id);
+      if (idx >= 0) {
+        setActiveStoryIndex(idx);
+        setStoryElapsedMs(0);
+        setView('view-story');
+      } else {
+        setView('home');
+      }
+    }
+    onInitialTargetHandled?.();
+  }, [initialTarget, onInitialTargetHandled, posts, stories]);
 
   // Connect to Firebase Auth + real-time Cloud Firestore `posts` collection
   useEffect(() => {
@@ -1191,6 +1247,182 @@ export function NutiumScreen({
         prev.map((c) => (c.id === cap.id ? { ...c, scale: nextScale } : c)),
       );
     }
+  }
+
+  function stopLiveCamera() {
+    if (liveCameraStreamRef.current) {
+      liveCameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      liveCameraStreamRef.current = null;
+    }
+    if (liveCameraVideoRef.current) {
+      liveCameraVideoRef.current.srcObject = null;
+    }
+  }
+
+  useEffect(() => {
+    if (!liveCameraTarget) {
+      stopLiveCamera();
+      return;
+    }
+
+    let cancelled = false;
+    setLiveCameraError(null);
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setLiveCameraError('Câmera não suportada ou indisponível neste dispositivo/navegador.');
+        return;
+      }
+
+      try {
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: cameraFacingMode } },
+            audio: false,
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
+
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        liveCameraStreamRef.current = stream;
+        if (liveCameraVideoRef.current) {
+          liveCameraVideoRef.current.srcObject = stream;
+          await liveCameraVideoRef.current.play();
+        }
+      } catch {
+        if (!cancelled) {
+          setLiveCameraError(
+            'Não foi possível acessar a câmera. Verifique as permissões da câmera no navegador.',
+          );
+        }
+      }
+    }
+
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      stopLiveCamera();
+    };
+  }, [liveCameraTarget, cameraFacingMode]);
+
+  function handleCaptureLiveCameraPhoto() {
+    const video = liveCameraVideoRef.current;
+    if (!video || !video.videoWidth || !liveCameraTarget) return;
+
+    const maxDim = 1080;
+    let width = video.videoWidth;
+    let height = video.videoHeight;
+    if (width > maxDim || height > maxDim) {
+      if (width >= height) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+    if (liveCameraTarget === 'post') {
+      setPostDraftImages((prev) => {
+        const next = [...prev, dataUrl].slice(0, 3);
+        setPostCarouselIdx(Math.max(0, next.length - 1));
+        return next;
+      });
+    } else if (liveCameraTarget === 'story') {
+      setDraftPhotos((prev) => [...prev, dataUrl].slice(0, storyLayout));
+      setActiveCreatorMenu('none');
+    } else if (liveCameraTarget === 'chat') {
+      setChatPendingPhotos((prev) => [...prev, dataUrl]);
+      setIsChatPlusOpen(false);
+    }
+
+    stopLiveCamera();
+    setLiveCameraTarget(null);
+  }
+
+  function renderLiveCameraModal() {
+    if (!liveCameraTarget) return null;
+    return (
+      <div
+        className="nutium-camera-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Câmera ao vivo"
+        onClick={() => setLiveCameraTarget(null)}
+      >
+        <div className="nutium-camera-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="nutium-camera-head">
+            <span className="nutium-camera-title">CÂMERA</span>
+            <button
+              type="button"
+              className="nutium-camera-close-btn"
+              onClick={() => setLiveCameraTarget(null)}
+              aria-label="Fechar câmera"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="nutium-camera-stage">
+            <video
+              ref={liveCameraVideoRef}
+              className="nutium-camera-video"
+              playsInline
+              muted
+              autoPlay
+            />
+            {liveCameraError && (
+              <div className="nutium-camera-error-box" role="alert">
+                {liveCameraError}
+              </div>
+            )}
+          </div>
+
+          <div className="nutium-camera-controls">
+            <button
+              type="button"
+              className="nutium-camera-flip-btn"
+              onClick={() =>
+                setCameraFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
+              }
+              aria-label="Inverter câmera"
+            >
+              Virar
+            </button>
+
+            <button
+              type="button"
+              className="nutium-camera-shutter-btn"
+              onClick={handleCaptureLiveCameraPhoto}
+              disabled={Boolean(liveCameraError)}
+              aria-label="Tirar foto"
+            >
+              <span className="nutium-camera-shutter-inner" />
+            </button>
+
+            <span className="nutium-camera-spacer" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   function handlePublishStory() {
@@ -2469,6 +2701,7 @@ export function NutiumScreen({
 
     return (
       <main className="nutium-screen">
+        {renderLiveCameraModal()}
         <input
           ref={cameraInputRef}
           type="file"
@@ -2600,7 +2833,10 @@ export function NutiumScreen({
               <button
                 type="button"
                 className="nutium-popup-card"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => {
+                  setActiveCreatorMenu('none');
+                  setLiveCameraTarget('story');
+                }}
                 aria-label="Tirar foto com a câmera"
               >
                 <NutiumCameraIcon />
@@ -3732,6 +3968,7 @@ export function NutiumScreen({
 
     return (
       <main className="nutium-screen">
+        {renderLiveCameraModal()}
         {/* Hidden camera & gallery inputs */}
         <input
           ref={chatCameraInputRef}
@@ -4339,7 +4576,10 @@ export function NutiumScreen({
               <button
                 type="button"
                 className="nutium-popup-card"
-                onClick={() => chatCameraInputRef.current?.click()}
+                onClick={() => {
+                  setIsChatPlusOpen(false);
+                  setLiveCameraTarget('chat');
+                }}
                 aria-label="Foto ao vivo"
               >
                 <NutiumCameraIcon />
@@ -4921,6 +5161,7 @@ export function NutiumScreen({
           hidden
           onChange={handlePostImagesSelected}
         />
+        {renderLiveCameraModal()}
         <input
           ref={postCameraInputRef}
           type="file"
@@ -5092,7 +5333,7 @@ export function NutiumScreen({
             <button
               type="button"
               className="nutium-pill-btn"
-              onClick={() => postCameraInputRef.current?.click()}
+              onClick={() => setLiveCameraTarget('post')}
               disabled={total >= 3}
               aria-label="Tirar foto"
             >
