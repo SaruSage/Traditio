@@ -16,6 +16,7 @@ import { ResPublicaScreen } from './ResPublicaScreen';
 import { loadManagedUsers } from '../utils/adminStore';
 import { isPrimeMinisterRole } from '../utils/parliamentStore';
 import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
+import { TRADITIO_BLUE, useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface GuestHomeScreenProps {
   onBackToWelcome: () => void;
@@ -129,7 +130,16 @@ export function GuestHomeScreen({
   // Active app screen & "Ainda por vir" state
   const [openApp, setOpenApp] = useState<AppId | 'adm' | 'memorial-adm' | null>(null);
   const [nutiumTarget, setNutiumTarget] = useState<NutiumInitialTarget | null>(null);
+  const [nutiumDraftPhotos, setNutiumDraftPhotos] = useState<string[] | null>(null);
   const [activeComingSoon, setActiveComingSoon] = useState<boolean>(false);
+
+  useSystemThemeColor(
+    openApp === 'nutium'
+      ? '#000000'
+      : openApp === 'jogos'
+        ? '#060914'
+        : TRADITIO_BLUE,
+  );
   const drawerBodyRef = useRef<HTMLDivElement | null>(null);
 
   // Settings panel inside white apps sheet (0.4s fade-out -> 0.35s fade-in)
@@ -563,6 +573,7 @@ export function GuestHomeScreen({
         <NutiumScreen
           onClose={() => {
             setNutiumTarget(null);
+            setNutiumDraftPhotos(null);
             setOpenApp(null);
           }}
           userName={userProfile?.fullName || userName}
@@ -572,6 +583,8 @@ export function GuestHomeScreen({
           isPostingSuspended={nutiumPostingSuspended}
           initialTarget={nutiumTarget}
           onInitialTargetHandled={() => setNutiumTarget(null)}
+          initialDraftPhotos={nutiumDraftPhotos}
+          onInitialDraftPhotosHandled={() => setNutiumDraftPhotos(null)}
           onOpenDocumentation={() => setOpenApp('documentacao')}
         />
       ) : openApp === 'perfil' ? (
@@ -859,6 +872,10 @@ export function GuestHomeScreen({
           isAdmin={isAdmin}
           authorName={userProfile?.fullName || userName}
           onOpenNutium={() => handleLaunchApp('nutium')}
+          onOpenNutiumWithPhotos={(photos) => {
+            setNutiumDraftPhotos(photos);
+            handleLaunchApp('nutium');
+          }}
           onOpenAdminMemorial={() => setOpenApp('memorial-adm')}
         />
       </section>

@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -22,6 +23,7 @@ export interface FirestorePostComment {
 export interface FirestorePost {
   id: string;
   authorId: string;
+  authorCitizenId?: string;
   authorName: string;
   authorPhotoUrl?: string;
   caption: string;
@@ -29,6 +31,41 @@ export interface FirestorePost {
   likesCount: number;
   comments: FirestorePostComment[];
   createdAt: number;
+}
+
+export interface FirestoreStory {
+  id: string;
+  authorId: string;
+  authorCitizenId?: string;
+  authorName: string;
+  photos: string[];
+  captions?: Array<{
+    id?: string;
+    text?: string;
+    x?: number;
+    y?: number;
+    size?: number;
+    color?: string;
+    font?: string;
+  }>;
+  createdAt: number;
+}
+
+export interface FirestoreDmMessage {
+  id: string;
+  senderCitizenId: string;
+  senderName: string;
+  text: string;
+  createdAt: number;
+  images?: string[];
+  read?: boolean;
+}
+
+export interface FirestoreDmThread {
+  chatId: string;
+  participants: string[];
+  messages: FirestoreDmMessage[];
+  updatedAt: number;
 }
 
 /**
@@ -47,7 +84,9 @@ export function subscribeToPosts(
         return {
           id: d.id,
           authorId: typeof data.authorId === 'string' ? data.authorId : 'unknown',
-          authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuario',
+          authorCitizenId:
+            typeof data.authorCitizenId === 'string' ? data.authorCitizenId : undefined,
+          authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuário',
           authorPhotoUrl: typeof data.authorPhotoUrl === 'string' ? data.authorPhotoUrl : undefined,
           caption: typeof data.caption === 'string' ? data.caption : '',
           images: Array.isArray(data.images) ? data.images : [],
@@ -85,7 +124,8 @@ export async function createPostInFirestore(
 
     const payload: Record<string, unknown> = {
       id: post.id,
-      authorId: user.uid,
+      authorId: post.authorCitizenId || user.uid,
+      authorCitizenId: post.authorCitizenId || user.uid,
       authorName: post.authorName,
       caption: post.caption.slice(0, 300),
       images: post.images,
@@ -134,6 +174,124 @@ export async function deletePostInFirestore(postId: string): Promise<boolean> {
     return true;
   } catch (err) {
     console.warn('[Traditio Firestore] Erro ao apagar publicado:', err);
+    return false;
+  }
+}
+
+/**
+ * Real-time sync for Nutium Destaques (Stories) stored under `app_state/nutium_stories`.
+ */
+export function subscribeToStories(
+  onStories: (stories: FirestoreStory[]) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'app_state', 'nutium_stories'),
+    (snap) => {
+      if (!snap.exists()) {
+        onStories([]);
+        return;
+      }
+      const data = snap.data() as { items?: FirestoreStory[] };
+      const items = Array.isArray(data.items) ? data.items : [];
+      onStories(items);
+    },
+    (err) => {
+      console.warn('[Traditio Firestore] Erro ao ler destaques:', err);
+    },
+  );
+}
+
+export async function createStoryInFirestore(story: FirestoreStory): Promise<boolean> {
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+  try {
+    const ref = doc(db, 'app_state', 'nutium_stories');
+    const snap = await getDoc(ref);
+    const existing: FirestoreStory[] =
+      snap.exists() && Array.isArray(snap.data()?.items)
+        ? (snap.data().items as FirestoreStory[])
+        : [];
+    // Keep up to 12 most recent stories within Firestore 1MB doc limit
+    const next = [story, ...existing.filter((s) => s.id !== story.id)].slice(0, 12);
+    await setDoc(ref, { items: next, updatedAt: Date.now() }, { merge: true });
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao salvar destaque:', err);
+    return false;
+  }
+}
+
+export function buildDmDocId(citizenA: string, citizenB: string): string {
+  const sorted = [citizenA, citizenB].sort();
+  return `nutium_dm__${sorted[0]}__${sorted[1]}`;
+}
+
+/**
+ * Real-time subscription to all 1-on-1 Nutium DM threads involving `myCitizenId`.
+ * Stored inside `app_state/nutium_dm__*` so existing Firestore rules allow read/write immediately.
+ */
+export function subscribeToUserDms(
+  myCitizenId: string,
+  onThreads: (threads: FirestoreDmThread[]) => void,
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, 'app_state'),
+    (snapshot) => {
+      const threads: FirestoreDmThread[] = [];
+      snapshot.docs.forEach((d) => {
+        if (!d.id.startsWith('nutium_dm__')) return;
+        const data = d.data() as Partial<FirestoreDmThread>;
+        const participants = Array.isArray(data.participants) ? data.participants : [];
+        if (!participants.includes(myCitizenId)) return;
+        threads.push({
+          chatId: d.id,
+          participants,
+          messages: Array.isArray(data.messages) ? data.messages : [],
+          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+        });
+      });
+      onThreads(threads);
+    },
+    (err) => {
+      console.warn('[Traditio Firestore] Erro ao sincronizar mensagens:', err);
+    },
+  );
+}
+
+export async function sendDmMessagesToFirestore(
+  myCitizenId: string,
+  otherCitizenId: string,
+  newMessages: FirestoreDmMessage[],
+): Promise<boolean> {
+  if (!myCitizenId || !otherCitizenId || newMessages.length === 0) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+  try {
+    const docId = buildDmDocId(myCitizenId, otherCitizenId);
+    const ref = doc(db, 'app_state', docId);
+    const snap = await getDoc(ref);
+    const existing: FirestoreDmMessage[] =
+      snap.exists() && Array.isArray(snap.data()?.messages)
+        ? (snap.data().messages as FirestoreDmMessage[])
+        : [];
+    const existingIds = new Set(existing.map((m) => m.id));
+    const merged = [
+      ...existing,
+      ...newMessages.filter((m) => !existingIds.has(m.id)),
+    ].slice(-80);
+    await setDoc(
+      ref,
+      {
+        chatId: docId,
+        participants: [myCitizenId, otherCitizenId].sort(),
+        messages: merged,
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao enviar mensagem:', err);
     return false;
   }
 }

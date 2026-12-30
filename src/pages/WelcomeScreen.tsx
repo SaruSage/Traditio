@@ -43,7 +43,6 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({
   onEnterLogin,
   onEnterWithoutLogin,
-  isReturningUser = false,
 }: WelcomeScreenProps) {
   const [language, setLanguage] = useState<LanguageCode>('pt');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -85,15 +84,13 @@ export function WelcomeScreen({
           {copy.login}
         </button>
 
-        {!isReturningUser && (
-          <button
-            type="button"
-            className="welcome-btn"
-            onClick={onEnterWithoutLogin}
-          >
-            {copy.guest}
-          </button>
-        )}
+        <button
+          type="button"
+          className="welcome-btn"
+          onClick={onEnterWithoutLogin}
+        >
+          {copy.guest}
+        </button>
 
         <LanguageSelector value={language} onChange={setLanguage} />
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadManagedUsers, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
+import { useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface SlotMachineScreenProps {
   onBack: () => void;
@@ -204,6 +205,7 @@ export function SlotMachineScreen({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [theme, setTheme] = useState<SlotTheme>(() => loadSlotTheme());
+  useSystemThemeColor(theme === 'noir' ? '#16120c' : '#0b0a14');
 
   const toggleTheme = () => {
     setTheme((prev) => {

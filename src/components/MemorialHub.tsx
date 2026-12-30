@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   downloadNewYearOfficialPdf,
   isMemorialClosed,
@@ -13,7 +13,52 @@ interface MemorialHubProps {
   isAdmin: boolean;
   authorName?: string;
   onOpenNutium: () => void;
+  onOpenNutiumWithPhotos?: (photos: string[]) => void;
   onOpenAdminMemorial?: () => void;
+}
+
+function compressMemorialPhoto(
+  file: File,
+  maxDim = 1080,
+  initialQuality = 0.75,
+  maxChars = 240_000,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = () => {
+      const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawUrl) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawUrl.length <= maxChars ? rawUrl : null);
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        let q = initialQuality;
+        let out = canvas.toDataURL('image/jpeg', q);
+        while (out.length > maxChars && q > 0.35) {
+          q -= 0.1;
+          out = canvas.toDataURL('image/jpeg', q);
+        }
+        resolve(out);
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function TakePhotoTileIcon() {
@@ -84,11 +129,30 @@ export function MemorialHub({
   isAdmin,
   authorName,
   onOpenNutium,
+  onOpenNutiumWithPhotos,
   onOpenAdminMemorial,
 }: MemorialHubProps) {
   const [closed, setClosed] = useState<boolean>(() => isMemorialClosed());
   const [photos, setPhotos] = useState<MemorialPhoto[]>([]);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  function handlePhotosPicked(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).slice(0, 3);
+    event.target.value = '';
+    if (files.length === 0) return;
+
+    void Promise.all(files.map((f) => compressMemorialPhoto(f))).then((results) => {
+      const valid = results.filter((d): d is string => Boolean(d));
+      if (valid.length === 0) return;
+      if (onOpenNutiumWithPhotos) {
+        onOpenNutiumWithPhotos(valid);
+      } else {
+        onOpenNutium();
+      }
+    });
+  }
 
   useEffect(() => {
     const refresh = () => {
@@ -201,6 +265,22 @@ export function MemorialHub({
       {/* Main Content Directly on the Home Screen (No Modal Box Background) */}
       {!closed ? (
         <section className="memorial-plain">
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="memorial-hidden-input"
+            onChange={handlePhotosPicked}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="memorial-hidden-input"
+            onChange={handlePhotosPicked}
+          />
           <h2 className="memorial-title">Vamos criar Memórias</h2>
           <p className="memorial-desc">
             Compartilhe fotos dos momentos da tradição com todos os participantes!
@@ -210,7 +290,13 @@ export function MemorialHub({
             <button
               type="button"
               className="memorial-tile memorial-tile--camera"
-              onClick={onOpenNutium}
+              onClick={() => {
+                if (isLoggedIn) {
+                  cameraInputRef.current?.click();
+                } else {
+                  onOpenNutium();
+                }
+              }}
             >
               <TakePhotoTileIcon />
               <span className="memorial-tile-label">
@@ -224,7 +310,13 @@ export function MemorialHub({
             <button
               type="button"
               className="memorial-tile memorial-tile--upload"
-              onClick={onOpenNutium}
+              onClick={() => {
+                if (isLoggedIn) {
+                  galleryInputRef.current?.click();
+                } else {
+                  onOpenNutium();
+                }
+              }}
             >
               <UploadPhotosTileIcon />
               <span className="memorial-tile-label">

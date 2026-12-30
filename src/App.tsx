@@ -5,6 +5,7 @@ import { LoginScreen } from './pages/LoginScreen';
 import { GuestHomeScreen } from './pages/GuestHomeScreen';
 import { ALL_APP_IDS, type AppId } from './components/TraditioApps';
 import {
+  clearSession,
   isAdminSession,
   isSessionUnlocked,
   loadSession,
@@ -16,6 +17,7 @@ import {
 } from './utils/sessionStorage';
 import { loadManagedUsers, syncSessionToRegistry } from './utils/adminStore';
 import { startTraditioFirestoreSync } from './services/traditioFirestore';
+import { setSystemThemeColor, TRADITIO_BLUE } from './utils/systemThemeColor';
 
 type Screen = 'welcome' | 'create-account' | 'login' | 'guest-home' | 'user-home';
 
@@ -48,6 +50,12 @@ export function App() {
   });
 
   useEffect(() => {
+    if (screen === 'welcome' || screen === 'create-account' || screen === 'login') {
+      setSystemThemeColor(TRADITIO_BLUE);
+    }
+  }, [screen]);
+
+  useEffect(() => {
     return startTraditioFirestoreSync(() => {
       setSession(loadSession());
     });
@@ -64,15 +72,14 @@ export function App() {
   }
 
   function handleExitFromUserHome() {
-    const locked = lockSession();
-    if (locked) {
-      setSession(locked);
-    }
+    clearSession();
+    setSession(null);
     setScreen('welcome');
   }
 
   function handleCloseAppKeepLoggedIn() {
-    // Keep the 48h session unlocked so returning enters directly without login
+    const locked = lockSession();
+    setSession(locked);
     window.close();
     setScreen('welcome');
   }
@@ -128,22 +135,7 @@ export function App() {
           key="guest"
           initialQuickApps={GUEST_QUICK_APPS}
           availableApps={GUEST_AVAILABLE_APPS}
-          userProfile={
-            session
-              ? {
-                  fullName: session.fullName,
-                  birthDate: session.birthDate,
-                  firstTraditionYear: session.firstTraditionYear,
-                  photoUrl: session.photoUrl,
-                  phoneNumber: session.phoneNumber,
-                  registrationNumber: session.registrationNumber,
-                  citizenshipYear: session.citizenshipYear,
-                  politicalPermission: session.politicalPermission,
-                  role: session.role,
-                }
-              : undefined
-          }
-          onProfileUpdated={handleProfileUpdated}
+          userProfile={undefined}
           onBackToWelcome={() => setScreen('welcome')}
         />
       )}

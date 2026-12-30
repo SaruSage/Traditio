@@ -46,6 +46,7 @@ export interface ManagedUser {
   id: string;
   fullName: string;
   nutiumUsername: string;
+  nutiumPhotoUrl?: string;
   birthDate: string; // YYYY-MM-DD
   firstTraditionYear: string;
   pin: string;
@@ -63,6 +64,7 @@ export interface ManagedUser {
   nutiumSuspended: boolean;
   nutiumChatSuspended: boolean;
   nutiumPostingSuspended: boolean;
+  nutiumFollowingIds?: string[];
   snakeBestScore?: number;
   snakeBestApples?: number;
   pongHighScore?: number;
@@ -83,9 +85,25 @@ export const DOC_REQUESTS_STORAGE_KEY = 'traditio_doc_requests_v1';
 const ACTIVITY_LOG_KEY = 'traditio_activity_log_v1';
 const BANK_BALANCE_KEY = 'traditio_bank_balance_v1';
 
-function sanitizeHandle(name: string): string {
-  const first = name.trim().split(/\s+/)[0] ?? 'Usuario';
-  return first.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 10) || 'Usuario';
+export function buildDefaultNutiumUsername(fullName: string, birthDate?: string): string {
+  const firstRaw = (fullName || '').trim().split(/\s+/)[0] ?? 'Usuario';
+  const firstClean = firstRaw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]/g, '');
+  let day = '';
+  if (birthDate) {
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate.trim());
+    const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(birthDate.trim());
+    if (isoMatch) day = isoMatch[3];
+    else if (brMatch) day = brMatch[1];
+  }
+  const base = (firstClean || 'Usuario').slice(0, day ? 12 : 14);
+  return `${base}${day}` || 'Usuario';
+}
+
+function sanitizeHandle(name: string, birthDate?: string): string {
+  return buildDefaultNutiumUsername(name, birthDate);
 }
 
 function readLegacyBankBalance(): number {
@@ -121,7 +139,9 @@ export function loadManagedUsers(): ManagedUser[] {
     const syncedUser: ManagedUser = {
       id,
       fullName: activeSession.fullName,
-      nutiumUsername: users[idx]?.nutiumUsername || sanitizeHandle(activeSession.fullName),
+      nutiumUsername:
+        users[idx]?.nutiumUsername ||
+        sanitizeHandle(activeSession.fullName, activeSession.birthDate),
       birthDate: activeSession.birthDate,
       firstTraditionYear: activeSession.firstTraditionYear,
       pin: activeSession.pin || users[idx]?.pin || '',
@@ -173,7 +193,8 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
   const nextUser: ManagedUser = {
     id,
     fullName: session.fullName,
-    nutiumUsername: users[idx]?.nutiumUsername || sanitizeHandle(session.fullName),
+    nutiumUsername:
+      users[idx]?.nutiumUsername || sanitizeHandle(session.fullName, session.birthDate),
     birthDate: session.birthDate,
     firstTraditionYear: session.firstTraditionYear,
     pin: session.pin || users[idx]?.pin || '',
@@ -312,7 +333,9 @@ export function createManagedUser(input: {
   const created: ManagedUser = {
     id: `user-${now}`,
     fullName: input.fullName.trim(),
-    nutiumUsername: sanitizeHandle(input.nutiumUsername || input.fullName),
+    nutiumUsername: input.nutiumUsername
+      ? input.nutiumUsername.trim()
+      : sanitizeHandle(input.fullName, input.birthDate),
     birthDate,
     firstTraditionYear: String(new Date().getFullYear()),
     pin: (input.pin || '0000').replace(/\D/g, '').slice(0, 4).padStart(4, '0'),

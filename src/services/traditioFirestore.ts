@@ -119,6 +119,7 @@ export interface CitizenCloudRecord {
   id: string;
   fullName: string;
   nutiumUsername?: string;
+  nutiumPhotoUrl?: string;
   birthDate: string;
   firstTraditionYear: string;
   pin?: string;
@@ -143,6 +144,7 @@ export interface CitizenCloudRecord {
   nutiumSuspended?: boolean;
   nutiumChatSuspended?: boolean;
   nutiumPostingSuspended?: boolean;
+  nutiumFollowingIds?: string[];
   snakeBestScore?: number;
   snakeBestApples?: number;
   pongHighScore?: number;
@@ -164,6 +166,10 @@ export async function saveCitizenToFirestore(citizen: CitizenCloudRecord): Promi
       photoUrl:
         citizen.photoUrl && citizen.photoUrl.length <= MAX_PHOTO_DATA_URL_LEN
           ? citizen.photoUrl
+          : undefined,
+      nutiumPhotoUrl:
+        citizen.nutiumPhotoUrl && citizen.nutiumPhotoUrl.length <= MAX_PHOTO_DATA_URL_LEN
+          ? citizen.nutiumPhotoUrl
           : undefined,
       updatedAt: Date.now(),
     };
@@ -232,6 +238,7 @@ function mergeCitizenLists(
           ...lu,
           ...cloudMatch,
           photoUrl: cloudMatch.photoUrl || lu.photoUrl,
+          nutiumPhotoUrl: cloudMatch.nutiumPhotoUrl || lu.nutiumPhotoUrl,
         });
       }
     }

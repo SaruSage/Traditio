@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NutiumUserAvatar } from './NutiumIcons';
-import { updatePostInFirestore } from '../services/nutiumFirestore';
+import {
+  subscribeToPosts,
+  subscribeToStories,
+  updatePostInFirestore,
+} from '../services/nutiumFirestore';
+import { ensureFirebaseAuth } from '../lib/firebase';
 
 export interface HomeCarouselItem {
   kind: 'post' | 'story';
@@ -179,9 +184,62 @@ export function HomeFeedCarousel({
     const refresh = () => setItems(loadCarouselItems());
     window.addEventListener('storage', refresh);
     window.addEventListener('traditio-nutium-updated', refresh);
+
+    let active = true;
+    let unsubPosts: (() => void) | null = null;
+    let unsubStories: (() => void) | null = null;
+
+    void ensureFirebaseAuth().then((user) => {
+      if (!active || !user) return;
+
+      unsubPosts = subscribeToPosts((remotePosts) => {
+        if (!active) return;
+        try {
+          const existingRaw = window.localStorage.getItem(POSTS_STORAGE_KEY);
+          const existing = existingRaw ? (JSON.parse(existingRaw) as RawPost[]) : [];
+          const favMap = new Map(existing.map((p) => [p.id, Boolean(p.favorited)]));
+          const remoteIds = new Set(remotePosts.map((rp) => rp.id));
+
+          const merged = [
+            ...existing.filter((lp) => lp && !remoteIds.has(lp.id) && (lp as { syncStatus?: string }).syncStatus === 'local'),
+            ...remotePosts.map((rp) => ({
+              ...rp,
+              favorited: favMap.get(rp.id) ?? false,
+              syncStatus: 'synced',
+            })),
+          ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+
+          window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage quota errors
+        }
+        refresh();
+      });
+
+      unsubStories = subscribeToStories((remoteStories) => {
+        if (!active) return;
+        try {
+          const existingRaw = window.localStorage.getItem(STORIES_STORAGE_KEY);
+          const existing = existingRaw ? (JSON.parse(existingRaw) as RawStory[]) : [];
+          const remoteIds = new Set(remoteStories.map((rs) => rs.id));
+          const merged = [
+            ...remoteStories,
+            ...existing.filter((ls) => ls && !remoteIds.has(ls.id)),
+          ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+          window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage quota errors
+        }
+        refresh();
+      });
+    });
+
     return () => {
+      active = false;
       window.removeEventListener('storage', refresh);
       window.removeEventListener('traditio-nutium-updated', refresh);
+      if (unsubPosts) unsubPosts();
+      if (unsubStories) unsubStories();
     };
   }, []);
 

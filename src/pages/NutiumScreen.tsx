@@ -21,11 +21,21 @@ import {
 } from '../components/NutiumIcons';
 import { ensureFirebaseAuth } from '../lib/firebase';
 import { loadSession } from '../utils/sessionStorage';
-import { loadManagedUsers, logActivity } from '../utils/adminStore';
+import {
+  buildDefaultNutiumUsername,
+  loadManagedUsers,
+  logActivity,
+  updateManagedUser,
+} from '../utils/adminStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import {
   createPostInFirestore,
+  createStoryInFirestore,
   deletePostInFirestore,
+  sendDmMessagesToFirestore,
   subscribeToPosts,
+  subscribeToStories,
+  subscribeToUserDms,
   syncUserProfileToFirestore,
   updatePostInFirestore,
 } from '../services/nutiumFirestore';
@@ -46,6 +56,8 @@ interface NutiumScreenProps {
   isPostingSuspended?: boolean;
   initialTarget?: NutiumInitialTarget | null;
   onInitialTargetHandled?: () => void;
+  initialDraftPhotos?: string[] | null;
+  onInitialDraftPhotosHandled?: () => void;
   onOpenDocumentation?: () => void;
   onUpdateModeration?: (updates: {
     nutiumSuspended?: boolean;
@@ -76,6 +88,7 @@ type ConnectionsTab = 'following' | 'followers';
 interface DirectoryUser {
   id: string;
   name: string;
+  fullName?: string;
   bio: string;
   photoUrl?: string;
   followingCount: number;
@@ -173,6 +186,7 @@ interface PostComment {
 interface NutiumPost {
   id: string;
   authorId: 'me' | string;
+  authorCitizenId?: string;
   authorName: string;
   authorPhotoUrl?: string;
   caption: string;
@@ -202,14 +216,6 @@ const NUTIUM_AUTH_STORAGE_KEY = 'traditio_nutium_logged_in_v1';
 const REPORTED_POSTS_STORAGE_KEY = 'traditio_nutium_reported_posts_v1';
 const POST_CAPTION_MAX_CHARS = 300;
 const STORY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-function loadNutiumLoggedIn(): boolean {
-  try {
-    return window.localStorage.getItem(NUTIUM_AUTH_STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
 
 function saveNutiumLoggedIn(loggedIn: boolean): void {
   try {
@@ -310,7 +316,7 @@ function compressImageFile(
 function sanitizeNutiumUsername(raw: string): string {
   const withoutEmoji = raw.replace(/\p{Extended_Pictographic}/gu, '');
   const singleWord = withoutEmoji.replace(/\s+/g, '');
-  return singleWord.slice(0, 10);
+  return singleWord.slice(0, 14);
 }
 
 function loadPosts(): NutiumPost[] {
@@ -334,19 +340,64 @@ function savePosts(posts: NutiumPost[]): void {
 
 const REMOVED_DEMO_IDS = new Set(['demo-1', 'demo-2']);
 
-function loadDirectoryUsers(): DirectoryUser[] {
+function buildDirectoryFromCitizens(): {
+  users: DirectoryUser[];
+  ownFollowers: string[];
+} {
+  const session = loadSession();
+  const myId = session ? session.userId || `user-${session.createdAt}` : '';
+  const allCitizens = loadManagedUsers();
+  const me = allCitizens.find((u) => u.id === myId);
+  const myFollowingSet = new Set(Array.isArray(me?.nutiumFollowingIds) ? me.nutiumFollowingIds : []);
+
+  let localFollowMap = new Map<string, boolean>();
   try {
     const raw = window.localStorage.getItem(DIRECTORY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.filter((u: DirectoryUser) => !REMOVED_DEMO_IDS.has(u?.id));
+        parsed.forEach((u: DirectoryUser) => {
+          if (u?.id && !REMOVED_DEMO_IDS.has(u.id) && u.isFollowing) {
+            localFollowMap.set(u.id, true);
+          }
+        });
       }
     }
   } catch {
     // Ignore storage errors
   }
-  return [];
+
+  const users: DirectoryUser[] = allCitizens
+    .filter((u) => u.id !== myId)
+    .map((u) => {
+      const handle =
+        (u.nutiumUsername && sanitizeNutiumUsername(u.nutiumUsername)) ||
+        buildDefaultNutiumUsername(u.fullName, u.birthDate);
+      const followersCount = allCitizens.filter(
+        (other) => Array.isArray(other.nutiumFollowingIds) && other.nutiumFollowingIds.includes(u.id),
+      ).length;
+      const followingCount = Array.isArray(u.nutiumFollowingIds) ? u.nutiumFollowingIds.length : 0;
+      return {
+        id: u.id,
+        name: handle,
+        fullName: u.fullName,
+        bio: u.role && u.role !== 'Nenhum declarado' ? u.role : 'Cidadão de Traditio',
+        photoUrl: u.nutiumPhotoUrl || u.photoUrl,
+        followingCount,
+        followersCount,
+        isFollowing: myFollowingSet.has(u.id) || localFollowMap.get(u.id) === true,
+      };
+    });
+
+  const ownFollowers = allCitizens
+    .filter((u) => u.id !== myId && Array.isArray(u.nutiumFollowingIds) && u.nutiumFollowingIds.includes(myId))
+    .map((u) => u.id);
+
+  return { users, ownFollowers };
+}
+
+function loadDirectoryUsers(): DirectoryUser[] {
+  return buildDirectoryFromCitizens().users;
 }
 
 function loadOwnFollowerIds(): string[] {
@@ -490,15 +541,35 @@ function saveStories(stories: NutiumStory[]): void {
 }
 
 function loadProfile(defaultName?: string): NutiumProfile {
+  const session = loadSession();
+  const myId = session ? session.userId || `user-${session.createdAt}` : '';
+  const citizen = myId ? loadManagedUsers().find((u) => u.id === myId) : undefined;
+  const computedDefaultHandle = session
+    ? buildDefaultNutiumUsername(session.fullName || defaultName || 'Usuario', session.birthDate)
+    : sanitizeNutiumUsername(defaultName || 'Usuario');
+  const preferredHandle =
+    citizen?.nutiumUsername &&
+    sanitizeNutiumUsername(citizen.nutiumUsername) &&
+    sanitizeNutiumUsername(citizen.nutiumUsername) !==
+      (session?.fullName || '').replace(/\s+/g, '').slice(0, 10)
+      ? sanitizeNutiumUsername(citizen.nutiumUsername)
+      : computedDefaultHandle;
+
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<NutiumProfile>;
+      const storedName = parsed.displayName ? sanitizeNutiumUsername(parsed.displayName) : '';
+      const isLegacyTruncated =
+        Boolean(session?.fullName) &&
+        storedName === session!.fullName.replace(/\s+/g, '').slice(0, 10) &&
+        storedName !== computedDefaultHandle;
       return {
-        displayName: parsed.displayName ?? defaultName ?? 'Nome de usuário',
+        displayName:
+          storedName && !isLegacyTruncated ? storedName : preferredHandle || 'Usuario',
         bio: parsed.bio ?? '',
-        photoUrl: parsed.photoUrl ?? '',
-        phone: parsed.phone ?? 'Pendente',
+        photoUrl: citizen?.nutiumPhotoUrl || parsed.photoUrl || session?.photoUrl || citizen?.photoUrl || '',
+        phone: parsed.phone ?? session?.phoneNumber ?? 'Pendente',
         messagePermission: parsed.messagePermission ?? 'LIVRE',
         followingCount: typeof parsed.followingCount === 'number' ? parsed.followingCount : 0,
         followersCount: typeof parsed.followersCount === 'number' ? parsed.followersCount : 0,
@@ -508,10 +579,10 @@ function loadProfile(defaultName?: string): NutiumProfile {
     // Ignore storage errors
   }
   return {
-    displayName: defaultName?.trim() || 'Nome de usuário',
+    displayName: preferredHandle || 'Usuario',
     bio: '',
-    photoUrl: '',
-    phone: 'Pendente',
+    photoUrl: citizen?.nutiumPhotoUrl || session?.photoUrl || citizen?.photoUrl || '',
+    phone: session?.phoneNumber ?? 'Pendente',
     messagePermission: 'LIVRE',
     followingCount: 0,
     followersCount: 0,
@@ -540,12 +611,13 @@ export function NutiumScreen({
   isPostingSuspended = false,
   initialTarget = null,
   onInitialTargetHandled,
+  initialDraftPhotos = null,
+  onInitialDraftPhotosHandled,
   onOpenDocumentation,
   onUpdateModeration,
 }: NutiumScreenProps) {
-  const [isNutiumLoggedIn, setIsNutiumLoggedIn] = useState<boolean>(() =>
-    adminMode ? true : loadNutiumLoggedIn(),
-  );
+  // Nutium entra automaticamente com a conta Traditio (sem tela de login/cadastro exclusiva)
+  const [isNutiumLoggedIn, setIsNutiumLoggedIn] = useState<boolean>(true);
   const [loginHandleDraft, setLoginHandleDraft] = useState<string>(() =>
     sanitizeNutiumUsername(loadProfile(userName).displayName || userName || ''),
   );
@@ -823,10 +895,55 @@ export function NutiumScreen({
     onInitialTargetHandled?.();
   }, [initialTarget, onInitialTargetHandled, posts, stories]);
 
-  // Connect to Firebase Auth + real-time Cloud Firestore `posts` collection
+  // Open directly in "Novo Publicado" when launched from Memorial camera/gallery
+  useEffect(() => {
+    if (!initialDraftPhotos || initialDraftPhotos.length === 0) return;
+    setPostDraftImages(initialDraftPhotos.slice(0, 3));
+    setPostDraftCaption('');
+    setPostCarouselIdx(0);
+    setView('create-post');
+    onInitialDraftPhotosHandled?.();
+  }, [initialDraftPhotos, onInitialDraftPhotosHandled]);
+
+  // Keep Nutium user directory, follower counts, and own Nutium profile photo synced with Cloud Firestore citizens
+  useEffect(() => {
+    const syncDir = () => {
+      const { users, ownFollowers } = buildDirectoryFromCitizens();
+      setDirectoryUsers(users);
+      setOwnFollowerIds(ownFollowers);
+
+      const session = loadSession();
+      if (session) {
+        const myId = session.userId || `user-${session.createdAt}`;
+        const me = loadManagedUsers().find((u) => u.id === myId);
+        const cloudPhoto = me?.nutiumPhotoUrl || me?.photoUrl || session.photoUrl || '';
+        if (cloudPhoto) {
+          setProfile((prev) =>
+            prev.photoUrl === cloudPhoto ? prev : { ...prev, photoUrl: cloudPhoto },
+          );
+        }
+      }
+    };
+    syncDir();
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, syncDir);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, syncDir);
+    };
+  }, []);
+
+  // Connect to Firebase Auth + real-time Cloud Firestore (`posts`, `nutium_stories`, `nutium_dm__*`)
   useEffect(() => {
     let active = true;
-    let unsubscribe: (() => void) | null = null;
+    let unsubPosts: (() => void) | null = null;
+    let unsubStories: (() => void) | null = null;
+    let unsubDms: (() => void) | null = null;
+
+    const activeSession = loadSession();
+    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+    const myCleanHandle = sanitizeNutiumUsername(profile.displayName).toLowerCase();
+    const legacyTruncatedHandle = activeSession?.fullName
+      ? activeSession.fullName.replace(/\s+/g, '').slice(0, 10).toLowerCase()
+      : '';
 
     ensureFirebaseAuth().then((user) => {
       if (!active || !user) return;
@@ -835,18 +952,29 @@ export function NutiumScreen({
         nutiumUsername: profile.displayName,
         bio: profile.bio,
       });
-      unsubscribe = subscribeToPosts((remotePosts) => {
+      unsubPosts = subscribeToPosts((remotePosts) => {
         if (!active) return;
         setPosts((localPosts) => {
           const favMap = new Map(localPosts.map((p) => [p.id, p.favorited]));
           const remoteIds = new Set(remotePosts.map((rp) => rp.id));
 
-          const syncedRemote: NutiumPost[] = remotePosts.map((rp) => ({
-            ...rp,
-            authorId: rp.authorId === user.uid ? 'me' : rp.authorId,
-            favorited: favMap.get(rp.id) ?? false,
-            syncStatus: 'synced',
-          }));
+          const syncedRemote: NutiumPost[] = remotePosts.map((rp) => {
+            const rpHandle = sanitizeNutiumUsername(rp.authorName).toLowerCase();
+            const isOwnRemote =
+              (Boolean(myCitizenId) &&
+                (rp.authorCitizenId === myCitizenId || rp.authorId === myCitizenId)) ||
+              rp.authorId === user.uid ||
+              (Boolean(myCleanHandle) && rpHandle === myCleanHandle) ||
+              (Boolean(legacyTruncatedHandle) && rpHandle === legacyTruncatedHandle);
+
+            return {
+              ...rp,
+              authorCitizenId: rp.authorCitizenId || rp.authorId,
+              authorId: isOwnRemote ? 'me' : rp.authorCitizenId || rp.authorId,
+              favorited: favMap.get(rp.id) ?? false,
+              syncStatus: 'synced',
+            };
+          });
 
           // Preserve local/pending/unsynced posts so they never vanish on snapshot updates
           const unsyncedLocals = localPosts.filter(
@@ -859,6 +987,86 @@ export function NutiumScreen({
         });
       });
 
+      unsubStories = subscribeToStories((remoteStories) => {
+        if (!active) return;
+        setStories((localStories) => {
+          const remoteIds = new Set(remoteStories.map((rs) => rs.id));
+          const mappedRemote: NutiumStory[] = remoteStories.map((rs) => {
+            const rsHandle = sanitizeNutiumUsername(rs.authorName).toLowerCase();
+            const isOwn =
+              (Boolean(myCitizenId) &&
+                (rs.authorCitizenId === myCitizenId || rs.authorId === myCitizenId)) ||
+              rs.authorId === user.uid ||
+              (Boolean(myCleanHandle) && rsHandle === myCleanHandle);
+            return {
+              id: rs.id,
+              authorName: rs.authorName,
+              isOwn,
+              layout: (rs.photos.length >= 4 ? 4 : rs.photos.length >= 2 ? 2 : 1) as StoryLayout,
+              photos: rs.photos,
+              captions: (rs.captions ?? []).map((c, idx) => ({
+                id: c.id || `cap-${idx}`,
+                text: c.text || '',
+                x: typeof c.x === 'number' ? c.x : 50,
+                y: typeof c.y === 'number' ? c.y : 50,
+                scale: 1,
+                rotation: 0,
+              })),
+              createdAt: rs.createdAt,
+            };
+          });
+          const localOnly = localStories.filter((ls) => !remoteIds.has(ls.id));
+          return [...mappedRemote, ...localOnly].sort((a, b) => a.createdAt - b.createdAt);
+        });
+      });
+
+      if (myCitizenId) {
+        unsubDms = subscribeToUserDms(myCitizenId, (threads) => {
+          if (!active) return;
+          const allCitizens = loadManagedUsers();
+          setContacts((prevContacts) => {
+            const byId = new Map(prevContacts.map((c) => [c.id, c]));
+            threads.forEach((thread) => {
+              const otherId = thread.participants.find((id) => id !== myCitizenId);
+              if (!otherId) return;
+              const otherCitizen = allCitizens.find((u) => u.id === otherId);
+              const existing = byId.get(otherId);
+              const mappedMsgs: ChatMessage[] = thread.messages.map((m) => ({
+                id: m.id,
+                sender: m.senderCitizenId === myCitizenId ? 'me' : 'other',
+                senderId: m.senderCitizenId === myCitizenId ? 'me' : m.senderCitizenId,
+                senderName: m.senderName,
+                text: m.text,
+                createdAt: m.createdAt,
+                delivered: true,
+                read: Boolean(m.read),
+                images: m.images,
+              }));
+              const localMsgs = existing?.messages ?? [];
+              const remoteMsgIds = new Set(mappedMsgs.map((m) => m.id));
+              const mergedMsgs = [
+                ...mappedMsgs,
+                ...localMsgs.filter((lm) => !remoteMsgIds.has(lm.id)),
+              ].sort((a, b) => a.createdAt - b.createdAt);
+
+              byId.set(otherId, {
+                id: otherId,
+                name:
+                  existing?.name ||
+                  (otherCitizen
+                    ? otherCitizen.nutiumUsername ||
+                      buildDefaultNutiumUsername(otherCitizen.fullName, otherCitizen.birthDate)
+                    : 'Cidadão'),
+                photoUrl: existing?.photoUrl || otherCitizen?.photoUrl,
+                blocked: existing?.blocked,
+                messages: mergedMsgs,
+              });
+            });
+            return Array.from(byId.values());
+          });
+        });
+      }
+
       // Retry syncing any locally-saved posts that failed previously
       const pendingLocalPosts = loadPosts().filter(
         (p) => p.authorId === 'me' && p.syncStatus === 'local',
@@ -866,6 +1074,7 @@ export function NutiumScreen({
       pendingLocalPosts.forEach((p) => {
         void createPostInFirestore({
           id: p.id,
+          authorCitizenId: myCitizenId || undefined,
           authorName: p.authorName,
           authorPhotoUrl: p.authorPhotoUrl,
           caption: p.caption,
@@ -873,7 +1082,7 @@ export function NutiumScreen({
           likesCount: p.likesCount,
           comments: (p.comments ?? []).map((c) => ({
             id: c.id,
-            authorId: c.authorId === 'me' ? user.uid : c.authorId,
+            authorId: c.authorId === 'me' ? myCitizenId || user.uid : c.authorId,
             authorName: c.authorName,
             text: c.text,
             createdAt: c.createdAt,
@@ -892,7 +1101,9 @@ export function NutiumScreen({
 
     return () => {
       active = false;
-      if (unsubscribe) unsubscribe();
+      if (unsubPosts) unsubPosts();
+      if (unsubStories) unsubStories();
+      if (unsubDms) unsubDms();
     };
   }, []);
 
@@ -1115,6 +1326,11 @@ export function NutiumScreen({
     void compressImageFile(file, 320, 0.72, 45_000).then((dataUrl) => {
       if (!dataUrl) return;
       setProfile((prev) => ({ ...prev, photoUrl: dataUrl }));
+      const session = loadSession();
+      if (session) {
+        const myId = session.userId || `user-${session.createdAt}`;
+        updateManagedUser(myId, { nutiumPhotoUrl: dataUrl });
+      }
     });
   }
 
@@ -1430,9 +1646,12 @@ export function NutiumScreen({
     const cleanCaptions = draftCaptions.filter((c) => c.text.trim().length > 0);
     if (draftPhotos.length === 0 && cleanCaptions.length === 0) return;
 
+    const activeSession = loadSession();
+    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+
     const newStory: NutiumStory = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      authorName: profile.displayName || 'Você',
+      authorName: sanitizeNutiumUsername(profile.displayName) || 'Usuário',
       isOwn: true,
       layout: storyLayout,
       photos: draftPhotos,
@@ -1441,6 +1660,15 @@ export function NutiumScreen({
     };
 
     setStories((prev) => [...prev, newStory]);
+    void createStoryInFirestore({
+      id: newStory.id,
+      authorId: myCitizenId || 'me',
+      authorCitizenId: myCitizenId || undefined,
+      authorName: newStory.authorName,
+      photos: newStory.photos,
+      captions: newStory.captions.map((c) => ({ id: c.id, text: c.text, x: c.x, y: c.y })),
+      createdAt: newStory.createdAt,
+    });
     resetCreator();
     setView('home');
   }
@@ -1536,10 +1764,14 @@ export function NutiumScreen({
     if (adminMode || isPostingSuspended) return;
     if (postDraftImages.length === 0) return;
 
+    const activeSession = loadSession();
+    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+
     const newPost: NutiumPost = {
       id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       authorId: 'me',
-      authorName: sanitizeNutiumUsername(profile.displayName) || 'Usuario',
+      authorCitizenId: myCitizenId || undefined,
+      authorName: sanitizeNutiumUsername(profile.displayName) || 'Usuário',
       authorPhotoUrl: profile.photoUrl || undefined,
       caption: postDraftCaption.trim().slice(0, POST_CAPTION_MAX_CHARS),
       images: postDraftImages,
@@ -1553,6 +1785,7 @@ export function NutiumScreen({
     setPosts((prev) => [newPost, ...prev]);
     void createPostInFirestore({
       id: newPost.id,
+      authorCitizenId: myCitizenId || undefined,
       authorName: newPost.authorName,
       authorPhotoUrl: newPost.authorPhotoUrl,
       caption: newPost.caption,
@@ -1830,8 +2063,8 @@ export function NutiumScreen({
   }
 
   function handleToggleFollowUser(userId: string) {
-    setDirectoryUsers((prev) =>
-      prev.map((u) => {
+    setDirectoryUsers((prev) => {
+      const next = prev.map((u) => {
         if (u.id !== userId) return u;
         const nextFollow = !u.isFollowing;
         setProfile((p) => ({
@@ -1843,8 +2076,15 @@ export function NutiumScreen({
           isFollowing: nextFollow,
           followersCount: Math.max(0, u.followersCount + (nextFollow ? 1 : -1)),
         };
-      }),
-    );
+      });
+      const session = loadSession();
+      if (session) {
+        const myId = session.userId || `user-${session.createdAt}`;
+        const followingIds = next.filter((u) => u.isFollowing).map((u) => u.id);
+        updateManagedUser(myId, { nutiumFollowingIds: followingIds });
+      }
+      return next;
+    });
   }
 
   function handleOpenChatWithUser(user: DirectoryUser) {
@@ -2049,6 +2289,25 @@ export function NutiumScreen({
         c.id === activeContactId ? { ...c, messages: [...c.messages, ...newMessages] } : c,
       ),
     );
+
+    const activeSession = loadSession();
+    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+    if (myCitizenId && !targetContact.isGroup) {
+      void sendDmMessagesToFirestore(
+        myCitizenId,
+        activeContactId,
+        newMessages.map((m) => ({
+          id: m.id,
+          senderCitizenId: myCitizenId,
+          senderName: mySenderName,
+          text: m.text,
+          createdAt: m.createdAt,
+          images: m.images,
+          read: false,
+        })),
+      );
+    }
+
     setChatDraft('');
     setChatPendingPhotos([]);
     setIsChatPlusOpen(false);
@@ -3230,7 +3489,7 @@ export function NutiumScreen({
                       <input
                         type="text"
                         autoFocus
-                        maxLength={10}
+                        maxLength={14}
                         className="nutium-inline-edit-input"
                         value={profile.displayName}
                         onChange={(e) =>
@@ -3239,10 +3498,18 @@ export function NutiumScreen({
                             displayName: sanitizeNutiumUsername(e.target.value),
                           }))
                         }
-                        onBlur={() => setIsEditingName(false)}
+                        onBlur={() => {
+                          setIsEditingName(false);
+                          const session = loadSession();
+                          const clean = sanitizeNutiumUsername(profile.displayName);
+                          if (session && clean) {
+                            const myId = session.userId || `user-${session.createdAt}`;
+                            updateManagedUser(myId, { nutiumUsername: clean });
+                          }
+                        }}
                       />
                       <span className="nutium-username-rule">
-                        1 palavra, até 10 caracteres, sem emojis
+                        1 palavra, até 14 caracteres, sem emojis
                       </span>
                     </div>
                   ) : (
@@ -4669,7 +4936,11 @@ export function NutiumScreen({
     const filteredUsers = directoryUsers.filter((u) => {
       if (!discoverSearch.trim()) return true;
       const q = discoverSearch.toLowerCase();
-      return u.name.toLowerCase().includes(q) || u.bio.toLowerCase().includes(q);
+      return (
+        u.name.toLowerCase().includes(q) ||
+        (u.fullName || '').toLowerCase().includes(q) ||
+        u.bio.toLowerCase().includes(q)
+      );
     });
 
     return (
@@ -4852,7 +5123,13 @@ export function NutiumScreen({
                 </div>
               );
             }
-            const userPosts = posts.filter((p) => p.authorId === targetUser.id);
+            const targetHandleNorm = sanitizeNutiumUsername(targetUser.name).toLowerCase();
+            const userPosts = posts.filter(
+              (p) =>
+                p.authorId === targetUser.id ||
+                p.authorCitizenId === targetUser.id ||
+                sanitizeNutiumUsername(p.authorName).toLowerCase() === targetHandleNorm,
+            );
             if (userPosts.length === 0) {
               return (
                 <section className="nutium-empty-state" aria-label="Publicados">

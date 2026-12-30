@@ -5,6 +5,7 @@ import { TetrisScreen } from './TetrisScreen';
 import { SnakeScreen } from './SnakeScreen';
 import { MemoryScreen } from './MemoryScreen';
 import { QuizScreen } from './QuizScreen';
+import { useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface GamesScreenProps {
   onClose: () => void;
@@ -317,6 +318,22 @@ export function GamesScreen({
   const [selectedModeNotice, setSelectedModeNotice] = useState<string | null>(null);
   const [chaseRun, setChaseRun] = useState<ChaseRun | null>(null);
   const [shortCycle, setShortCycle] = useState<number | null>(null);
+
+  useSystemThemeColor(
+    view === 'pong'
+      ? '#080d18'
+      : view === 'tetris'
+        ? '#060916'
+        : view === 'cobrinha'
+          ? '#ebe4d5'
+          : view === 'memoria'
+            ? '#070b18'
+            : view === 'quiz'
+              ? '#111318'
+              : view === 'slot'
+                ? '#0b0a14'
+                : '#060914',
+  );
 
   // Trigger dramatic LED short-circuit flicker + intense sparks burst periodically
   useEffect(() => {

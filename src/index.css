@@ -52,7 +52,7 @@ button {
 .app-shell {
   width: 100%;
   min-height: 100dvh;
-  background-color: var(--color-bg);
+  background-color: var(--system-chrome-bg, var(--color-bg));
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -307,7 +307,8 @@ button {
 .guest-screen {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   background-color: var(--color-bg);
   display: flex;
   flex-direction: column;
@@ -380,11 +381,16 @@ button {
 /* Notice area */
 .guest-content {
   flex: 1;
-  padding: 0 22px 24px;
+  min-height: 0;
+  padding: 2px 20px calc(106px + max(env(safe-area-inset-bottom, 0px), 14px));
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  justify-content: space-evenly;
+  gap: 8px;
   position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .guest-notice-wrapper {
@@ -483,20 +489,21 @@ button {
 
 /* Bottom White Sheet & Expandable Apps Drawer */
 .apps-sheet {
+  --dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), 14px);
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   top: 0;
   background-color: var(--color-white);
-  border-top-left-radius: 37px;
-  border-top-right-radius: 37px;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 34px;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
   z-index: 20;
   display: flex;
   flex-direction: column;
-  /* Collapsed: slide down so only the top bar (~98px + safe area) is visible */
-  transform: translateY(calc(100% - 98px - env(safe-area-inset-bottom)));
+  /* Collapsed: slide down so the quick-access bar stays cleanly above Android 3-button & gesture bars */
+  transform: translateY(calc(100% - 90px - var(--dock-safe-bottom)));
   transition: transform 0.5s cubic-bezier(0.32, 0.72, 0.24, 1);
   overflow: hidden;
 }
@@ -508,9 +515,9 @@ button {
 
 .guest-bottom-bar {
   width: 100%;
-  min-height: 98px;
+  min-height: calc(90px + var(--dock-safe-bottom));
   background-color: var(--color-white);
-  padding: 12px 12px 18px;
+  padding: 10px 14px calc(12px + var(--dock-safe-bottom));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -12285,7 +12292,7 @@ button {
 
 .home-carousel-media {
   width: 100%;
-  height: 215px;
+  height: clamp(168px, 26dvh, 224px);
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.58);
   overflow: hidden;
@@ -12381,13 +12388,13 @@ button {
 .home-carousel-playback-row {
   display: flex;
   justify-content: center;
-  margin-top: 12px;
-  padding-bottom: 4px;
+  margin-top: 8px;
+  padding-bottom: 2px;
 }
 
 .home-carousel-playback-btn {
-  width: 51px;
-  height: 51px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1.2px solid rgba(255, 255, 255, 0.56);
   background-color: rgba(255, 255, 255, 0.14);
@@ -12432,19 +12439,19 @@ button {
 
 .memorial-plain {
   width: 100%;
-  padding: 6px 2px;
+  padding: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .memorial-title {
   font-family: 'Quicksand', 'Kodchasan', sans-serif;
   font-weight: 700;
-  font-size: clamp(1.65rem, 7.2vw, 1.98rem);
-  line-height: 1.14;
+  font-size: clamp(1.45rem, 6.4vw, 1.85rem);
+  line-height: 1.12;
   color: #ffffff;
   letter-spacing: -0.01em;
 }
