@@ -20,6 +20,7 @@ interface LoginScreenProps {
   registeredSession?: TraditioSession | null;
   onBackToWelcome: () => void;
   onContinueWithoutLogin: () => void;
+  onGoToCreateAccount?: () => void;
   onLoginSuccess: (unlockedSession: TraditioSession) => void;
 }
 
@@ -37,6 +38,7 @@ export function LoginScreen({
   registeredSession,
   onBackToWelcome,
   onContinueWithoutLogin,
+  onGoToCreateAccount,
   onLoginSuccess,
 }: LoginScreenProps) {
   const [firstName, setFirstName] = useState('');
@@ -417,6 +419,17 @@ export function LoginScreen({
           </div>
 
           <div className="signup-footer">
+            {onGoToCreateAccount && (
+              <button
+                type="button"
+                className="signup-skip-link"
+                style={{ fontWeight: 700, textDecoration: 'underline' }}
+                onClick={onGoToCreateAccount}
+              >
+                Ainda não tem conta? Criar cadastro
+              </button>
+            )}
+
             <button
               type="button"
               className="signup-skip-link"

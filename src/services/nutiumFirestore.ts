@@ -296,6 +296,63 @@ export async function sendDmMessagesToFirestore(
   }
 }
 
+export type FollowGraph = Record<string, string[]>;
+
+/**
+ * Real-time global follow graph stored under `app_state/nutium_follows`.
+ * Maps `followerCitizenId -> string[]` of followed citizen IDs.
+ */
+export function subscribeToFollowGraph(
+  onGraph: (graph: FollowGraph) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'app_state', 'nutium_follows'),
+    (snap) => {
+      if (!snap.exists()) {
+        onGraph({});
+        return;
+      }
+      const data = snap.data() as { map?: Record<string, unknown> };
+      const rawMap = data?.map && typeof data.map === 'object' ? data.map : {};
+      const clean: FollowGraph = {};
+      for (const [k, v] of Object.entries(rawMap)) {
+        if (Array.isArray(v)) {
+          clean[k] = v.filter((id): id is string => typeof id === 'string');
+        }
+      }
+      onGraph(clean);
+    },
+    (err) => {
+      console.warn('[Traditio Firestore] Erro ao sincronizar seguidores:', err);
+    },
+  );
+}
+
+export async function saveUserFollowingToFirestore(
+  followerCitizenId: string,
+  followingIds: string[],
+): Promise<boolean> {
+  if (!followerCitizenId) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+  try {
+    await setDoc(
+      doc(db, 'app_state', 'nutium_follows'),
+      {
+        map: {
+          [followerCitizenId]: Array.from(new Set(followingIds)),
+        },
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao salvar seguidores:', err);
+    return false;
+  }
+}
+
 export async function syncUserProfileToFirestore(profile: {
   fullName: string;
   nutiumUsername?: string;

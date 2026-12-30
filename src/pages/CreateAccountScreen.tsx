@@ -19,6 +19,7 @@ import { logActivity, syncSessionToRegistry } from '../utils/adminStore';
 interface CreateAccountScreenProps {
   onBackToWelcome: () => void;
   onContinueWithoutLogin: () => void;
+  onGoToLogin?: () => void;
   onAccountCreated: (session: TraditioSession) => void;
 }
 
@@ -46,6 +47,7 @@ function ProfileCameraOutlineIcon() {
 export function CreateAccountScreen({
   onBackToWelcome,
   onContinueWithoutLogin,
+  onGoToLogin,
   onAccountCreated,
 }: CreateAccountScreenProps) {
   const [fullName, setFullName] = useState('');
@@ -539,6 +541,17 @@ export function CreateAccountScreen({
               <ProfileCameraOutlineIcon />
               <span>PERFIL</span>
             </button>
+
+            {onGoToLogin && (
+              <button
+                type="button"
+                className="signup-skip-link"
+                style={{ fontWeight: 700, textDecoration: 'underline' }}
+                onClick={onGoToLogin}
+              >
+                Já tem uma conta? Fazer login
+              </button>
+            )}
 
             <button
               type="button"

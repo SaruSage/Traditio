@@ -371,6 +371,17 @@ export function GuestHomeScreen({
   function handleLaunchApp(target: LaunchTarget) {
     if (isEditing || launchOverlay) return;
 
+    if (target === 'jogos' && !(userProfile || userName || isAdmin)) {
+      return;
+    }
+
+    if (
+      target === 'respublica' &&
+      !((userProfile || userName || isAdmin) && (hasCitizenship || isAdmin))
+    ) {
+      return;
+    }
+
     if (target !== 'configuracoes' && restrictedApps.includes(target)) {
       setRestrictedNotice(
         `Acesso ao app ${ALL_APPS[target].label.replace('\n', ' ')} foi restringido pelo governo soberano de Traditio.`,
@@ -841,6 +852,7 @@ export function GuestHomeScreen({
         )}
 
         <HomeFeedCarousel
+          isLoggedIn={Boolean(userProfile || userName || isAdmin)}
           speedSeconds={carouselSpeedSec}
           autoPlay={carouselAutoPlay}
           onToggleAutoPlay={() => {
@@ -858,6 +870,7 @@ export function GuestHomeScreen({
             });
           }}
           onOpenItem={(item: HomeCarouselItem, action) => {
+            if (!userProfile && !userName && !isAdmin) return;
             setNutiumTarget({
               type: item.kind,
               id: item.id,
@@ -867,17 +880,19 @@ export function GuestHomeScreen({
           }}
         />
 
-        <MemorialHub
-          isLoggedIn={Boolean(userProfile || userName || isAdmin)}
-          isAdmin={isAdmin}
-          authorName={userProfile?.fullName || userName}
-          onOpenNutium={() => handleLaunchApp('nutium')}
-          onOpenNutiumWithPhotos={(photos) => {
-            setNutiumDraftPhotos(photos);
-            handleLaunchApp('nutium');
-          }}
-          onOpenAdminMemorial={() => setOpenApp('memorial-adm')}
-        />
+        {Boolean(userProfile || userName || isAdmin) && (
+          <MemorialHub
+            isLoggedIn
+            isAdmin={isAdmin}
+            authorName={userProfile?.fullName || userName}
+            onOpenNutium={() => handleLaunchApp('nutium')}
+            onOpenNutiumWithPhotos={(photos) => {
+              setNutiumDraftPhotos(photos);
+              handleLaunchApp('nutium');
+            }}
+            onOpenAdminMemorial={() => setOpenApp('memorial-adm')}
+          />
+        )}
       </section>
 
       {/* Expandable Bottom White Sheet / Apps Drawer */}

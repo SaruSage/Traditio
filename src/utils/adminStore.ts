@@ -102,6 +102,39 @@ export function buildDefaultNutiumUsername(fullName: string, birthDate?: string)
   return `${base}${day}` || 'Usuario';
 }
 
+/**
+ * Resolves the Nutium handle for a citizen:
+ * - Uses their custom `nutiumUsername` when explicitly changed.
+ * - Upgrades legacy auto-generated handles (first-name-only or 10-char truncated full name)
+ *   to the standard `FirstName + BirthDay` format (e.g., `Samuel31`, `Rebekah24`).
+ */
+export function resolveNutiumHandle(user: {
+  fullName: string;
+  birthDate?: string;
+  nutiumUsername?: string;
+}): string {
+  const defaultHandle = buildDefaultNutiumUsername(user.fullName, user.birthDate);
+  const raw = (user.nutiumUsername || '').trim();
+  if (!raw) return defaultHandle;
+
+  const firstOnly = (user.fullName || '')
+    .trim()
+    .split(/\s+/)[0]
+    ?.normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]/g, '') || '';
+  const legacyTrunc10 = (user.fullName || '').replace(/\s+/g, '').slice(0, 10);
+
+  if (
+    raw.toLowerCase() === firstOnly.toLowerCase() ||
+    raw.toLowerCase() === legacyTrunc10.toLowerCase()
+  ) {
+    return defaultHandle;
+  }
+
+  return raw;
+}
+
 function sanitizeHandle(name: string, birthDate?: string): string {
   return buildDefaultNutiumUsername(name, birthDate);
 }
@@ -142,6 +175,7 @@ export function loadManagedUsers(): ManagedUser[] {
       nutiumUsername:
         users[idx]?.nutiumUsername ||
         sanitizeHandle(activeSession.fullName, activeSession.birthDate),
+      nutiumPhotoUrl: users[idx]?.nutiumPhotoUrl,
       birthDate: activeSession.birthDate,
       firstTraditionYear: activeSession.firstTraditionYear,
       pin: activeSession.pin || users[idx]?.pin || '',
@@ -164,7 +198,14 @@ export function loadManagedUsers(): ManagedUser[] {
       nutiumSuspended: Boolean(activeSession.nutiumSuspended),
       nutiumChatSuspended: Boolean(activeSession.nutiumChatSuspended),
       nutiumPostingSuspended: Boolean(activeSession.nutiumPostingSuspended),
+      nutiumFollowingIds: Array.isArray(users[idx]?.nutiumFollowingIds)
+        ? users[idx]?.nutiumFollowingIds
+        : [],
+      snakeBestScore: users[idx]?.snakeBestScore,
+      snakeBestApples: users[idx]?.snakeBestApples,
+      pongHighScore: users[idx]?.pongHighScore,
       createdAt: activeSession.createdAt,
+      updatedAt: users[idx]?.updatedAt,
     };
 
     if (idx >= 0) {
@@ -195,6 +236,7 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
     fullName: session.fullName,
     nutiumUsername:
       users[idx]?.nutiumUsername || sanitizeHandle(session.fullName, session.birthDate),
+    nutiumPhotoUrl: users[idx]?.nutiumPhotoUrl,
     birthDate: session.birthDate,
     firstTraditionYear: session.firstTraditionYear,
     pin: session.pin || users[idx]?.pin || '',
@@ -217,6 +259,12 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
     nutiumSuspended: Boolean(session.nutiumSuspended),
     nutiumChatSuspended: Boolean(session.nutiumChatSuspended),
     nutiumPostingSuspended: Boolean(session.nutiumPostingSuspended),
+    nutiumFollowingIds: Array.isArray(users[idx]?.nutiumFollowingIds)
+      ? users[idx]?.nutiumFollowingIds
+      : [],
+    snakeBestScore: users[idx]?.snakeBestScore,
+    snakeBestApples: users[idx]?.snakeBestApples,
+    pongHighScore: users[idx]?.pongHighScore,
     createdAt: session.createdAt,
     updatedAt: Date.now(),
   };

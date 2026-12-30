@@ -25,6 +25,7 @@ import {
   buildDefaultNutiumUsername,
   loadManagedUsers,
   logActivity,
+  resolveNutiumHandle,
   updateManagedUser,
 } from '../utils/adminStore';
 import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
@@ -32,12 +33,15 @@ import {
   createPostInFirestore,
   createStoryInFirestore,
   deletePostInFirestore,
+  saveUserFollowingToFirestore,
   sendDmMessagesToFirestore,
+  subscribeToFollowGraph,
   subscribeToPosts,
   subscribeToStories,
   subscribeToUserDms,
   syncUserProfileToFirestore,
   updatePostInFirestore,
+  type FollowGraph,
 } from '../services/nutiumFirestore';
 
 export interface NutiumInitialTarget {
@@ -212,22 +216,9 @@ const CONTACTS_STORAGE_KEY = 'traditio_nutium_contacts_v1';
 const DIRECTORY_STORAGE_KEY = 'traditio_nutium_directory_v1';
 const FOLLOWERS_STORAGE_KEY = 'traditio_nutium_followers_v1';
 const POSTS_STORAGE_KEY = 'traditio_nutium_posts_v1';
-const NUTIUM_AUTH_STORAGE_KEY = 'traditio_nutium_logged_in_v1';
 const REPORTED_POSTS_STORAGE_KEY = 'traditio_nutium_reported_posts_v1';
 const POST_CAPTION_MAX_CHARS = 300;
 const STORY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-function saveNutiumLoggedIn(loggedIn: boolean): void {
-  try {
-    if (loggedIn) {
-      window.localStorage.setItem(NUTIUM_AUTH_STORAGE_KEY, 'true');
-    } else {
-      window.localStorage.removeItem(NUTIUM_AUTH_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 function loadReportedPostIds(): string[] {
   try {
@@ -340,57 +331,46 @@ function savePosts(posts: NutiumPost[]): void {
 
 const REMOVED_DEMO_IDS = new Set(['demo-1', 'demo-2']);
 
-function buildDirectoryFromCitizens(): {
+function buildDirectoryFromCitizens(followGraph?: FollowGraph): {
   users: DirectoryUser[];
   ownFollowers: string[];
 } {
   const session = loadSession();
   const myId = session ? session.userId || `user-${session.createdAt}` : '';
   const allCitizens = loadManagedUsers();
-  const me = allCitizens.find((u) => u.id === myId);
-  const myFollowingSet = new Set(Array.isArray(me?.nutiumFollowingIds) ? me.nutiumFollowingIds : []);
 
-  let localFollowMap = new Map<string, boolean>();
-  try {
-    const raw = window.localStorage.getItem(DIRECTORY_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        parsed.forEach((u: DirectoryUser) => {
-          if (u?.id && !REMOVED_DEMO_IDS.has(u.id) && u.isFollowing) {
-            localFollowMap.set(u.id, true);
-          }
-        });
-      }
+  const getFollowingFor = (citizenId: string, fallback?: string[]): string[] => {
+    if (followGraph && Array.isArray(followGraph[citizenId])) {
+      return followGraph[citizenId];
     }
-  } catch {
-    // Ignore storage errors
-  }
+    return Array.isArray(fallback) ? fallback : [];
+  };
+
+  const me = allCitizens.find((u) => u.id === myId);
+  const myFollowingSet = new Set(getFollowingFor(myId, me?.nutiumFollowingIds));
 
   const users: DirectoryUser[] = allCitizens
     .filter((u) => u.id !== myId)
     .map((u) => {
-      const handle =
-        (u.nutiumUsername && sanitizeNutiumUsername(u.nutiumUsername)) ||
-        buildDefaultNutiumUsername(u.fullName, u.birthDate);
-      const followersCount = allCitizens.filter(
-        (other) => Array.isArray(other.nutiumFollowingIds) && other.nutiumFollowingIds.includes(u.id),
+      const handle = sanitizeNutiumUsername(resolveNutiumHandle(u));
+      const followersCount = allCitizens.filter((other) =>
+        getFollowingFor(other.id, other.nutiumFollowingIds).includes(u.id),
       ).length;
-      const followingCount = Array.isArray(u.nutiumFollowingIds) ? u.nutiumFollowingIds.length : 0;
+      const followingCount = getFollowingFor(u.id, u.nutiumFollowingIds).length;
       return {
         id: u.id,
         name: handle,
         fullName: u.fullName,
         bio: u.role && u.role !== 'Nenhum declarado' ? u.role : 'Cidadão de Traditio',
-        photoUrl: u.nutiumPhotoUrl || u.photoUrl,
+        photoUrl: u.nutiumPhotoUrl || undefined,
         followingCount,
         followersCount,
-        isFollowing: myFollowingSet.has(u.id) || localFollowMap.get(u.id) === true,
+        isFollowing: myFollowingSet.has(u.id),
       };
     });
 
   const ownFollowers = allCitizens
-    .filter((u) => u.id !== myId && Array.isArray(u.nutiumFollowingIds) && u.nutiumFollowingIds.includes(myId))
+    .filter((u) => u.id !== myId && getFollowingFor(u.id, u.nutiumFollowingIds).includes(myId))
     .map((u) => u.id);
 
   return { users, ownFollowers };
@@ -544,31 +524,32 @@ function loadProfile(defaultName?: string): NutiumProfile {
   const session = loadSession();
   const myId = session ? session.userId || `user-${session.createdAt}` : '';
   const citizen = myId ? loadManagedUsers().find((u) => u.id === myId) : undefined;
-  const computedDefaultHandle = session
-    ? buildDefaultNutiumUsername(session.fullName || defaultName || 'Usuario', session.birthDate)
-    : sanitizeNutiumUsername(defaultName || 'Usuario');
-  const preferredHandle =
-    citizen?.nutiumUsername &&
-    sanitizeNutiumUsername(citizen.nutiumUsername) &&
-    sanitizeNutiumUsername(citizen.nutiumUsername) !==
-      (session?.fullName || '').replace(/\s+/g, '').slice(0, 10)
-      ? sanitizeNutiumUsername(citizen.nutiumUsername)
-      : computedDefaultHandle;
+  const preferredHandle = citizen
+    ? sanitizeNutiumUsername(resolveNutiumHandle(citizen))
+    : session
+      ? sanitizeNutiumUsername(
+          buildDefaultNutiumUsername(session.fullName || defaultName || 'Usuario', session.birthDate),
+        )
+      : sanitizeNutiumUsername(defaultName || 'Usuario');
 
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<NutiumProfile>;
       const storedName = parsed.displayName ? sanitizeNutiumUsername(parsed.displayName) : '';
-      const isLegacyTruncated =
-        Boolean(session?.fullName) &&
-        storedName === session!.fullName.replace(/\s+/g, '').slice(0, 10) &&
-        storedName !== computedDefaultHandle;
+      const resolvedStored = session
+        ? sanitizeNutiumUsername(
+            resolveNutiumHandle({
+              fullName: session.fullName,
+              birthDate: session.birthDate,
+              nutiumUsername: storedName,
+            }),
+          )
+        : storedName;
       return {
-        displayName:
-          storedName && !isLegacyTruncated ? storedName : preferredHandle || 'Usuario',
+        displayName: resolvedStored || preferredHandle || 'Usuario',
         bio: parsed.bio ?? '',
-        photoUrl: citizen?.nutiumPhotoUrl || parsed.photoUrl || session?.photoUrl || citizen?.photoUrl || '',
+        photoUrl: citizen?.nutiumPhotoUrl || parsed.photoUrl || '',
         phone: parsed.phone ?? session?.phoneNumber ?? 'Pendente',
         messagePermission: parsed.messagePermission ?? 'LIVRE',
         followingCount: typeof parsed.followingCount === 'number' ? parsed.followingCount : 0,
@@ -581,7 +562,7 @@ function loadProfile(defaultName?: string): NutiumProfile {
   return {
     displayName: preferredHandle || 'Usuario',
     bio: '',
-    photoUrl: citizen?.nutiumPhotoUrl || session?.photoUrl || citizen?.photoUrl || '',
+    photoUrl: citizen?.nutiumPhotoUrl || '',
     phone: session?.phoneNumber ?? 'Pendente',
     messagePermission: 'LIVRE',
     followingCount: 0,
@@ -616,18 +597,6 @@ export function NutiumScreen({
   onOpenDocumentation,
   onUpdateModeration,
 }: NutiumScreenProps) {
-  // Nutium entra automaticamente com a conta Traditio (sem tela de login/cadastro exclusiva)
-  const [isNutiumLoggedIn, setIsNutiumLoggedIn] = useState<boolean>(true);
-  const [loginHandleDraft, setLoginHandleDraft] = useState<string>(() =>
-    sanitizeNutiumUsername(loadProfile(userName).displayName || userName || ''),
-  );
-  const [loginAuthMode, setLoginAuthMode] = useState<'pin' | 'birthdate'>(() =>
-    loadSession()?.pin ? 'pin' : 'birthdate',
-  );
-  const [loginPinDraft, setLoginPinDraft] = useState('');
-  const [loginBirthDateDraft, setLoginBirthDateDraft] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
-
   const [view, setView] = useState<NutiumView>('home');
   const [isCloseCardOpen, setIsCloseCardOpen] = useState(false);
 
@@ -905,10 +874,13 @@ export function NutiumScreen({
     onInitialDraftPhotosHandled?.();
   }, [initialDraftPhotos, onInitialDraftPhotosHandled]);
 
-  // Keep Nutium user directory, follower counts, and own Nutium profile photo synced with Cloud Firestore citizens
+  // Keep Nutium user directory, follower counts, and own Nutium profile photo synced LIVE with Cloud Firestore
+  const followGraphRef = useRef<FollowGraph>({});
+
   useEffect(() => {
-    const syncDir = () => {
-      const { users, ownFollowers } = buildDirectoryFromCitizens();
+    const syncDir = (graphOverride?: FollowGraph) => {
+      const graph = graphOverride ?? followGraphRef.current;
+      const { users, ownFollowers } = buildDirectoryFromCitizens(graph);
       setDirectoryUsers(users);
       setOwnFollowerIds(ownFollowers);
 
@@ -916,18 +888,38 @@ export function NutiumScreen({
       if (session) {
         const myId = session.userId || `user-${session.createdAt}`;
         const me = loadManagedUsers().find((u) => u.id === myId);
-        const cloudPhoto = me?.nutiumPhotoUrl || me?.photoUrl || session.photoUrl || '';
-        if (cloudPhoto) {
-          setProfile((prev) =>
-            prev.photoUrl === cloudPhoto ? prev : { ...prev, photoUrl: cloudPhoto },
-          );
-        }
+        const cloudNutiumPhoto = me?.nutiumPhotoUrl || '';
+        const resolvedNick = me
+          ? sanitizeNutiumUsername(resolveNutiumHandle(me))
+          : sanitizeNutiumUsername(buildDefaultNutiumUsername(session.fullName, session.birthDate));
+        setProfile((prev) => {
+          const nextPhoto = cloudNutiumPhoto || prev.photoUrl;
+          const nextName = resolvedNick || prev.displayName;
+          if (prev.photoUrl === nextPhoto && prev.displayName === nextName) return prev;
+          return { ...prev, photoUrl: nextPhoto, displayName: nextName };
+        });
       }
     };
+
     syncDir();
-    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, syncDir);
+    const onCloudSync = () => syncDir();
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, onCloudSync);
+
+    let active = true;
+    let unsubFollows: (() => void) | null = null;
+    void ensureFirebaseAuth().then((user) => {
+      if (!active || !user) return;
+      unsubFollows = subscribeToFollowGraph((graph) => {
+        if (!active) return;
+        followGraphRef.current = graph;
+        syncDir(graph);
+      });
+    });
+
     return () => {
-      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, syncDir);
+      active = false;
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, onCloudSync);
+      if (unsubFollows) unsubFollows();
     };
   }, []);
 
@@ -1052,12 +1044,10 @@ export function NutiumScreen({
               byId.set(otherId, {
                 id: otherId,
                 name:
+                  (otherCitizen ? sanitizeNutiumUsername(resolveNutiumHandle(otherCitizen)) : '') ||
                   existing?.name ||
-                  (otherCitizen
-                    ? otherCitizen.nutiumUsername ||
-                      buildDefaultNutiumUsername(otherCitizen.fullName, otherCitizen.birthDate)
-                    : 'Cidadão'),
-                photoUrl: existing?.photoUrl || otherCitizen?.photoUrl,
+                  'Cidadão',
+                photoUrl: existing?.photoUrl || otherCitizen?.nutiumPhotoUrl,
                 blocked: existing?.blocked,
                 messages: mergedMsgs,
               });
@@ -1845,64 +1835,6 @@ export function NutiumScreen({
     });
   }
 
-  function handleNutiumLogin() {
-    const cleanHandle = sanitizeNutiumUsername(loginHandleDraft);
-    if (!cleanHandle) {
-      setLoginError('Informe um nome de usuário válido.');
-      return;
-    }
-
-    const activeSession = loadSession();
-
-    if (loginAuthMode === 'pin') {
-      const cleanPin = loginPinDraft.trim();
-      if (!cleanPin) {
-        setLoginError('Digite sua senha para entrar.');
-        return;
-      }
-      if (activeSession) {
-        if (!activeSession.pin) {
-          setLoginError(
-            'Senha não cadastrada neste dispositivo. Use sua data de aniversário para entrar.',
-          );
-          return;
-        }
-        if (cleanPin !== activeSession.pin) {
-          setLoginError('Senha incorreta. Tente novamente ou use sua data de aniversário.');
-          return;
-        }
-      }
-    } else {
-      if (!loginBirthDateDraft) {
-        setLoginError('Selecione sua data de aniversário para entrar.');
-        return;
-      }
-      if (activeSession?.birthDate && loginBirthDateDraft !== activeSession.birthDate) {
-        setLoginError('Data de aniversário incorreta.');
-        return;
-      }
-    }
-
-    setLoginError(null);
-    setProfile((prev) => ({ ...prev, displayName: cleanHandle }));
-    saveNutiumLoggedIn(true);
-    setIsNutiumLoggedIn(true);
-    setLoginPinDraft('');
-    setLoginBirthDateDraft('');
-    setView('home');
-  }
-
-  function handleNutiumLogout() {
-    saveNutiumLoggedIn(false);
-    setIsNutiumLoggedIn(false);
-    setActivePostMenuId(null);
-    setIsCloseCardOpen(false);
-    setLoginPinDraft('');
-    setLoginBirthDateDraft('');
-    setLoginError(null);
-    setView('home');
-  }
-
   function handleDeletePost(postId: string) {
     setPosts((prev) => prev.filter((p) => p.id !== postId));
     void deletePostInFirestore(postId);
@@ -2081,16 +2013,23 @@ export function NutiumScreen({
       if (session) {
         const myId = session.userId || `user-${session.createdAt}`;
         const followingIds = next.filter((u) => u.isFollowing).map((u) => u.id);
+        followGraphRef.current = { ...followGraphRef.current, [myId]: followingIds };
         updateManagedUser(myId, { nutiumFollowingIds: followingIds });
+        void saveUserFollowingToFirestore(myId, followingIds);
       }
       return next;
     });
   }
 
   function handleOpenChatWithUser(user: DirectoryUser) {
-    const existing = contacts.find((c) => c.id === user.id);
-    if (!existing) {
-      setContacts((prev) => [
+    setContacts((prev) => {
+      const existing = prev.find((c) => c.id === user.id);
+      if (existing) {
+        return prev.map((c) =>
+          c.id === user.id ? { ...c, name: user.name, photoUrl: user.photoUrl } : c,
+        );
+      }
+      return [
         {
           id: user.id,
           name: user.name,
@@ -2098,8 +2037,8 @@ export function NutiumScreen({
           messages: [],
         },
         ...prev,
-      ]);
-    }
+      ];
+    });
     handleOpenChat(user.id);
   }
 
@@ -2806,150 +2745,6 @@ export function NutiumScreen({
   }
 
   // =========================================
-  // VIEW: First-Time Nutium Login (Figma 134:265)
-  // Shown only on first entry or after logging out in profile-edit (121:33)
-  // =========================================
-  if (!adminMode && !isNutiumLoggedIn) {
-    return (
-      <main className="nutium-screen nutium-login-screen">
-        <header className="nutium-header">
-          <button
-            type="button"
-            className="nutium-header-icon-btn"
-            onClick={onClose}
-            aria-label="Voltar para o console"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <polyline
-                points="15,5 8,12 15,19"
-                stroke="#FFFFFF"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <span className="nutium-header-spacer" />
-        </header>
-
-        <section className="nutium-login-body">
-          {renderBrandTitle({ textClassName: 'nutium-login-brand', disableHomeNav: true })}
-
-          <div className="nutium-login-card">
-            <div className="nutium-login-field">
-              <label htmlFor="nutium-login-handle" className="nutium-login-label">
-                Nome de usuário
-              </label>
-              <input
-                id="nutium-login-handle"
-                type="text"
-                maxLength={10}
-                className="nutium-login-input"
-                value={loginHandleDraft}
-                onChange={(e) => setLoginHandleDraft(sanitizeNutiumUsername(e.target.value))}
-                placeholder="Ex: Saru"
-                autoComplete="username"
-              />
-              <span className="nutium-username-rule">
-                1 palavra, até 10 caracteres, sem emojis
-              </span>
-            </div>
-
-            <div className="nutium-login-field">
-              <div className="nutium-login-mode-toggle" role="tablist" aria-label="Método de confirmação">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={loginAuthMode === 'pin'}
-                  className={`nutium-login-mode-btn ${
-                    loginAuthMode === 'pin' ? 'nutium-login-mode-btn--active' : ''
-                  }`}
-                  onClick={() => {
-                    setLoginAuthMode('pin');
-                    setLoginError(null);
-                  }}
-                >
-                  Senha
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={loginAuthMode === 'birthdate'}
-                  className={`nutium-login-mode-btn ${
-                    loginAuthMode === 'birthdate' ? 'nutium-login-mode-btn--active' : ''
-                  }`}
-                  onClick={() => {
-                    setLoginAuthMode('birthdate');
-                    setLoginError(null);
-                  }}
-                >
-                  Data de aniversário
-                </button>
-              </div>
-            </div>
-
-            {loginAuthMode === 'pin' ? (
-              <div className="nutium-login-field">
-                <label htmlFor="nutium-login-pin" className="nutium-login-label">
-                  Senha
-                </label>
-                <input
-                  id="nutium-login-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  className="nutium-login-input"
-                  value={loginPinDraft}
-                  onChange={(e) => {
-                    setLoginPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4));
-                    if (loginError) setLoginError(null);
-                  }}
-                  placeholder="Digite sua senha"
-                  autoComplete="current-password"
-                />
-              </div>
-            ) : (
-              <div className="nutium-login-field">
-                <label htmlFor="nutium-login-birthdate" className="nutium-login-label">
-                  Data de aniversário
-                </label>
-                <input
-                  id="nutium-login-birthdate"
-                  type="date"
-                  className="nutium-login-input nutium-login-date-input"
-                  value={loginBirthDateDraft}
-                  onChange={(e) => {
-                    setLoginBirthDateDraft(e.target.value);
-                    if (loginError) setLoginError(null);
-                  }}
-                />
-              </div>
-            )}
-
-            {loginError && (
-              <p className="nutium-login-error" role="status">
-                {loginError}
-              </p>
-            )}
-
-            <button
-              type="button"
-              className="nutium-login-submit"
-              onClick={handleNutiumLogin}
-              disabled={
-                !loginHandleDraft.trim() ||
-                (loginAuthMode === 'pin' ? !loginPinDraft.trim() : !loginBirthDateDraft)
-              }
-            >
-              ENTRAR
-            </button>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  // =========================================
   // VIEW: Create Story (Figma 120:24-120:26)
   // =========================================
   if (view === 'create-story') {
@@ -3604,15 +3399,6 @@ export function NutiumScreen({
                   </ul>
                 )}
               </section>
-
-              {/* Logout button (returns to Nutium Login screen 134:265) */}
-              <button
-                type="button"
-                className="nutium-logout-btn"
-                onClick={handleNutiumLogout}
-              >
-                Sair da conta
-              </button>
             </>
           ) : (
             /* 3-Column Permanent Publicados Grid — tiles appear only as posts exist */
@@ -5105,6 +4891,16 @@ export function NutiumScreen({
           >
             {targetUser.isFollowing ? 'Deixar de seguir' : 'Seguir'}
           </button>
+
+          {targetUser.isFollowing && (
+            <button
+              type="button"
+              className="nutium-follow-btn"
+              onClick={() => handleOpenChatWithUser(targetUser)}
+            >
+              Mandar mensagem
+            </button>
+          )}
 
           <section className="nutium-profile-bio-section">
             <p className="nutium-profile-bio">{targetUser.bio || 'Bio'}</p>

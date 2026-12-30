@@ -27,9 +27,7 @@ const GUEST_AVAILABLE_APPS: AppId[] = [
   'consultatio',
   'mapas',
   'tradutor',
-  'jogos',
   'documentacao',
-  'respublica',
 ];
 const USER_QUICK_APPS: AppId[] = ['perfil', 'banco', 'mapas', 'nutium'];
 
@@ -119,6 +117,7 @@ export function App() {
         <CreateAccountScreen
           onBackToWelcome={() => setScreen('welcome')}
           onContinueWithoutLogin={() => setScreen('guest-home')}
+          onGoToLogin={() => setScreen('login')}
           onAccountCreated={handleAccountCreated}
         />
       )}
@@ -127,6 +126,7 @@ export function App() {
           registeredSession={session}
           onBackToWelcome={() => setScreen('welcome')}
           onContinueWithoutLogin={() => setScreen('guest-home')}
+          onGoToCreateAccount={() => setScreen('create-account')}
           onLoginSuccess={handleLoginSuccess}
         />
       )}
@@ -139,15 +139,25 @@ export function App() {
           onBackToWelcome={() => setScreen('welcome')}
         />
       )}
-      {screen === 'user-home' && (
+      {screen === 'user-home' && (() => {
+        const isAdm = isAdminSession(session);
+        const hasFullDocs = Boolean(session?.registrationNumber?.trim());
+        const canAccessResPublica = hasFullDocs || isAdm;
+        const allowedApps = canAccessResPublica
+          ? ALL_APP_IDS
+          : ALL_APP_IDS.filter((id) => id !== 'respublica');
+        const rawQuick =
+          session?.quickApps && session.quickApps.length === 4
+            ? session.quickApps
+            : USER_QUICK_APPS;
+        const safeQuick = canAccessResPublica
+          ? rawQuick
+          : rawQuick.map((id) => (id === 'respublica' ? 'documentacao' : id));
+        return (
         <GuestHomeScreen
           key="user"
-          initialQuickApps={
-            session?.quickApps && session.quickApps.length === 4
-              ? session.quickApps
-              : USER_QUICK_APPS
-          }
-          availableApps={ALL_APP_IDS}
+          initialQuickApps={safeQuick}
+          availableApps={allowedApps}
           userName={session?.fullName}
           userProfile={
             session
@@ -164,7 +174,7 @@ export function App() {
                 }
               : undefined
           }
-          isAdmin={isAdminSession(session)}
+          isAdmin={isAdm}
           restrictedApps={session?.restrictedApps}
           bankFrozen={session?.bankFrozen}
           bankBalance={session?.bankBalance}
@@ -177,7 +187,8 @@ export function App() {
           onBackToWelcome={handleExitFromUserHome}
           onExitKeepLoggedIn={handleCloseAppKeepLoggedIn}
         />
-      )}
+        );
+      })()}
     </div>
   );
 }

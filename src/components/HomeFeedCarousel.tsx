@@ -21,6 +21,7 @@ export interface HomeCarouselItem {
 }
 
 interface HomeFeedCarouselProps {
+  isLoggedIn?: boolean;
   speedSeconds?: number;
   autoPlay?: boolean;
   onToggleAutoPlay?: () => void;
@@ -164,6 +165,7 @@ function loadCarouselItems(): HomeCarouselItem[] {
 }
 
 export function HomeFeedCarousel({
+  isLoggedIn = false,
   speedSeconds = 10,
   autoPlay = true,
   onToggleAutoPlay,
@@ -281,6 +283,7 @@ export function HomeFeedCarousel({
   }, [autoPlay, items.length, clampedSpeedSec]);
 
   function handleToggleLike(item: HomeCarouselItem) {
+    if (!isLoggedIn) return;
     if (item.kind !== 'post') {
       onOpenItem(item, 'view');
       return;
@@ -385,7 +388,7 @@ export function HomeFeedCarousel({
             key={`${item.kind}-${item.id}-${item.imageIndex}-${idx}`}
             className="home-carousel-card"
             onClick={() => {
-              if (!didDragMoveRef.current) {
+              if (isLoggedIn && !didDragMoveRef.current) {
                 onOpenItem(item, 'view');
               }
             }}
@@ -400,65 +403,67 @@ export function HomeFeedCarousel({
                 )}
               </div>
 
-              <div className="home-carousel-actions">
-                <button
-                  type="button"
-                  className="home-carousel-icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenItem(item, 'menu');
-                  }}
-                  aria-label="Mais opções no Nutium"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="5.2" r="2" fill="#FFFFFF" />
-                    <circle cx="12" cy="12" r="2" fill="#FFFFFF" />
-                    <circle cx="12" cy="18.8" r="2" fill="#FFFFFF" />
-                  </svg>
-                </button>
+              {isLoggedIn && (
+                <div className="home-carousel-actions">
+                  <button
+                    type="button"
+                    className="home-carousel-icon-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenItem(item, 'menu');
+                    }}
+                    aria-label="Mais opções no Nutium"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="5.2" r="2" fill="#FFFFFF" />
+                      <circle cx="12" cy="12" r="2" fill="#FFFFFF" />
+                      <circle cx="12" cy="18.8" r="2" fill="#FFFFFF" />
+                    </svg>
+                  </button>
 
-                <button
-                  type="button"
-                  className="home-carousel-icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenItem(item, 'comments');
-                  }}
-                  aria-label="Comentar no Nutium"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M20.5 11.7C20.5 16.1 16.7 19.7 12 19.7C10.56 19.7 9.21 19.36 8.02 18.76L3.5 20.2L4.78 16.18C3.97 14.88 3.5 13.34 3.5 11.7C3.5 7.3 7.3 3.7 12 3.7C16.7 3.7 20.5 7.3 20.5 11.7Z"
-                      stroke="#FFFFFF"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                  <button
+                    type="button"
+                    className="home-carousel-icon-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenItem(item, 'comments');
+                    }}
+                    aria-label="Comentar no Nutium"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M20.5 11.7C20.5 16.1 16.7 19.7 12 19.7C10.56 19.7 9.21 19.36 8.02 18.76L3.5 20.2L4.78 16.18C3.97 14.88 3.5 13.34 3.5 11.7C3.5 7.3 7.3 3.7 12 3.7C16.7 3.7 20.5 7.3 20.5 11.7Z"
+                        stroke="#FFFFFF"
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
 
-                <button
-                  type="button"
-                  className="home-carousel-like-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleToggleLike(item);
-                  }}
-                  aria-label={item.favorited ? 'Descurtir' : 'Curtir'}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M12 20.2L10.65 18.96C5.85 14.62 2.7 11.75 2.7 8.3C2.7 5.5 4.92 3.6 7.65 3.6C9.22 3.6 10.75 4.35 12 5.55C13.25 4.35 14.78 3.6 16.35 3.6C19.08 3.6 21.3 5.5 21.3 8.3C21.3 11.75 18.15 14.62 13.35 18.96L12 20.2Z"
-                      fill={item.favorited ? '#FFFFFF' : 'none'}
-                      stroke="#FFFFFF"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  {item.kind === 'post' && (
-                    <span className="home-carousel-like-count">{item.likesCount}</span>
-                  )}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    className="home-carousel-like-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleLike(item);
+                    }}
+                    aria-label={item.favorited ? 'Descurtir' : 'Curtir'}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M12 20.2L10.65 18.96C5.85 14.62 2.7 11.75 2.7 8.3C2.7 5.5 4.92 3.6 7.65 3.6C9.22 3.6 10.75 4.35 12 5.55C13.25 4.35 14.78 3.6 16.35 3.6C19.08 3.6 21.3 5.5 21.3 8.3C21.3 11.75 18.15 14.62 13.35 18.96L12 20.2Z"
+                        fill={item.favorited ? '#FFFFFF' : 'none'}
+                        stroke="#FFFFFF"
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {item.kind === 'post' && (
+                      <span className="home-carousel-like-count">{item.likesCount}</span>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Preview image / text body */}
