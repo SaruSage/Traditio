@@ -3506,6 +3506,3009 @@
         "Sigma e Tau"
       ],
       "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-270",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Apocalipse 21:4, o que Deus promete enxugar dos olhos de seu povo na Nova Jerusalém?",
+      "opcoes": [
+        "Toda lágrima",
+        "Todo suor da caminhada",
+        "Toda poeira da estrada",
+        "Todo medo da noite"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-271",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Gênesis 1:9-13, o que Deus criou no terceiro dia da Criação?",
+      "opcoes": [
+        "A terra seca, os mares e a vegetação",
+        "As aves do céu e os peixes",
+        "Os animais terrestres",
+        "O sol, a lua e as estrelas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-272",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Gênesis 1:26-27, à imagem e semelhança de quem Deus criou o ser humano?",
+      "opcoes": [
+        "À imagem e semelhança de Deus",
+        "À imagem dos anjos",
+        "À imagem das estrelas",
+        "À imagem dos animais do campo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-273",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual livro do Antigo Testamento apresenta uma poesia romântica entre um noivo e sua amada, tradicionalmente atribuída a Salomão?",
+      "opcoes": [
+        "Cantares de Salomão (Cântico dos Cânticos)",
+        "Eclesiastes",
+        "Provérbios",
+        "Lamentações"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-274",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em qual livro da Bíblia está a famosa passagem do capítulo 3 que diz que \"há tempo para todo propósito debaixo do céu\"?",
+      "opcoes": [
+        "Eclesiastes",
+        "Salmos",
+        "Isaías",
+        "Jó"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-275",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Mateus 6:24, Jesus afirmou que ninguém pode servir a dois senhores, dizendo: \"Não podeis servir a Deus e a...\"?",
+      "opcoes": [
+        "Mamom (às riquezas)",
+        "Aos reis da terra",
+        "Aos soldados romanos",
+        "Aos pescadores"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-276",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola da Pérola de Grande Valor (Mateus 13:45-46), o que o comerciante fez ao encontrar uma pérola muito preciosa?",
+      "opcoes": [
+        "Vendeu tudo o que tinha e a comprou",
+        "Escondeu-a no fundo do mar",
+        "Deu-a de presente a um amigo",
+        "Quebrou-a em pedaços menores"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-277",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Grão de Mostarda (Mateus 13:31-32), o que Jesus usou essa pequena semente para ilustrar?",
+      "opcoes": [
+        "O Reino dos Céus",
+        "O Templo de Salomão",
+        "O dilúvio de Noé",
+        "A travessia do deserto"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-278",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Mateus 18:20, que promessa Jesus fez para quando \"dois ou três estiverem reunidos em meu nome\"?",
+      "opcoes": [
+        "\"Ali estou no meio deles\"",
+        "\"As muralhas cairão diante deles\"",
+        "\"Choverá maná do céu\"",
+        "\"Eles receberão coroas de ouro\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-279",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Na parábola do Bom Pastor (João 10:11), o que o bom pastor está disposto a fazer pelas suas ovelhas?",
+      "opcoes": [
+        "Dar a própria vida por elas",
+        "Vender o rebanho no mercado",
+        "Abandoná-las quando chega o lobo",
+        "Escondê-las em outro país"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-280",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em João 15:5, Jesus usou a metáfora da videira e dos ramos para ensinar que \"sem mim...\"?",
+      "opcoes": [
+        "\"Nada podeis fazer\"",
+        "\"Podeis construir grandes cidades\"",
+        "\"Chegareis até Roma\"",
+        "\"Conhecereis todas as línguas\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-281",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em João 8:12, qual afirmação Jesus fez sobre si mesmo enquanto ensinava em Jerusalém?",
+      "opcoes": [
+        "\"Eu sou a luz do mundo\"",
+        "\"Eu sou o maior dos fariseus\"",
+        "\"Eu sou o governador da Judeia\"",
+        "\"Eu sou o construtor do Templo\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-282",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Lucas 10:38-42, qual irmã de Marta escolheu \"a boa parte\" ao sentar-se aos pés de Jesus para ouvir sua palavra?",
+      "opcoes": [
+        "Maria",
+        "Isabel",
+        "Ana",
+        "Salomé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-283",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual é o nome do jardim onde Jesus orou intensamente antes de ser preso na noite da traição?",
+      "opcoes": [
+        "Jardim do Getsêmani",
+        "Jardim do Éden",
+        "Jardim de Nazaré",
+        "Jardim de Betesda"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-284",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Como Judas Iscariotes identificou Jesus para os guardas no momento da prisão?",
+      "opcoes": [
+        "Com um beijo",
+        "Apontando com uma espada",
+        "Tocando uma trombeta",
+        "Jogando uma pedra"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-285",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Lucas 23:34, qual pedido de perdão Jesus fez na cruz pelos que o crucificavam?",
+      "opcoes": [
+        "\"Pai, perdoa-lhes, porque não sabem o que fazem\"",
+        "\"Pai, manda fogo sobre esta cidade\"",
+        "\"Senhores, soltai-me desta cruz\"",
+        "\"Não há esperança para este povo\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-286",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Lucas 23:43, o que Jesus prometeu ao malfeitor arrependido crucificado ao seu lado?",
+      "opcoes": [
+        "\"Hoje estarás comigo no Paraíso\"",
+        "\"Amanhã serás governador da Judeia\"",
+        "\"Voltarás para a tua casa em Belém\"",
+        "\"Viverás cem anos na terra\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-287",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo João 19:26-27, a qual discípulo Jesus confiou o cuidado de sua mãe, Maria, enquanto estava na cruz?",
+      "opcoes": [
+        "Ao discípulo amado (João)",
+        "A Pedro",
+        "A Mateus",
+        "A Tomé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-288",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Atos 1:8, de onde os discípulos receberiam poder para serem testemunhas de Jesus até os confins da terra?",
+      "opcoes": [
+        "Do Espírito Santo, ao descer sobre eles",
+        "Dos governadores romanos",
+        "Dos sacerdotes do Templo",
+        "De anjos armados com espadas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-289",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Atos 9:8-9, o que aconteceu fisicamente com Saulo na estrada de Damasco logo após ver a luz do céu e ouvir a voz de Jesus?",
+      "opcoes": [
+        "Ele ficou cego por três dias",
+        "Ele perdeu a voz por um ano",
+        "Seu cabelo caiu completamente",
+        "Ele ficou surdo de um ouvido"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-290",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Atos 3:6, o que Pedro disse ao homem coxo na porta Formosa do Templo antes de curá-lo?",
+      "opcoes": [
+        "\"Não tenho prata nem ouro; mas o que tenho isso te dou: em nome de Jesus Cristo, o Nazareno, levanta-te e anda\"",
+        "\"Volta amanhã com uma oferta de ouro\"",
+        "\"Procura os sacerdotes dentro da sinagoga\"",
+        "\"Espera até o próximo sábado\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-291",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Mateus 4:18-19, o que Jesus prometeu fazer de Pedro e André ao chamá-los enquanto lançavam redes ao mar?",
+      "opcoes": [
+        "Pescadores de homens",
+        "Juízes de Israel",
+        "Construtores de barcos",
+        "Governadores de Jerusalém"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-292",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo 2 Timóteo 3:16, como o apóstolo Paulo descreve a origem de toda a Escritura?",
+      "opcoes": [
+        "Inspirada por Deus e útil para o ensino",
+        "Escrita apenas para os reis",
+        "Apenas um livro de poemas antigos",
+        "Destinada somente à cidade de Jerusalém"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-293",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Marcos 10:14, o que Jesus disse aos discípulos quando eles tentaram impedir as crianças de se aproximarem dele?",
+      "opcoes": [
+        "\"Deixai vir a mim os pequeninos\"",
+        "\"Voltai com elas na próxima semana\"",
+        "\"Apenas os pais devem entrar\"",
+        "\"Levai-as para o Templo de Salomão\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-294",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo 1 Samuel 17:49, em qual parte do corpo do gigante Golias a pedra lançada por Davi acertou?",
+      "opcoes": [
+        "Na testa (fronte)",
+        "No peito",
+        "No ombro direito",
+        "No joelho"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-295",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Êxodo 14:21, o que Deus usou durante toda a noite para afastar as águas do mar Vermelho?",
+      "opcoes": [
+        "Um forte vento oriental",
+        "Um raio que caiu do céu",
+        "Uma chuva de pedras",
+        "Um terremoto subterrâneo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-296",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Qual foi a segunda praga enviada por Deus ao Egito, logo após a transformação das águas em sangue (Êxodo 8:1-6)?",
+      "opcoes": [
+        "A invasão de rãs",
+        "A chuva de granizo",
+        "A praga dos gafanhotos",
+        "A morte dos primogênitos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-297",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Êxodo 2:10, qual é o significado atribuído ao nome \"Moisés\" pela filha do faraó ao tirá-lo do rio?",
+      "opcoes": [
+        "\"Porque das águas o tirei\"",
+        "\"Porque veio do deserto\"",
+        "\"Porque nasceu no palácio\"",
+        "\"Porque é forte como o sol\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-298",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Gênesis 17:5, qual significado está associado ao novo nome \"Abraão\" dado por Deus a Abrão?",
+      "opcoes": [
+        "\"Pai de uma multidão de nações\"",
+        "\"Homem de grande riqueza\"",
+        "\"Construtor de cidades\"",
+        "\"Sacerdote do monte Sinai\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-299",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Em Mateus 16:16, ao ser perguntado por Jesus \"Quem dizeis que eu sou?\", qual resposta Simão Pedro deu?",
+      "opcoes": [
+        "\"Tu és o Cristo, o Filho do Deus vivo\"",
+        "\"Tu és João Batista ressuscitado\"",
+        "\"Tu és o profeta Elias\"",
+        "\"Tu és apenas um mestre da Galileia\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-F-300",
+      "categoria": "Bíblicas",
+      "dificuldade": "FÁCIL",
+      "pergunta": "Segundo Apocalipse 21:2, qual é o nome da cidade santa que o apóstolo João viu descer do céu no final da Bíblia?",
+      "opcoes": [
+        "Nova Jerusalém",
+        "Nova Belém",
+        "Grande Babilônia",
+        "Cidade de Nazaré"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-001",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome original do apóstolo Paulo antes de sua conversão no caminho de Damasco?",
+      "opcoes": [
+        "Saulo",
+        "Silas",
+        "Timóteo",
+        "Estêvão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-002",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual livro do Novo Testamento narra a história da Igreja primitiva e as viagens missionárias de Paulo?",
+      "opcoes": [
+        "Atos dos Apóstolos",
+        "Romanos",
+        "Hebreus",
+        "Gálatas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-003",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o ofício de Mateus antes de seguir Jesus?",
+      "opcoes": [
+        "Cobrador de impostos (publicano)",
+        "Pescador",
+        "Médico",
+        "Tendeiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-004",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta enfrentou os profetas de Baal no monte Carmelo?",
+      "opcoes": [
+        "Elias",
+        "Eliseu",
+        "Samuel",
+        "Natã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-005",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "De qual tribo de Israel o rei Davi fazia parte?",
+      "opcoes": [
+        "Tribo de Judá",
+        "Tribo de Benjamim",
+        "Tribo de Levi",
+        "Tribo de Efraim"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-006",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual autor bíblico, descrito como médico, escreveu um dos quatro Evangelhos e também Atos dos Apóstolos?",
+      "opcoes": [
+        "Lucas",
+        "Marcos",
+        "Mateus",
+        "João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-007",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem foi o primeiro mártir cristão, morto por apedrejamento segundo Atos dos Apóstolos?",
+      "opcoes": [
+        "Estêvão",
+        "Tiago Maior",
+        "Filipe",
+        "Barnabé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-008",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da nora moabita de Noemi que disse \"o teu povo é o meu povo e o teu Deus é o meu Deus\"?",
+      "opcoes": [
+        "Rute",
+        "Orfa",
+        "Raabe",
+        "Ester"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-009",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quantos soldados Gideão levou consigo para a batalha contra os midianitas após o teste da água?",
+      "opcoes": [
+        "300",
+        "1.000",
+        "500",
+        "120"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-010",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual é o nome do monte onde Jesus orou antes de ser preso, próximo ao jardim do Getsêmani?",
+      "opcoes": [
+        "Monte das Oliveiras",
+        "Monte Tabor",
+        "Monte Nebo",
+        "Monte Hermom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-011",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual ilha o apóstolo João estava exilado quando escreveu o livro de Apocalipse?",
+      "opcoes": [
+        "Patmos",
+        "Chipre",
+        "Creta",
+        "Malta"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-012",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual personagem bíblico interpretou o sonho do faraó sobre sete vacas gordas e sete vacas magras?",
+      "opcoes": [
+        "José",
+        "Daniel",
+        "Moisés",
+        "Abraão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-013",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem ungiu Davi como futuro rei de Israel na casa de Jessé, em Belém?",
+      "opcoes": [
+        "Profeta Samuel",
+        "Profeta Natã",
+        "Profeta Elias",
+        "Sacerdote Eli"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-014",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual nome Deus deu a Jacó após a luta junto ao vau de Jaboque?",
+      "opcoes": [
+        "Israel",
+        "Judá",
+        "Abraão",
+        "Betel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-015",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rainha judaica salvou seu povo de um extermínio planejado por Hamã durante o Império Persa?",
+      "opcoes": [
+        "Ester",
+        "Vasti",
+        "Débora",
+        "Atalia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-016",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do pai de João Batista, que ficou mudo temporariamente por duvidar do anúncio do anjo Gabriel?",
+      "opcoes": [
+        "Zacarias",
+        "Simeão",
+        "José",
+        "Joaquim"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-017",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual cidade nasceu o apóstolo Paulo?",
+      "opcoes": [
+        "Tarso",
+        "Éfeso",
+        "Corinto",
+        "Filipos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-018",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o ofício de Paulo, bem como de Áquila e Priscila, usado para seu sustento em Corinto?",
+      "opcoes": [
+        "Fabricante de tendas",
+        "Pescador",
+        "Ferreiro",
+        "Oleiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-019",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta sucedeu a Elias no ministério profético em Israel e pediu porção dobrada de seu espírito?",
+      "opcoes": [
+        "Eliseu",
+        "Isaías",
+        "Oseias",
+        "Amós"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-020",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta foi chamado por Deus após ter a visão do trono do Senhor com serafins proclamando \"Santo, santo, santo\"?",
+      "opcoes": [
+        "Isaías",
+        "Jeremias",
+        "Ezequiel",
+        "Joel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-021",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta é tradicionalmente conhecido como o \"profeta chorão\" por lamentar a destruição de Jerusalém?",
+      "opcoes": [
+        "Jeremias",
+        "Habacuque",
+        "Miqueias",
+        "Ageu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-022",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta teve a visão do vale de ossos secos que voltaram a viver pelo sopro de Deus?",
+      "opcoes": [
+        "Ezequiel",
+        "Daniel",
+        "Zacarias",
+        "Sofonias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-023",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual juíza e profetisa de Israel liderou o povo ao lado de Baraque na vitória contra o exército de Sísera?",
+      "opcoes": [
+        "Débora",
+        "Miriã",
+        "Hulda",
+        "Abigail"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-024",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da mulher de Jericó que escondeu os dois espias israelitas e foi poupada na queda da cidade?",
+      "opcoes": [
+        "Raabe",
+        "Rute",
+        "Tamar",
+        "Bate-Seba"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-025",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do sogro de Moisés, sacerdote de Midiã que o aconselhou a delegar o julgamento das causas do povo?",
+      "opcoes": [
+        "Jetro",
+        "Labão",
+        "Balaão",
+        "Abiú"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-026",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei da Babilônia destruiu Jerusalém e o primeiro Templo, levando o povo de Judá para o exílio?",
+      "opcoes": [
+        "Nabucodonosor II",
+        "Ciro",
+        "Dario",
+        "Belsazar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-027",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei persa autorizou o retorno dos judeus do exílio na Babilônia para reconstruir o Templo em Jerusalém?",
+      "opcoes": [
+        "Ciro",
+        "Artaxerxes",
+        "Nabucodonosor",
+        "Assuero"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-028",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual personagem bíblico liderou a reconstrução dos muros de Jerusalém em 52 dias após o retorno do exílio?",
+      "opcoes": [
+        "Neemias",
+        "Esdras",
+        "Zorobabel",
+        "Malaquias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-029",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em que território ficava o monte Nebo, de onde Moisés contemplou a Terra Prometida antes de morrer?",
+      "opcoes": [
+        "Moabe",
+        "Galileia",
+        "Samaria",
+        "Judeia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-030",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual comandante militar da Síria foi curado da lepra após mergulhar sete vezes no rio Jordão, segundo instrução de Eliseu?",
+      "opcoes": [
+        "Naamã",
+        "Geazi",
+        "Hazael",
+        "Ben-Hadade"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-031",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei de Judá começou a reinar aos oito anos e promoveu reformas religiosas após encontrarem o Livro da Lei no Templo?",
+      "opcoes": [
+        "Josias",
+        "Ezequias",
+        "Asa",
+        "Josafá"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-032",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do jovem que caiu de uma janela do terceiro andar enquanto Paulo pregava até a meia-noite em Trôade?",
+      "opcoes": [
+        "Êutico",
+        "Timóteo",
+        "Tito",
+        "Onésimo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-033",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual companheiro de viagem de Paulo tinha o apelido de \"Filho da Consolação\" e era levita natural de Chipre?",
+      "opcoes": [
+        "Barnabé",
+        "Silas",
+        "Marcos",
+        "Apolo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-034",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual mulher de Tiatira, vendedora de tecidos de púrpura, converteu-se pela pregação de Paulo em Filipos?",
+      "opcoes": [
+        "Lídia",
+        "Priscila",
+        "Febe",
+        "Dorcas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-035",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome grego da discípula de Jope, também chamada Tabita, conhecida por suas boas obras e ressuscitada por Pedro?",
+      "opcoes": [
+        "Dorcas",
+        "Lídia",
+        "Rute",
+        "Priscila"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-036",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual discípulo de Damasco foi enviado por Deus para orar por Saulo logo após sua conversão na estrada, devolvendo-lhe a visão?",
+      "opcoes": [
+        "Ananias",
+        "Barnabé",
+        "Silas",
+        "Filipe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-037",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual centurião romano de Cesareia foi o primeiro gentio convertido oficialmente pela pregação de Pedro, segundo Atos 10?",
+      "opcoes": [
+        "Cornélio",
+        "Júlio",
+        "Cláudio Lísias",
+        "Sérgio Paulo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-038",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual discípulo foi arrebatado pelo Espírito depois de explicar o livro de Isaías e batizar o eunuco etíope?",
+      "opcoes": [
+        "Filipe",
+        "Estêvão",
+        "Pedro",
+        "André"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-039",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual epístola do Novo Testamento traz o célebre capítulo 13 sobre o amor (\"Ainda que eu falasse as línguas dos homens e dos anjos...\")?",
+      "opcoes": [
+        "1 Coríntios",
+        "Efésios",
+        "Romanos",
+        "1 João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-040",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual carta de Paulo foi escrita com o propósito de interceder pelo servo fugitivo Onésimo junto ao seu senhor?",
+      "opcoes": [
+        "Filemom",
+        "Tito",
+        "2 Timóteo",
+        "Colossenses"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-041",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual casal de cristãos acolheu Paulo em Corinto e instruiu com mais precisão o pregador Apolo em Éfeso?",
+      "opcoes": [
+        "Áquila e Priscila",
+        "Ananias e Safira",
+        "Zacarias e Isabel",
+        "José e Maria"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-042",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da mulher que foi esposa de Urias e mais tarde mãe do rei Salomão?",
+      "opcoes": [
+        "Bate-Seba",
+        "Abigail",
+        "Mical",
+        "Tamar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-043",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual filho de Davi liderou uma rebelião contra o próprio pai e ficou preso nos galhos de uma grande árvore durante a batalha?",
+      "opcoes": [
+        "Absalão",
+        "Adonias",
+        "Amnom",
+        "Salomão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-044",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "À saída de qual cidade Jesus curou o cego Bartimeu, segundo o Evangelho de Marcos?",
+      "opcoes": [
+        "Jericó",
+        "Betsaida",
+        "Nazaré",
+        "Tiro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-045",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do fariseu e mestre da Lei que visitou Jesus à noite para conversar sobre o novo nascimento?",
+      "opcoes": [
+        "Nicodemos",
+        "Gamaliel",
+        "Caifás",
+        "Simão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-046",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual livro do Antigo Testamento recebeu seu nome em referência aos censos do povo de Israel realizados no deserto?",
+      "opcoes": [
+        "Números",
+        "Levítico",
+        "Deuteronômio",
+        "Josué"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-047",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual é o último livro do Antigo Testamento na ordem das Bíblias protestantes?",
+      "opcoes": [
+        "Malaquias",
+        "Zacarias",
+        "Ageu",
+        "Sofonias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-048",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do pai de Abraão, que partiu com a família de Ur dos caldeus até Harã?",
+      "opcoes": [
+        "Terá",
+        "Naor",
+        "Harã",
+        "Bela"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-049",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do tio de Jacó, pai de Lia e Raquel, para quem Jacó trabalhou catorze anos para se casar com suas filhas?",
+      "opcoes": [
+        "Labão",
+        "Betuel",
+        "Ismael",
+        "Esaú"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-050",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do oficial egípcio, capitão da guarda do faraó, que comprou José como escravo?",
+      "opcoes": [
+        "Potifar",
+        "Faraó Neco",
+        "Putifera",
+        "Ebede-Meleque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-051",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da esposa de Moisés, filha de Jetro?",
+      "opcoes": [
+        "Zípora",
+        "Miriã",
+        "Débora",
+        "Noemi"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-052",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual dos doze espias israelitas, além de Josué, trouxe um relatório positivo sobre a Terra Prometida e recebeu Hebrom como herança?",
+      "opcoes": [
+        "Calebe",
+        "Coré",
+        "Arão",
+        "Nadabe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-053",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Com qual personagem do Antigo Testamento uma jumenta falou quando um anjo bloqueou a estrada, segundo Números 22?",
+      "opcoes": [
+        "Balaão",
+        "Baraque",
+        "Gideão",
+        "Elias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-054",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do parente resgatador que se casou com Rute em Belém?",
+      "opcoes": [
+        "Boaz",
+        "Elimeleque",
+        "Malom",
+        "Obede"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-055",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei de Judá teve sua vida prolongada em mais quinze anos após orar a Deus, segundo 2 Reis 20 e Isaías 38?",
+      "opcoes": [
+        "Ezequias",
+        "Josias",
+        "Acaz",
+        "Roboão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-056",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da mãe do profeta Samuel, que orou fervorosamente no tabernáculo de Siló pedindo um filho?",
+      "opcoes": [
+        "Ana",
+        "Penina",
+        "Raquel",
+        "Sara"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-057",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta confrontou o rei Davi com a parábola da cordeirinha pobre após o pecado envolvendo Urias?",
+      "opcoes": [
+        "Natã",
+        "Gade",
+        "Samuel",
+        "Elias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-058",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do comandante do exército do rei Davi durante a maior parte de seu reinado?",
+      "opcoes": [
+        "Joabe",
+        "Abner",
+        "Amasa",
+        "Benaia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-059",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual mulher sensata impediu Davi de derramar sangue contra seu marido insensato Nabal e depois se casou com o rei?",
+      "opcoes": [
+        "Abigail",
+        "Bate-Seba",
+        "Mical",
+        "Tamar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-060",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Após a morte de Salomão, quem se tornou o primeiro rei do Reino do Norte (Israel), separando dez tribos?",
+      "opcoes": [
+        "Jeroboão I",
+        "Roboão",
+        "Acabe",
+        "Jeú"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-061",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei de Israel foi casado com a rainha fenícia Jezabel nos dias do profeta Elias?",
+      "opcoes": [
+        "Acabe",
+        "Jeroboão",
+        "Manassés",
+        "Zedequias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-062",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era a ocupação original do profeta Amós antes de Deus chamá-lo para profetizar em Israel?",
+      "opcoes": [
+        "Pastor de ovelhas e colhedor de sicômoros",
+        "Sacerdote no templo",
+        "Pescador no mar da Galileia",
+        "Escriba real"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-063",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta do Antigo Testamento anunciou que o futuro governante de Israel nasceria em Belém Efrata?",
+      "opcoes": [
+        "Miqueias",
+        "Sofonias",
+        "Obadias",
+        "Naum"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-064",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual é o menor livro do Antigo Testamento, contendo apenas um capítulo com 21 versículos?",
+      "opcoes": [
+        "Obadias",
+        "Ageu",
+        "Joel",
+        "Rute"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-065",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual escriba e sacerdote liderou um grupo de judeus de volta da Babilônia para ensinar a Lei de Moisés em Jerusalém?",
+      "opcoes": [
+        "Esdras",
+        "Neemias",
+        "Daniel",
+        "Ezequiel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-066",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual pequena carta do Novo Testamento, escrita pelo irmão de Tiago, contém apenas um capítulo e alerta contra falsos mestres?",
+      "opcoes": [
+        "Judas",
+        "Filemom",
+        "2 João",
+        "3 João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-067",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do tanque em Jerusalém onde Jesus curou um homem paralítico há 38 anos, segundo João 5?",
+      "opcoes": [
+        "Tanque de Betesda",
+        "Tanque de Siloé",
+        "Mar da Galileia",
+        "Fonte de Giom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-068",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Para qual tanque em Jerusalém Jesus enviou o cego de nascença para lavar os olhos untados com lodo, segundo João 9?",
+      "opcoes": [
+        "Tanque de Siloé",
+        "Tanque de Betesda",
+        "Poço de Jacó",
+        "Rio Jordão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-069",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da profetisa idosa citada em Lucas 2 que reconheceu o menino Jesus no Templo ao lado de Simeão?",
+      "opcoes": [
+        "Ana",
+        "Isabel",
+        "Marta",
+        "Maria Madalena"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-070",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual cidade os ouvintes foram elogiados em Atos 17:11 por examinarem diariamente as Escrituras para conferir a pregação de Paulo?",
+      "opcoes": [
+        "Bereia",
+        "Tessalônica",
+        "Atenas",
+        "Corinto"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-071",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual famosa colina ou tribunal de Atenas o apóstolo Paulo discursou sobre o \"Deus desconhecido\"?",
+      "opcoes": [
+        "Areópago",
+        "Acrópole",
+        "Gólgota",
+        "Monte das Oliveiras"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-072",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual jovem companheiro de Paulo era filho de mãe judia (Eunice) e pai grego, recebendo duas cartas pastorais?",
+      "opcoes": [
+        "Timóteo",
+        "Tito",
+        "Marcos",
+        "Lucas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-073",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Para qual ilha do mar Mediterrâneo Paulo enviou Tito para organizar as igrejas e constituir presbíteros?",
+      "opcoes": [
+        "Creta",
+        "Chipre",
+        "Malta",
+        "Patmos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-074",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual livro do Novo Testamento apresenta o capítulo 11 como a célebre \"Galeria dos Heróis da Fé\"?",
+      "opcoes": [
+        "Hebreus",
+        "Tiago",
+        "Romanos",
+        "1 Pedro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-075",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual discípulo e evangelista era primo de Barnabé e autor tradicional do segundo Evangelho?",
+      "opcoes": [
+        "João Marcos (Marcos)",
+        "Lucas",
+        "Mateus",
+        "Silas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-076",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem era o pai dos apóstolos Tiago e João, chamados de \"Filhos do Trovão\"?",
+      "opcoes": [
+        "Zebedeu",
+        "Alfeu",
+        "Jonas",
+        "Nicodemos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-077",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome hebraico original da rainha Ester?",
+      "opcoes": [
+        "Hadassa",
+        "Noemi",
+        "Tamar",
+        "Dalila"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-078",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem era o primo mais velho de Ester que a criou como filha e ajudou a frustrar uma conspiração contra o rei persa?",
+      "opcoes": [
+        "Mardoqueu",
+        "Neemias",
+        "Esdras",
+        "Hamã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-079",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual festa judaica foi instituída para celebrar a preservação dos judeus narrada no livro de Ester?",
+      "opcoes": [
+        "Purim",
+        "Páscoa",
+        "Pentecostes",
+        "Tabernáculos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-080",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta do Antigo Testamento anunciou a queda da cidade de Nínive décadas após o arrependimento ocorrido nos dias de Jonas?",
+      "opcoes": [
+        "Naum",
+        "Joel",
+        "Amós",
+        "Ageu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-081",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta do Antigo Testamento inicia seu livro descrevendo uma devastadora praga de gafanhotos e depois anuncia o derramamento do Espírito?",
+      "opcoes": [
+        "Joel",
+        "Obadias",
+        "Habacuque",
+        "Malaquias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-082",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual livro profético do Antigo Testamento está registrada a frase \"o justo viverá pela sua fé\", citada posteriormente por Paulo?",
+      "opcoes": [
+        "Habacuque",
+        "Sofonias",
+        "Naum",
+        "Ageu"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-083",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei babilônio deu um banquete usando os vasos sagrados do Templo de Jerusalém e viu uma mão escrever na parede?",
+      "opcoes": [
+        "Belsazar",
+        "Nabucodonosor",
+        "Ciro",
+        "Dario"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-084",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem foi o último rei de Judá antes da destruição de Jerusalém e do primeiro Templo pelos babilônios?",
+      "opcoes": [
+        "Zedequias",
+        "Josias",
+        "Manassés",
+        "Ezequias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-085",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual comandante militar foi ungido por um discípulo de Eliseu para reinar sobre Israel e eliminar a casa de Acabe e Jezabel?",
+      "opcoes": [
+        "Jeú",
+        "Onri",
+        "Benaia",
+        "Abner"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-086",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da esposa de Davi, filha do rei Saul, que o ajudou a fugir por uma janela quando Saul tentou matá-lo?",
+      "opcoes": [
+        "Mical",
+        "Abigail",
+        "Bate-Seba",
+        "Tamar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-087",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do filho de Jônatas, neto coxo de Saul, a quem Davi convidou para comer continuamente à mesa real?",
+      "opcoes": [
+        "Mefibosete",
+        "Absalão",
+        "Isbosete",
+        "Adonias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-088",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quem foi o primeiro rei do Reino do Sul (Judá) logo após a divisão das tribos depois da morte de Salomão?",
+      "opcoes": [
+        "Roboão",
+        "Jeroboão I",
+        "Acabe",
+        "Asa"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-089",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei de Salém e sacerdote do Deus Altíssimo abençoou Abraão com pão e vinho em Gênesis 14?",
+      "opcoes": [
+        "Melquisedeque",
+        "Jetro",
+        "Balaão",
+        "Abimeleque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-090",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Perto de qual cidade ficava a caverna de Macpela, comprada por Abraão para sepultar Sara?",
+      "opcoes": [
+        "Hebrom",
+        "Betel",
+        "Siquém",
+        "Berseba"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-091",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual nome Jacó deu ao lugar onde sonhou com a escada que chegava ao céu, significando \"casa de Deus\"?",
+      "opcoes": [
+        "Betel",
+        "Peniel",
+        "Hebrom",
+        "Siló"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-092",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Junto a qual rio o profeta Ezequiel teve suas visões iniciais enquanto vivia no exílio babilônico?",
+      "opcoes": [
+        "Rio Quebar",
+        "Rio Jordão",
+        "Rio Nilo",
+        "Rio Jaboque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-093",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual juiz de Israel fez um voto precipitado antes da batalha contra os amonitas, prometendo oferecer o que primeiro saísse de sua casa?",
+      "opcoes": [
+        "Jefté",
+        "Gideão",
+        "Sansão",
+        "Baraque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-094",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual livro do Antigo Testamento significa literalmente \"segunda lei\", reunindo os discursos finais de Moisés antes da entrada em Canaã?",
+      "opcoes": [
+        "Deuteronômio",
+        "Levítico",
+        "Números",
+        "Êxodo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-095",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual livro do Antigo Testamento concentra principalmente as leis sacerdotais, os sacrifícios e as normas de santidade para os levitas?",
+      "opcoes": [
+        "Levítico",
+        "Deuteronômio",
+        "Números",
+        "Josué"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-096",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do filho de Moisés e Zípora cujo nome significa \"peregrino em terra estrangeira\"?",
+      "opcoes": [
+        "Gérson",
+        "Eliezer",
+        "Nadabe",
+        "Fineias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-097",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual casal da Igreja primitiva morreu repentinamente após mentir sobre o valor da venda de uma propriedade em Atos 5?",
+      "opcoes": [
+        "Ananias e Safira",
+        "Áquila e Priscila",
+        "Zacarias e Isabel",
+        "Abraão e Sara"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-098",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual pregador eloquente, natural de Alexandria e versado nas Escrituras, atuou em Éfeso e Corinto, sendo mencionado em 1 Coríntios?",
+      "opcoes": [
+        "Apolo",
+        "Silas",
+        "Barnabé",
+        "Tito"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-099",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual mestre fariseu, professor do jovem Saulo de Tarso, aconselhou prudência ao Sinédrio quanto aos apóstolos em Atos 5?",
+      "opcoes": [
+        "Gamaliel",
+        "Nicodemos",
+        "Caifás",
+        "Anás"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-100",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual governador romano da Judeia manteve Paulo preso em Cesareia por dois anos, esperando receber suborno?",
+      "opcoes": [
+        "Félix",
+        "Pôncio Pilatos",
+        "Festo",
+        "Gálio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-101",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual cidade da Macedônia Paulo e Silas foram presos antes de um terremoto abrir as portas da prisão à meia-noite?",
+      "opcoes": [
+        "Filipos",
+        "Tessalônica",
+        "Corinto",
+        "Éfeso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-102",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual epístola Paulo afirma que \"o justo viverá pela fé\" e expõe sistematicamente a doutrina da justificação pela fé?",
+      "opcoes": [
+        "Romanos",
+        "Efésios",
+        "Colossenses",
+        "Filipenses"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-103",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual epístola escrita por Paulo na prisão ficou conhecida como a \"epístola da alegria\"?",
+      "opcoes": [
+        "Filipenses",
+        "Gálatas",
+        "Hebreus",
+        "Judas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-104",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em Gálatas 5:22, quais são os três primeiros atributos listados no \"fruto do Espírito\"?",
+      "opcoes": [
+        "Amor, alegria (gozo) e paz",
+        "Fé, esperança e amor",
+        "Sabedoria, força e coragem",
+        "Oração, jejum e esmola"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-105",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual epístola de Paulo aparece a descrição completa da \"armadura de Deus\" (cinturão da verdade, couraça da justiça, escudo da fé etc.)?",
+      "opcoes": [
+        "Efésios",
+        "Colossenses",
+        "1 Tessalonicenses",
+        "Romanos"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-106",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da outra nora moabita de Noemi que decidiu retornar à sua própria terra quando Noemi se despediu (em contraste com Rute)?",
+      "opcoes": [
+        "Orfa",
+        "Tamar",
+        "Raabe",
+        "Dalila"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-107",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "A qual profeta do Antigo Testamento é tradicionalmente atribuída a autoria do livro de Lamentações?",
+      "opcoes": [
+        "Jeremias",
+        "Isaías",
+        "Ezequiel",
+        "Oseias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-108",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual cidade foi construída e escolhida como capital do Reino do Norte (Israel) pelo rei Onri (1 Reis 16:24)?",
+      "opcoes": [
+        "Samaria",
+        "Hebrom",
+        "Jericó",
+        "Berseba"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-109",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do marido da juíza e profetisa Débora, citado em Juízes 4:4?",
+      "opcoes": [
+        "Lapidote",
+        "Baraque",
+        "Elimeleque",
+        "Jessé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-110",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual mulher derrotou o general cananeu Sísera dentro de uma tenda utilizando uma estaca (Juízes 4:21)?",
+      "opcoes": [
+        "Jael",
+        "Débora",
+        "Miriã",
+        "Abigail"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-111",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Segundo 1 Samuel 17:4, de qual cidade filisteia era natural o gigante Golias?",
+      "opcoes": [
+        "Gate",
+        "Gaza",
+        "Asdode",
+        "Ecrom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-112",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual caverna Davi se escondeu de Saul e reuniu cerca de quatrocentos homens aflitos e endividados (1 Samuel 22:1-2)?",
+      "opcoes": [
+        "Caverna de Adulão",
+        "Caverna de Macpela",
+        "Caverna de En-Gedi",
+        "Caverna de Hebrom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-113",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei de Israel consultou a médium (feiticeira) de En-Dor antes de sua última batalha contra os filisteus (1 Samuel 28)?",
+      "opcoes": [
+        "Saul",
+        "Davi",
+        "Acabe",
+        "Jeroboão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-114",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual monte o rei Saul e seu filho Jônatas morreram na batalha contra os filisteus (1 Samuel 31)?",
+      "opcoes": [
+        "Monte Gilboa",
+        "Monte Carmelo",
+        "Monte Tabor",
+        "Monte Nebo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-115",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rainha persa foi deposta pelo rei Assuero antes de Ester ser escolhida em seu lugar?",
+      "opcoes": [
+        "Vasti",
+        "Atalia",
+        "Jezabel",
+        "Hadassa"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-116",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual é o nome bíblico do rei persa que se casou com Ester, historicamente identificado como Xerxes I?",
+      "opcoes": [
+        "Assuero",
+        "Ciro",
+        "Dario",
+        "Artaxerxes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-117",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quais eram os dois principais opositores citados em Neemias 2:10 e 4 que tentaram impedir a reconstrução dos muros de Jerusalém?",
+      "opcoes": [
+        "Sambalate e Tobias",
+        "Hamã e Zeresh",
+        "Demétrio e Alexandre",
+        "Ananias e Safira"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-118",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta pós-exílico registrou visões do candelabro de ouro e duas oliveiras e profetizou que o rei entraria montado em um jumentinho (Zacarias 9:9)?",
+      "opcoes": [
+        "Zacarias",
+        "Ageu",
+        "Sofonias",
+        "Naum"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-119",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual profeta contemporâneo do rei Josias anunciou o grande \"Dia do Senhor\" (Sofonias 1:1 e 1:14)?",
+      "opcoes": [
+        "Sofonias",
+        "Joel",
+        "Obadias",
+        "Daniel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-120",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Na bênção de Jacó em Gênesis 49:10, a qual filho foi prometido que \"o cetro não se arredará\" dele, apontando para a realeza?",
+      "opcoes": [
+        "Judá",
+        "José",
+        "Rúben",
+        "Benjamim"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-121",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quais eram os nomes dos dois filhos mais velhos de Arão que morreram por oferecer \"fogo estranho\" diante do Senhor (Levítico 10:1-2)?",
+      "opcoes": [
+        "Nadabe e Abiú",
+        "Eleazar e Itamar",
+        "Fineias e Hofni",
+        "Gérson e Eliezer"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-122",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual filho primogênito de José recebeu a bênção secundária de Jacó quando o patriarca cruzou as mãos em Gênesis 48?",
+      "opcoes": [
+        "Manassés",
+        "Benjamim",
+        "Dã",
+        "Naftali"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-123",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome da única filha mulher mencionada de Jacó, nascida de Lia (Gênesis 30:21)?",
+      "opcoes": [
+        "Diná",
+        "Tamar",
+        "Raabe",
+        "Rebeca"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-124",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual dos quatro Evangelhos inclui as parábolas do Bom Samaritano e do Filho Pródigo, exclusivas dele?",
+      "opcoes": [
+        "Lucas",
+        "Mateus",
+        "Marcos",
+        "João"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-125",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual cidade Jesus ressuscitou o filho único de uma viúva quando o cortejo fúnebre saía pelo portão (Lucas 7:11-15)?",
+      "opcoes": [
+        "Naim",
+        "Caná",
+        "Betsaida",
+        "Belém"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-126",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual povoado Jesus curou o cego em duas etapas — primeiro vendo homens como árvores que andam e depois claramente (Marcos 8:22-26)?",
+      "opcoes": [
+        "Betsaida",
+        "Jericó",
+        "Cafarnaum",
+        "Nazaré"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-127",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Para qual aldeia dois discípulos caminhavam no domingo da ressurreição quando Jesus se juntou a eles sem ser inicialmente reconhecido (Lucas 24:13)?",
+      "opcoes": [
+        "Emaús",
+        "Betânia",
+        "Nazaré",
+        "Hebrom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-128",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual procurador romano sucedeu a Félix na Judeia e enviou Paulo a Roma depois de o apóstolo apelar para César (Atos 25)?",
+      "opcoes": [
+        "Pórcio Festo",
+        "Pôncio Pilatos",
+        "Gálio",
+        "Herodes Agripa I"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-129",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Diante de qual rei Paulo discursou, levando-o a responder: \"Por pouco me persuades a me tornar cristão\" (Atos 26:28)?",
+      "opcoes": [
+        "Rei Agripa (Herodes Agripa II)",
+        "Herodes, o Grande",
+        "Herodes Antipas",
+        "César Nero"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-130",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em Atos 16:30, qual pergunta o carcereiro de Filipos fez a Paulo e Silas logo após o terremoto que abriu a prisão?",
+      "opcoes": [
+        "\"Senhores, que é necessário que eu faça para me salvar?\"",
+        "\"Para onde foram os outros prisioneiros?\"",
+        "\"Quem abriu as portas desta prisão?\"",
+        "\"Qual é o nome do governador de Roma?\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-131",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual epístola do Novo Testamento afirma que \"a fé, se não tiver obras, é morta em si mesma\" (capítulo 2:17)?",
+      "opcoes": [
+        "Tiago",
+        "Romanos",
+        "Gálatas",
+        "Filemom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-132",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Além do Evangelho de Lucas, qual outro livro do Novo Testamento foi dedicado a \"Teófilo\" (Atos 1:1)?",
+      "opcoes": [
+        "Atos dos Apóstolos",
+        "Romanos",
+        "Hebreus",
+        "1 Pedro"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-133",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Quais duas igrejas (cidades) receberam duas epístolas cada uma de Paulo no Novo Testamento (excluindo as cartas individuais)?",
+      "opcoes": [
+        "Corinto e Tessalônica",
+        "Éfeso e Filipos",
+        "Roma e Gálatas",
+        "Colossos e Creta"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-134",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Segundo 1 Pedro 5:12, por intermédio de qual companheiro o apóstolo Pedro escreveu sua primeira epístola?",
+      "opcoes": [
+        "Silvano (Silas)",
+        "Marcos",
+        "Lucas",
+        "Barnabé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-135",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual companheiro de Paulo adoeceu quase até a morte ao levar ajuda dos filipenses ao apóstolo preso (Filipenses 2:25-30)?",
+      "opcoes": [
+        "Epafrodito",
+        "Timóteo",
+        "Tito",
+        "Onesíforo"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-136",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual livro profético do Antigo Testamento Deus se dirige ao profeta como \"filho do homem\" mais de 90 vezes?",
+      "opcoes": [
+        "Ezequiel",
+        "Isaías",
+        "Jeremias",
+        "Daniel"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-137",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual rei da Assíria sitiou Jerusalém nos dias do rei Ezequias e do profeta Isaías, tendo seu exército derrotado pelo anjo do Senhor (2 Reis 19)?",
+      "opcoes": [
+        "Senaqueribe",
+        "Nabucodonosor",
+        "Ciro",
+        "Tiglate-Pileser"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-138",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Segundo Gênesis 25:26, o que significava o nome \"Jacó\" em referência ao modo como ele nasceu?",
+      "opcoes": [
+        "\"Aquele que segura o calcanhar\" (suplantador)",
+        "\"Pai de muitos povos\"",
+        "\"Homem ruivo\"",
+        "\"Luta com Deus\""
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-139",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual nome Jacó deu ao lugar junto ao ribeiro de Jaboque onde lutou até o amanhecer, dizendo \"vi a Deus face a face\" (Gênesis 32:30)?",
+      "opcoes": [
+        "Peniel",
+        "Betel",
+        "Siquém",
+        "Berseba"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-140",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Segundo Êxodo 31:2-3, qual artesão da tribo de Judá Deus encheu de seu Espírito para liderar a confecção do Tabernáculo e da Arca da Aliança?",
+      "opcoes": [
+        "Bezalel",
+        "Hur",
+        "Arão",
+        "Nadabe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-141",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em Números 12, quais dois irmãos de Moisés criticaram seu casamento com uma mulher cuxita, resultando na lepra temporária de Miriã?",
+      "opcoes": [
+        "Arão e Miriã",
+        "Nadabe e Abiú",
+        "Eleazar e Itamar",
+        "Josué e Calebe"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-142",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual cidade tornou-se a sede do Tabernáculo durante grande parte do período dos juízes, após a conquista de Canaã (Josué 18:1)?",
+      "opcoes": [
+        "Siló",
+        "Jericó",
+        "Hebrom",
+        "Samaria"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-143",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do pai do profeta Isaías, mencionado em Isaías 1:1?",
+      "opcoes": [
+        "Amoz",
+        "Amós",
+        "Hilquias",
+        "Buzi"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-144",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual cidade da Judeia Davi reinou sobre a tribo de Judá por sete anos e meio antes de governar todo o Israel em Jerusalém (2 Samuel 2:1-4; 5:5)?",
+      "opcoes": [
+        "Hebrom",
+        "Belém",
+        "Siquém",
+        "Gilgal"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-145",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual era o nome do general israelita que inicialmente apoiou Isbosete, filho de Saul, antes de tentar aliar-se a Davi e ser morto por Joabe (2 Samuel 3)?",
+      "opcoes": [
+        "Abner",
+        "Amasa",
+        "Benaia",
+        "Asael"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-146",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em Marcos 3:17, qual sobrenome aramaico Jesus deu aos irmãos Tiago e João, traduzido como \"Filhos do Trovão\"?",
+      "opcoes": [
+        "Boanerges",
+        "Cefas",
+        "Bartolomeu",
+        "Iscariotes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-147",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Qual mulher de Betânia ungiu os pés de Jesus com um perfume caro de nardo puro e os enxugou com seus cabelos (João 12:3)?",
+      "opcoes": [
+        "Maria (irmã de Marta e Lázaro)",
+        "Maria Madalena",
+        "Marta",
+        "Salomé"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-148",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual festa judaica Jesus proclamou no Templo: \"Se alguém tem sede, venha a mim e beba\" (João 7:37)?",
+      "opcoes": [
+        "Festa dos Tabernáculos",
+        "Festa da Páscoa",
+        "Festa de Purim",
+        "Festa de Pentecostes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-149",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Segundo Atos 18:2, de qual cidade o imperador romano Cláudio expulsou os judeus, fazendo com que Áquila e Priscila fossem para Corinto?",
+      "opcoes": [
+        "Roma",
+        "Atenas",
+        "Jerusalém",
+        "Éfeso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-I-150",
+      "categoria": "Bíblicas",
+      "dificuldade": "INTERMEDIÁRIA",
+      "pergunta": "Em qual epístola de Paulo são mencionadas as duas mulheres Evódia e Síntique, exortadas a viver em harmonia no Senhor (capítulo 4:2)?",
+      "opcoes": [
+        "Filipenses",
+        "Efésios",
+        "Colossenses",
+        "1 Coríntios"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-001",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "No texto hebraico original, em qual livro narrativo do Antigo Testamento o nome de Deus não é mencionado diretamente?",
+      "opcoes": [
+        "Ester",
+        "Rute",
+        "Neemias",
+        "Lamentações"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-002",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do sumo sacerdote em exercício que presidia o Sinédrio quando Jesus foi interrogado antes da crucificação?",
+      "opcoes": [
+        "Caifás",
+        "Anás",
+        "Gamaliel",
+        "Ananias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-003",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Quem foi escolhido pelos apóstolos para ocupar o lugar deixado por Judas Iscariotes entre os Doze, segundo Atos 1?",
+      "opcoes": [
+        "Matias",
+        "Barsabás (Justo)",
+        "Barnabé",
+        "Silas"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-004",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo o livro de Gênesis, qual personagem bíblico teve a vida mais longa registrada, vivendo 969 anos?",
+      "opcoes": [
+        "Matusalém",
+        "Jarede",
+        "Enoque",
+        "Lameque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-005",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em qual cidade os discípulos de Jesus foram chamados de \"cristãos\" pela primeira vez, segundo Atos 11:26?",
+      "opcoes": [
+        "Antioquia",
+        "Éfeso",
+        "Corinto",
+        "Jerusalém"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-006",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do escriba que redigiu a Epístola aos Romanos ditada por Paulo, conforme Romanos 16:22?",
+      "opcoes": [
+        "Tércio",
+        "Tíquico",
+        "Trófimo",
+        "Sóstenes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-007",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome da profetisa consultada pelo rei Josias após o achado do Livro da Lei no Templo, em 2 Reis 22:14?",
+      "opcoes": [
+        "Hulda",
+        "Débora",
+        "Ana",
+        "Miriã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-008",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual profeta do Antigo Testamento recebeu a ordem de se casar com Gômer como símbolo da infidelidade espiritual de Israel?",
+      "opcoes": [
+        "Oseias",
+        "Amós",
+        "Joel",
+        "Obadias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-009",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do ourives de Éfeso que incitou um tumulto no teatro da cidade contra Paulo em defesa do culto a Ártemis?",
+      "opcoes": [
+        "Demétrio",
+        "Alexandre",
+        "Himeneu",
+        "Diótrefes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-010",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do servo do sumo sacerdote cuja orelha direita foi cortada por Pedro no jardim do Getsêmani, segundo o Evangelho de João?",
+      "opcoes": [
+        "Malco",
+        "Barrabás",
+        "Rufo",
+        "Estêvão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-011",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em qual cidade da Ásia Menor ficava a igreja reprovada no livro de Apocalipse por ser \"morna\" — nem fria nem quente?",
+      "opcoes": [
+        "Laodiceia",
+        "Tiatira",
+        "Sardes",
+        "Esmirna"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-012",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo Atos 28:1, em qual ilha o apóstolo Paulo naufragou a caminho de Roma, onde foi picado por uma víbora sem sofrer dano?",
+      "opcoes": [
+        "Malta",
+        "Creta",
+        "Chipre",
+        "Rodes"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-013",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual juiz de Israel, descrito como canhoto, matou Eglom, rei de Moabe, segundo Juízes 3?",
+      "opcoes": [
+        "Eúde",
+        "Otniel",
+        "Sangar",
+        "Jefté"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-014",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Além de Natã, qual profeta conhecido como \"vidente de Davi\" apresentou ao rei três opções de castigo após o censo de Israel em 2 Samuel 24?",
+      "opcoes": [
+        "Gade",
+        "Aías",
+        "Micaías",
+        "Semaías"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-015",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual rei de Judá teve o reinado mais longo registrado na Bíblia, governando 55 anos em Jerusalém?",
+      "opcoes": [
+        "Manassés",
+        "Uzias",
+        "Salomão",
+        "Ezequias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-016",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do pai de Noé, que viveu 777 anos segundo o livro de Gênesis?",
+      "opcoes": [
+        "Lameque",
+        "Matusalém",
+        "Enoque",
+        "Jarede"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-017",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em qual livro profético do Antigo Testamento aparece a promessa de que a glória da última casa (o segundo Templo) seria maior que a da primeira?",
+      "opcoes": [
+        "Ageu",
+        "Zacarias",
+        "Malaquias",
+        "Esdras"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-018",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome da única mulher que governou o Reino de Judá de forma efetiva (como rainha usurpadora) após a morte de seu filho Acazias?",
+      "opcoes": [
+        "Atalia",
+        "Jezabel",
+        "Maaca",
+        "Zíbia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-019",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do servo etíope que resgatou o profeta Jeremias de uma cisterna lamacenta, segundo Jeremias 38?",
+      "opcoes": [
+        "Ebede-Meleque",
+        "Baruque",
+        "Gedalias",
+        "Safã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-020",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do escriba fiel que escreveu o rolo com as profecias ditadas por Jeremias, conforme Jeremias 36?",
+      "opcoes": [
+        "Baruque",
+        "Tércio",
+        "Esdras",
+        "Safã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-021",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em Atos 19:29, quais dois companheiros macedônios de Paulo foram agarrados e arrastados ao teatro de Éfeso durante o tumulto dos artífices?",
+      "opcoes": [
+        "Gaio e Aristarco",
+        "Silas e Timóteo",
+        "Áquila e Apolo",
+        "Trófimo e Tíquico"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-022",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Junto a qual ribeiro o profeta Elias se escondeu e foi alimentado por corvos durante a seca em Israel, segundo 1 Reis 17?",
+      "opcoes": [
+        "Ribeiro de Querite",
+        "Ribeiro de Cedrom",
+        "Ribeiro de Jaboque",
+        "Ribeiro de Quisom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-023",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Para qual cidade da Fenícia (perto de Sidom) Deus enviou o profeta Elias para ser sustentado por uma viúva durante a seca?",
+      "opcoes": [
+        "Sarepta",
+        "Naim",
+        "Caná",
+        "Betsaida"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-024",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual sacerdote fiel atuou ao lado de Abiatar durante o reinado de Davi e foi confirmado por Salomão como sumo sacerdote único?",
+      "opcoes": [
+        "Zadoque",
+        "Anás",
+        "Eli",
+        "Hilquias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-025",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo 1 Coríntios 1:11, membros da casa de qual mulher informaram a Paulo sobre as divisões na igreja de Corinto?",
+      "opcoes": [
+        "Cloé",
+        "Lídia",
+        "Febe",
+        "Priscila"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-026",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual cristão de Éfeso acompanhou Paulo a Jerusalém e teve sua suposta entrada no Templo usada como motivo do tumulto que levou à prisão do apóstolo (Atos 21:29)?",
+      "opcoes": [
+        "Trófimo",
+        "Tíquico",
+        "Epafrodito",
+        "Aristarco"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-027",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em qual cidade grega Paulo foi levado ao tribunal do procônsul romano Gálio, que se recusou a julgar disputas religiosas judaicas (Atos 18)?",
+      "opcoes": [
+        "Corinto",
+        "Atenas",
+        "Tessalônica",
+        "Éfeso"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-028",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo Romanos 16:1, qual diaconisa (serva) da igreja de Cencreia Paulo recomendou aos cristãos de Roma?",
+      "opcoes": [
+        "Febe",
+        "Priscila",
+        "Júnia",
+        "Lídia"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-029",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual conselheiro sábio de Davi apoiou a rebelião de Absalão e, ao ver seu plano preterido pelo de Husai, tirou a própria vida (2 Samuel 17)?",
+      "opcoes": [
+        "Aitofel",
+        "Joabe",
+        "Ziba",
+        "Simei"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-030",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual profeta recebeu a ordem de não chorar nem fazer luto público pela morte de sua esposa, servindo de sinal ao povo exilado (Ezequiel 24)?",
+      "opcoes": [
+        "Ezequiel",
+        "Jeremias",
+        "Oseias",
+        "Isaías"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-031",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual foi o primeiro juiz de Israel mencionado no livro de Juízes, sobrinho de Calebe, que libertou o povo de Cusã-Risataim?",
+      "opcoes": [
+        "Otniel",
+        "Eúde",
+        "Sangar",
+        "Baraque"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-032",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual juiz de Israel matou seiscentos filisteus com uma aguilhada de bois, segundo Juízes 3:31?",
+      "opcoes": [
+        "Sangar",
+        "Otniel",
+        "Tola",
+        "Jair"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-033",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em Neemias 2:1, em que mês do calendário judaico Neemias apresentou seu pedido ao rei Artaxerxes para reconstruir Jerusalém?",
+      "opcoes": [
+        "Nisã",
+        "Quisleu",
+        "Elul",
+        "Adar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-034",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual é o primeiro rio mencionado na descrição do Jardim do Éden em Gênesis 2:11, que rodeia a terra de Havilá?",
+      "opcoes": [
+        "Pisom",
+        "Giom",
+        "Tigre (Hidequel)",
+        "Quebar"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-035",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual rei da Babilônia libertou o rei Joaquim de Judá da prisão e lhe concedeu lugar de honra à sua mesa (2 Reis 25:27)?",
+      "opcoes": [
+        "Evil-Merodaque",
+        "Nabopolassar",
+        "Belsazar",
+        "Nabonido"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-036",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual rei de Judá foi atingido pela lepra após tentar queimar incenso no altar do Templo, função exclusiva dos sacerdotes (2 Crônicas 26:16-21)?",
+      "opcoes": [
+        "Uzias (Azarias)",
+        "Acaz",
+        "Josias",
+        "Roboão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-037",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do sumo sacerdote que encontrou o Livro da Lei no Templo durante o reinado de Josias (2 Reis 22:8)?",
+      "opcoes": [
+        "Hilquias",
+        "Zadoque",
+        "Abiú",
+        "Safã"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-038",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do avô do rei Davi, filho de Boaz e Rute (Rute 4:21-22)?",
+      "opcoes": [
+        "Obede",
+        "Jessé",
+        "Naassom",
+        "Perez"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-039",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo Atos 13:7-12, qual era o nome do procônsul romano de Chipre que se converteu após o episódio com Elimas?",
+      "opcoes": [
+        "Sérgio Paulo",
+        "Pórcio Festo",
+        "Gálio",
+        "Cláudio Lísias"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-040",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em Atos 13:6-8, qual era o nome do falso profeta e mago judeu de Pafos (também chamado Elimas) que resistiu a Barnabé e Paulo?",
+      "opcoes": [
+        "Barjesus",
+        "Simão, o Mago",
+        "Alexandre",
+        "Esceva"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-041",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Segundo Atos 21:16, na casa de qual \"antigo discípulo\" de Chipre Paulo ficou hospedado ao subir para Jerusalém?",
+      "opcoes": [
+        "Mnasom",
+        "Cornélio",
+        "Ágabo",
+        "Jasom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-042",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual profeta cristão vindo da Judeia predisse uma grande fome nos dias do imperador Cláudio e depois amarrou o cinto de Paulo em Cesareia (Atos 11:28; 21:10)?",
+      "opcoes": [
+        "Ágabo",
+        "Ananias",
+        "Barnabé",
+        "Simeão"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-043",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em qual salmo messiânico o nome de Melquisedeque reaparece com a promessa \"Tu és sacerdote para sempre, segundo a ordem de Melquisedeque\"?",
+      "opcoes": [
+        "Salmo 110 (verso 4)",
+        "Salmo 23 (verso 1)",
+        "Salmo 51 (verso 10)",
+        "Salmo 91 (verso 1)"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-044",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em Atos 17:34, qual membro do Areópago em Atenas converteu-se após o discurso de Paulo, junto com uma mulher chamada Dâmaris?",
+      "opcoes": [
+        "Dionísio",
+        "Crispo",
+        "Sóstenes",
+        "Tíquico"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-045",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual juiz de Israel teve trinta filhos que montavam trinta jumentos e governavam trinta cidades, segundo Juízes 10:3-4?",
+      "opcoes": [
+        "Jair",
+        "Tola",
+        "Ibzã",
+        "Elom"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-046",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome da mulher com quem Abraão se casou após a morte de Sara, citada em Gênesis 25:1?",
+      "opcoes": [
+        "Quetura",
+        "Milca",
+        "Rebeca",
+        "Maaca"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-047",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em Josué 7, qual homem da tribo de Judá escondeu uma capa babilônica, prata e uma barra de ouro do despojo de Jericó, causando a derrota de Israel em Ai?",
+      "opcoes": [
+        "Acã",
+        "Coré",
+        "Dã",
+        "Zerá"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-048",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do centurião romano encarregado de escoltar o apóstolo Paulo na viagem marítima para Roma (Atos 27:1)?",
+      "opcoes": [
+        "Júlio",
+        "Cornélio",
+        "Cláudio Lísias",
+        "Alexandre"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-049",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Qual era o nome do escriba (secretário) real do rei Josias a quem o sumo sacerdote Hilquias entregou o Livro da Lei recém-encontrado no Templo (2 Reis 22:8)?",
+      "opcoes": [
+        "Safã",
+        "Baruque",
+        "Gedalias",
+        "Tércio"
+      ],
+      "respostaCorretaIndex": 0
+    },
+    {
+      "id": "BIB-D-050",
+      "categoria": "Bíblicas",
+      "dificuldade": "DIFÍCIL",
+      "pergunta": "Em 2 Samuel 15:32-37 e 17:7, qual amigo leal de Davi fingiu apoiar Absalão em Jerusalém para anular o conselho de Aitofel?",
+      "opcoes": [
+        "Husai (o arquita)",
+        "Ziba",
+        "Simei",
+        "Abisai"
+      ],
+      "respostaCorretaIndex": 0
     }
   ]
 }

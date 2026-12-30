@@ -33,6 +33,7 @@ import {
   createPostInFirestore,
   createStoryInFirestore,
   deletePostInFirestore,
+  markDmThreadReadInFirestore,
   saveUserFollowingToFirestore,
   sendDmMessagesToFirestore,
   subscribeToFollowGraph,
@@ -922,6 +923,20 @@ export function NutiumScreen({
       if (unsubFollows) unsubFollows();
     };
   }, []);
+
+  // Live mark incoming DM messages as read while viewing an open 1-on-1 chat
+  useEffect(() => {
+    if (view !== 'chat' || !activeContactId) return;
+    const current = contacts.find((c) => c.id === activeContactId);
+    if (!current || current.isGroup) return;
+    const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
+    if (!hasUnreadIncoming) return;
+    const session = loadSession();
+    const myId = session ? session.userId || `user-${session.createdAt}` : '';
+    if (myId) {
+      void markDmThreadReadInFirestore(myId, activeContactId);
+    }
+  }, [view, activeContactId, contacts]);
 
   // Connect to Firebase Auth + real-time Cloud Firestore (`posts`, `nutium_stories`, `nutium_dm__*`)
   useEffect(() => {
@@ -2061,6 +2076,11 @@ export function NutiumScreen({
           : c,
       ),
     );
+    const session = loadSession();
+    const myId = session ? session.userId || `user-${session.createdAt}` : '';
+    if (myId) {
+      void markDmThreadReadInFirestore(myId, contactId);
+    }
     setView('chat');
   }
 
@@ -2241,7 +2261,7 @@ export function NutiumScreen({
           senderName: mySenderName,
           text: m.text,
           createdAt: m.createdAt,
-          images: m.images,
+          ...(m.images && m.images.length > 0 ? { images: m.images } : {}),
           read: false,
         })),
       );

@@ -6,6 +6,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   type Unsubscribe,
@@ -222,8 +223,23 @@ export async function createStoryInFirestore(story: FirestoreStory): Promise<boo
 }
 
 export function buildDmDocId(citizenA: string, citizenB: string): string {
-  const sorted = [citizenA, citizenB].sort();
+  const sorted = [citizenA.trim(), citizenB.trim()].sort();
   return `nutium_dm__${sorted[0]}__${sorted[1]}`;
+}
+
+function sanitizeDmMessage(m: FirestoreDmMessage): FirestoreDmMessage {
+  const clean: FirestoreDmMessage = {
+    id: String(m.id),
+    senderCitizenId: String(m.senderCitizenId),
+    senderName: String(m.senderName || 'Usuário'),
+    text: String(m.text || ''),
+    createdAt: typeof m.createdAt === 'number' ? m.createdAt : Date.now(),
+    read: Boolean(m.read),
+  };
+  if (Array.isArray(m.images) && m.images.length > 0) {
+    clean.images = m.images.filter((img): img is string => typeof img === 'string' && img.length > 0);
+  }
+  return clean;
 }
 
 /**
@@ -234,6 +250,7 @@ export function subscribeToUserDms(
   myCitizenId: string,
   onThreads: (threads: FirestoreDmThread[]) => void,
 ): Unsubscribe {
+  const cleanMe = myCitizenId.trim();
   return onSnapshot(
     collection(db, 'app_state'),
     (snapshot) => {
@@ -241,8 +258,10 @@ export function subscribeToUserDms(
       snapshot.docs.forEach((d) => {
         if (!d.id.startsWith('nutium_dm__')) return;
         const data = d.data() as Partial<FirestoreDmThread>;
-        const participants = Array.isArray(data.participants) ? data.participants : [];
-        if (!participants.includes(myCitizenId)) return;
+        const participants = Array.isArray(data.participants)
+          ? data.participants.map((p) => String(p).trim())
+          : [];
+        if (!participants.includes(cleanMe)) return;
         threads.push({
           chatId: d.id,
           participants,
@@ -263,36 +282,79 @@ export async function sendDmMessagesToFirestore(
   otherCitizenId: string,
   newMessages: FirestoreDmMessage[],
 ): Promise<boolean> {
-  if (!myCitizenId || !otherCitizenId || newMessages.length === 0) return false;
+  const cleanMe = myCitizenId.trim();
+  const cleanOther = otherCitizenId.trim();
+  if (!cleanMe || !cleanOther || cleanMe === cleanOther || newMessages.length === 0) return false;
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
-    const docId = buildDmDocId(myCitizenId, otherCitizenId);
+    const docId = buildDmDocId(cleanMe, cleanOther);
     const ref = doc(db, 'app_state', docId);
-    const snap = await getDoc(ref);
-    const existing: FirestoreDmMessage[] =
-      snap.exists() && Array.isArray(snap.data()?.messages)
-        ? (snap.data().messages as FirestoreDmMessage[])
-        : [];
-    const existingIds = new Set(existing.map((m) => m.id));
-    const merged = [
-      ...existing,
-      ...newMessages.filter((m) => !existingIds.has(m.id)),
-    ].slice(-80);
-    await setDoc(
-      ref,
-      {
-        chatId: docId,
-        participants: [myCitizenId, otherCitizenId].sort(),
-        messages: merged,
-        updatedAt: Date.now(),
-      },
-      { merge: true },
-    );
+    const sanitizedNew = newMessages.map(sanitizeDmMessage);
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const existing: FirestoreDmMessage[] =
+        snap.exists() && Array.isArray(snap.data()?.messages)
+          ? (snap.data().messages as FirestoreDmMessage[]).map(sanitizeDmMessage)
+          : [];
+      const existingIds = new Set(existing.map((m) => m.id));
+      const merged = [
+        ...existing,
+        ...sanitizedNew.filter((m) => !existingIds.has(m.id)),
+      ]
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .slice(-100);
+
+      tx.set(
+        ref,
+        {
+          chatId: docId,
+          participants: [cleanMe, cleanOther].sort(),
+          messages: merged,
+          updatedAt: Date.now(),
+        },
+        { merge: true },
+      );
+    });
     return true;
   } catch (err) {
-    console.warn('[Traditio Firestore] Erro ao enviar mensagem:', err);
+    console.error('[Traditio Firestore] Erro ao enviar mensagem:', err);
     return false;
+  }
+}
+
+export async function markDmThreadReadInFirestore(
+  myCitizenId: string,
+  otherCitizenId: string,
+): Promise<void> {
+  const cleanMe = myCitizenId.trim();
+  const cleanOther = otherCitizenId.trim();
+  if (!cleanMe || !cleanOther || cleanMe === cleanOther) return;
+  const user = await ensureFirebaseAuth();
+  if (!user) return;
+  try {
+    const docId = buildDmDocId(cleanMe, cleanOther);
+    const ref = doc(db, 'app_state', docId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const existing: FirestoreDmMessage[] = Array.isArray(snap.data()?.messages)
+        ? (snap.data().messages as FirestoreDmMessage[])
+        : [];
+      let changed = false;
+      const updated = existing.map((m) => {
+        if (m.senderCitizenId !== cleanMe && !m.read) {
+          changed = true;
+          return sanitizeDmMessage({ ...m, read: true });
+        }
+        return sanitizeDmMessage(m);
+      });
+      if (!changed) return;
+      tx.set(ref, { messages: updated, updatedAt: Date.now() }, { merge: true });
+    });
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao marcar leitura:', err);
   }
 }
 

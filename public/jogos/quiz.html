@@ -1080,7 +1080,7 @@
 
       async function loadQuestionBanks() {
         try {
-          const res = await fetch('/jogos/perguntas-biblicas.json?v=1');
+          const res = await fetch('/jogos/perguntas-biblicas.json?v=2');
           if (res.ok) {
             const data = await res.json();
             banks.biblical = extractQuestionsArray(data).filter(
