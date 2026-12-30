@@ -649,6 +649,10 @@ export function NutiumScreen({
   const [contacts, setContacts] = useState<NutiumContact[]>(() => loadContacts());
   const [contactsSearch, setContactsSearch] = useState('');
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
+  const chatBodyRef = useRef<HTMLDivElement | null>(null);
+  const chatWasAtBottomRef = useRef<boolean>(true);
+  const prevChatContactIdRef = useRef<string | null>(null);
+  const prevChatMsgCountRef = useRef<number>(0);
 
   // Create Group & Group Info state
   const [groupNameDraft, setGroupNameDraft] = useState('');
@@ -923,6 +927,42 @@ export function NutiumScreen({
       if (unsubFollows) unsubFollows();
     };
   }, []);
+
+  // Auto-scroll chat to bottom when entering a chat or when a new message arrives while at/near bottom
+  const activeChatMsgCount =
+    view === 'chat' && activeContactId
+      ? (contacts.find((c) => c.id === activeContactId)?.messages.length ?? 0)
+      : 0;
+
+  useEffect(() => {
+    if (view !== 'chat' || !activeContactId) {
+      prevChatContactIdRef.current = null;
+      prevChatMsgCountRef.current = 0;
+      return;
+    }
+
+    const contactChanged = prevChatContactIdRef.current !== activeContactId;
+    const msgAdded = activeChatMsgCount > prevChatMsgCountRef.current;
+    prevChatContactIdRef.current = activeContactId;
+    prevChatMsgCountRef.current = activeChatMsgCount;
+
+    if (!contactChanged && !msgAdded) return;
+    if (!contactChanged && !chatWasAtBottomRef.current) return;
+
+    const scrollToBottom = () => {
+      const el = chatBodyRef.current;
+      if (!el) return;
+      el.scrollTop = el.scrollHeight;
+      chatWasAtBottomRef.current = true;
+    };
+
+    const rafId = window.requestAnimationFrame(scrollToBottom);
+    const tId = window.setTimeout(scrollToBottom, 80);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(tId);
+    };
+  }, [view, activeContactId, activeChatMsgCount]);
 
   // Live mark incoming DM messages as read while viewing an open 1-on-1 chat
   useEffect(() => {
@@ -2243,6 +2283,7 @@ export function NutiumScreen({
       });
     }
 
+    chatWasAtBottomRef.current = true;
     setContacts((prev) =>
       prev.map((c) =>
         c.id === activeContactId ? { ...c, messages: [...c.messages, ...newMessages] } : c,
@@ -4190,7 +4231,15 @@ export function NutiumScreen({
           </div>
         )}
 
-        <div className="nutium-chat-body">
+        <div
+          ref={chatBodyRef}
+          className="nutium-chat-body"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            chatWasAtBottomRef.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight <= 140;
+          }}
+        >
           {activeContact.messages.map((msg) => {
             const isMine = msg.sender === 'me';
             const withinEditWindow =
