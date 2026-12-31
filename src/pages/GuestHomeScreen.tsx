@@ -17,6 +17,8 @@ import { loadManagedUsers } from '../utils/adminStore';
 import { isPrimeMinisterRole } from '../utils/parliamentStore';
 import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
 import { TRADITIO_BLUE, useSystemThemeColor } from '../utils/systemThemeColor';
+import { ensureFirebaseAuth } from '../lib/firebase';
+import { subscribeToUserDms } from '../services/nutiumFirestore';
 
 interface GuestHomeScreenProps {
   onBackToWelcome: () => void;
@@ -133,7 +135,46 @@ export function GuestHomeScreen({
   const [openApp, setOpenApp] = useState<AppId | 'adm' | 'memorial-adm' | null>(null);
   const [nutiumTarget, setNutiumTarget] = useState<NutiumInitialTarget | null>(null);
   const [nutiumDraftPhotos, setNutiumDraftPhotos] = useState<string[] | null>(null);
+  const [unreadNutiumCount, setUnreadNutiumCount] = useState<number>(0);
   const [activeComingSoon, setActiveComingSoon] = useState<boolean>(false);
+
+  // Live count of unread incoming Nutium DM messages for the logged-in citizen
+  useEffect(() => {
+    const session = loadSession();
+    const isLogged = Boolean(userProfile || userName || isAdmin);
+    if (!isLogged || !session) {
+      setUnreadNutiumCount(0);
+      return;
+    }
+    const myId = (session.userId || `user-${session.createdAt}`).trim();
+    if (!myId) {
+      setUnreadNutiumCount(0);
+      return;
+    }
+
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void ensureFirebaseAuth().then((user) => {
+      if (!active || !user) return;
+      unsub = subscribeToUserDms(myId, (threads) => {
+        if (!active) return;
+        let total = 0;
+        threads.forEach((t) => {
+          t.messages.forEach((m) => {
+            if (m.senderCitizenId !== myId && !m.read) {
+              total += 1;
+            }
+          });
+        });
+        setUnreadNutiumCount(total);
+      });
+    });
+
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, [userProfile, userName, isAdmin]);
 
   useSystemThemeColor(
     openApp === 'nutium'
@@ -981,6 +1022,14 @@ export function GuestHomeScreen({
                       }}
                     >
                       {appId ? ALL_APPS[appId].renderIcon() : null}
+                      {appId === 'nutium' && unreadNutiumCount > 0 && (
+                        <span
+                          className="nutium-unread-badge nutium-unread-badge--circle"
+                          aria-label={`${unreadNutiumCount} mensagens não lidas`}
+                        >
+                          {unreadNutiumCount > 99 ? '99+' : unreadNutiumCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1013,6 +1062,14 @@ export function GuestHomeScreen({
                       }}
                     >
                       {appId ? ALL_APPS[appId].renderIcon() : null}
+                      {appId === 'nutium' && unreadNutiumCount > 0 && (
+                        <span
+                          className="nutium-unread-badge nutium-unread-badge--circle"
+                          aria-label={`${unreadNutiumCount} mensagens não lidas`}
+                        >
+                          {unreadNutiumCount > 99 ? '99+' : unreadNutiumCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1061,6 +1118,15 @@ export function GuestHomeScreen({
                             <div className="app-card-icon">{app.renderIcon()}</div>
                             <span className="app-card-label">{app.label}</span>
                           </button>
+
+                          {!isEditing && appId === 'nutium' && unreadNutiumCount > 0 && (
+                            <span
+                              className="nutium-unread-badge nutium-unread-badge--card"
+                              aria-label={`${unreadNutiumCount} mensagens não lidas`}
+                            >
+                              {unreadNutiumCount > 99 ? '99+' : unreadNutiumCount}
+                            </span>
+                          )}
 
                           {isEditing && (
                             <button
@@ -1125,6 +1191,15 @@ export function GuestHomeScreen({
                             <div className="app-card-icon">{app.renderIcon()}</div>
                             <span className="app-card-label">{app.label}</span>
                           </button>
+
+                          {!isEditing && appId === 'nutium' && unreadNutiumCount > 0 && (
+                            <span
+                              className="nutium-unread-badge nutium-unread-badge--card"
+                              aria-label={`${unreadNutiumCount} mensagens não lidas`}
+                            >
+                              {unreadNutiumCount > 99 ? '99+' : unreadNutiumCount}
+                            </span>
+                          )}
 
                           {canAdd && (
                             <button

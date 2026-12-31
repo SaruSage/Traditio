@@ -527,6 +527,7 @@ button {
 }
 
 .guest-nav-circle {
+  position: relative;
   width: clamp(58px, 16.5vw, 68px);
   height: clamp(58px, 16.5vw, 68px);
   border-radius: 50%;
@@ -3644,6 +3645,45 @@ button {
   color: #ffffff;
 }
 
+.nutium-unread-badge {
+  position: absolute;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: #6e7eda;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 18, 56, 0.3);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nutium-unread-badge--circle {
+  top: -3px;
+  right: -3px;
+}
+
+.nutium-unread-badge--card {
+  top: 8px;
+  right: 8px;
+  min-width: 26px;
+  height: 26px;
+  font-size: 0.84rem;
+}
+
+.nutium-msg-bubble--editing {
+  background-color: #000000 !important;
+  border: 1.8px solid #ffffff !important;
+  color: #ffffff !important;
+}
+
 .nutium-msg-edit-box {
   display: flex;
   flex-direction: column;
@@ -3654,19 +3694,46 @@ button {
 .nutium-msg-edit-textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1.5px solid #6e7eda;
-  border-radius: 10px;
-  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 4px;
   font-family: 'Kodchasan', sans-serif;
-  font-size: 0.9rem;
-  line-height: 1.38;
-  min-height: calc(7 * 1.38em + 14px);
-  max-height: calc(7 * 1.38em + 14px);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  min-height: calc(5 * 1.4em + 8px);
+  max-height: calc(7 * 1.4em + 8px);
   overflow-y: auto;
   resize: none;
   outline: none;
-  color: #000000;
-  background-color: #ffffff;
+  color: #ffffff;
+  background-color: transparent;
+}
+
+.nutium-comment-input-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1.6px solid #6e7eda;
+  border-radius: 999px;
+  background-color: #000000;
+  padding: 6px 12px 6px 16px;
+}
+
+.nutium-comment-text-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.nutium-comment-text-input::placeholder {
+  color: rgba(255, 255, 255, 0.52);
 }
 
 .nutium-msg-edit-actions {

@@ -56,6 +56,7 @@ interface NutiumScreenProps {
   userName?: string;
   phoneNumber?: string;
   adminMode?: boolean;
+  targetUserId?: string;
   isAccountSuspended?: boolean;
   isChatSuspended?: boolean;
   isPostingSuspended?: boolean;
@@ -332,12 +333,15 @@ function savePosts(posts: NutiumPost[]): void {
 
 const REMOVED_DEMO_IDS = new Set(['demo-1', 'demo-2']);
 
-function buildDirectoryFromCitizens(followGraph?: FollowGraph): {
+function buildDirectoryFromCitizens(
+  followGraph?: FollowGraph,
+  overrideCitizenId?: string,
+): {
   users: DirectoryUser[];
   ownFollowers: string[];
 } {
   const session = loadSession();
-  const myId = session ? session.userId || `user-${session.createdAt}` : '';
+  const myId = overrideCitizenId || (session ? session.userId || `user-${session.createdAt}` : '');
   const allCitizens = loadManagedUsers();
 
   const getFollowingFor = (citizenId: string, fallback?: string[]): string[] => {
@@ -521,17 +525,30 @@ function saveStories(stories: NutiumStory[]): void {
   }
 }
 
-function loadProfile(defaultName?: string): NutiumProfile {
+function loadProfile(defaultName?: string, overrideCitizenId?: string): NutiumProfile {
   const session = loadSession();
-  const myId = session ? session.userId || `user-${session.createdAt}` : '';
+  const myId = overrideCitizenId || (session ? session.userId || `user-${session.createdAt}` : '');
   const citizen = myId ? loadManagedUsers().find((u) => u.id === myId) : undefined;
   const preferredHandle = citizen
     ? sanitizeNutiumUsername(resolveNutiumHandle(citizen))
-    : session
+    : session && !overrideCitizenId
       ? sanitizeNutiumUsername(
           buildDefaultNutiumUsername(session.fullName || defaultName || 'Usuario', session.birthDate),
         )
       : sanitizeNutiumUsername(defaultName || 'Usuario');
+
+  // When ADM supervises another user, never load the ADM's own localStorage profile
+  if (overrideCitizenId) {
+    return {
+      displayName: preferredHandle || 'Usuario',
+      bio: citizen?.role && citizen.role !== 'Nenhum declarado' ? citizen.role : '',
+      photoUrl: citizen?.nutiumPhotoUrl || '',
+      phone: citizen?.phoneNumber ?? 'Pendente',
+      messagePermission: 'LIVRE',
+      followingCount: Array.isArray(citizen?.nutiumFollowingIds) ? citizen.nutiumFollowingIds.length : 0,
+      followersCount: 0,
+    };
+  }
 
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
@@ -588,6 +605,7 @@ export function NutiumScreen({
   userName,
   phoneNumber,
   adminMode = false,
+  targetUserId,
   isAccountSuspended = false,
   isChatSuspended = false,
   isPostingSuspended = false,
@@ -619,7 +637,9 @@ export function NutiumScreen({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Profile (auto-saved immediately on any change)
-  const [profile, setProfile] = useState<NutiumProfile>(() => loadProfile(userName));
+  const [profile, setProfile] = useState<NutiumProfile>(() =>
+    loadProfile(userName, supervisedCitizenId),
+  );
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [notifications] = useState<NutiumNotification[]>([]);
@@ -646,7 +666,10 @@ export function NutiumScreen({
   const liveCameraStreamRef = useRef<MediaStream | null>(null);
 
   // Contacts & Chat state
-  const [contacts, setContacts] = useState<NutiumContact[]>(() => loadContacts());
+  const supervisedCitizenId = adminMode && targetUserId ? targetUserId : undefined;
+  const [contacts, setContacts] = useState<NutiumContact[]>(() =>
+    supervisedCitizenId ? [] : loadContacts(),
+  );
   const [contactsSearch, setContactsSearch] = useState('');
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
@@ -813,25 +836,29 @@ export function NutiumScreen({
     return () => window.clearInterval(interval);
   }, []);
 
-  // Auto-save profile whenever modified
+  // Auto-save profile whenever modified (skipped in ADM supervision mode)
   useEffect(() => {
+    if (supervisedCitizenId) return;
     saveProfile(profile);
-  }, [profile]);
+  }, [profile, supervisedCitizenId]);
 
-  // Auto-save contacts/messages whenever modified
+  // Auto-save contacts/messages whenever modified (skipped in ADM supervision mode)
   useEffect(() => {
+    if (supervisedCitizenId) return;
     saveContacts(contacts);
-  }, [contacts]);
+  }, [contacts, supervisedCitizenId]);
 
-  // Auto-save directory follow states
+  // Auto-save directory follow states (skipped in ADM supervision mode)
   useEffect(() => {
+    if (supervisedCitizenId) return;
     saveDirectoryUsers(directoryUsers);
-  }, [directoryUsers]);
+  }, [directoryUsers, supervisedCitizenId]);
 
-  // Auto-save own followers list
+  // Auto-save own followers list (skipped in ADM supervision mode)
   useEffect(() => {
+    if (supervisedCitizenId) return;
     saveOwnFollowerIds(ownFollowerIds);
-  }, [ownFollowerIds]);
+  }, [ownFollowerIds, supervisedCitizenId]);
 
   // Auto-save publicados (posts) to localStorage cache
   useEffect(() => {
@@ -885,18 +912,21 @@ export function NutiumScreen({
   useEffect(() => {
     const syncDir = (graphOverride?: FollowGraph) => {
       const graph = graphOverride ?? followGraphRef.current;
-      const { users, ownFollowers } = buildDirectoryFromCitizens(graph);
+      const { users, ownFollowers } = buildDirectoryFromCitizens(graph, supervisedCitizenId);
       setDirectoryUsers(users);
       setOwnFollowerIds(ownFollowers);
 
       const session = loadSession();
-      if (session) {
-        const myId = session.userId || `user-${session.createdAt}`;
-        const me = loadManagedUsers().find((u) => u.id === myId);
+      const effectiveId =
+        supervisedCitizenId || (session ? session.userId || `user-${session.createdAt}` : '');
+      if (effectiveId) {
+        const me = loadManagedUsers().find((u) => u.id === effectiveId);
         const cloudNutiumPhoto = me?.nutiumPhotoUrl || '';
         const resolvedNick = me
           ? sanitizeNutiumUsername(resolveNutiumHandle(me))
-          : sanitizeNutiumUsername(buildDefaultNutiumUsername(session.fullName, session.birthDate));
+          : !supervisedCitizenId && session
+            ? sanitizeNutiumUsername(buildDefaultNutiumUsername(session.fullName, session.birthDate))
+            : '';
         setProfile((prev) => {
           const nextPhoto = cloudNutiumPhoto || prev.photoUrl;
           const nextName = resolvedNick || prev.displayName;
@@ -964,9 +994,9 @@ export function NutiumScreen({
     };
   }, [view, activeContactId, activeChatMsgCount]);
 
-  // Live mark incoming DM messages as read while viewing an open 1-on-1 chat
+  // Live mark incoming DM messages as read while viewing an open 1-on-1 chat (silent in ADM mode)
   useEffect(() => {
-    if (view !== 'chat' || !activeContactId) return;
+    if (adminMode || view !== 'chat' || !activeContactId) return;
     const current = contacts.find((c) => c.id === activeContactId);
     if (!current || current.isGroup) return;
     const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
@@ -986,19 +1016,30 @@ export function NutiumScreen({
     let unsubDms: (() => void) | null = null;
 
     const activeSession = loadSession();
-    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
-    const myCleanHandle = sanitizeNutiumUsername(profile.displayName).toLowerCase();
-    const legacyTruncatedHandle = activeSession?.fullName
-      ? activeSession.fullName.replace(/\s+/g, '').slice(0, 10).toLowerCase()
-      : '';
+    const myCitizenId =
+      supervisedCitizenId ||
+      (activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '');
+    const supervisedUserObj = supervisedCitizenId
+      ? loadManagedUsers().find((u) => u.id === supervisedCitizenId)
+      : undefined;
+    const myCleanHandle = sanitizeNutiumUsername(
+      supervisedUserObj ? resolveNutiumHandle(supervisedUserObj) : profile.displayName,
+    ).toLowerCase();
+    const legacyTruncatedHandle =
+      (supervisedUserObj?.fullName || activeSession?.fullName || '')
+        .replace(/\s+/g, '')
+        .slice(0, 10)
+        .toLowerCase();
 
     ensureFirebaseAuth().then((user) => {
       if (!active || !user) return;
-      syncUserProfileToFirestore({
-        fullName: userName || profile.displayName || 'Usuário',
-        nutiumUsername: profile.displayName,
-        bio: profile.bio,
-      });
+      if (!adminMode) {
+        syncUserProfileToFirestore({
+          fullName: userName || profile.displayName || 'Usuário',
+          nutiumUsername: profile.displayName,
+          bio: profile.bio,
+        });
+      }
       unsubPosts = subscribeToPosts((remotePosts) => {
         if (!active) return;
         setPosts((localPosts) => {
@@ -1010,7 +1051,7 @@ export function NutiumScreen({
             const isOwnRemote =
               (Boolean(myCitizenId) &&
                 (rp.authorCitizenId === myCitizenId || rp.authorId === myCitizenId)) ||
-              rp.authorId === user.uid ||
+              (!supervisedCitizenId && rp.authorId === user.uid) ||
               (Boolean(myCleanHandle) && rpHandle === myCleanHandle) ||
               (Boolean(legacyTruncatedHandle) && rpHandle === legacyTruncatedHandle);
 
@@ -2116,10 +2157,12 @@ export function NutiumScreen({
           : c,
       ),
     );
-    const session = loadSession();
-    const myId = session ? session.userId || `user-${session.createdAt}` : '';
-    if (myId) {
-      void markDmThreadReadInFirestore(myId, contactId);
+    if (!adminMode) {
+      const session = loadSession();
+      const myId = session ? session.userId || `user-${session.createdAt}` : '';
+      if (myId) {
+        void markDmThreadReadInFirestore(myId, contactId);
+      }
     }
     setView('chat');
   }
@@ -4329,7 +4372,9 @@ export function NutiumScreen({
                     <div
                       className={`nutium-msg-bubble ${
                         isMine ? 'nutium-msg-bubble--me' : 'nutium-msg-bubble--other'
-                      } ${msg.deleted ? 'nutium-msg-bubble--deleted' : ''}`}
+                      } ${msg.deleted ? 'nutium-msg-bubble--deleted' : ''} ${
+                        isEditingThis ? 'nutium-msg-bubble--editing' : ''
+                      }`}
                     >
                       {msg.deleted ? (
                         <span className="nutium-msg-deleted-text">Mensagem apagada</span>
@@ -5674,10 +5719,10 @@ export function NutiumScreen({
               Você não pode comentar no próprio publicado.
             </p>
           ) : (
-            <div className="nutium-comment-input-row">
+            <div className="nutium-comment-input-pill">
               <input
                 type="text"
-                className="nutium-inline-edit-input"
+                className="nutium-comment-text-input"
                 value={commentDraft}
                 onChange={(e) => setCommentDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -5687,10 +5732,12 @@ export function NutiumScreen({
               />
               <button
                 type="button"
-                className="nutium-msg-edit-save"
+                className="nutium-chat-send-btn"
                 onClick={() => handleAddComment(post.id)}
+                disabled={!commentDraft.trim()}
+                aria-label="Enviar comentário"
               >
-                Enviar
+                <NutiumSendPlaneIcon />
               </button>
             </div>
           )}

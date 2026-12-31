@@ -245,6 +245,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
     return (
       <NutiumScreen
         adminMode
+        targetUserId={selectedUser.id}
         userName={selectedUser.nutiumUsername || selectedUser.fullName}
         phoneNumber={selectedUser.phoneNumber}
         isAccountSuspended={selectedUser.nutiumSuspended}
