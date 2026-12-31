@@ -162,8 +162,8 @@ export function createPoliticalParty(input: {
       )
     : input.founders;
 
-  if (!input.isAdmin && effectiveFounders.length !== 3) {
-    return { ok: false, error: 'São necessários 3 fundadores (você + 2 pessoas).' };
+  if (!input.isAdmin && effectiveFounders.length !== 2) {
+    return { ok: false, error: 'São necessários 2 fundadores (você + 1 pessoa).' };
   }
   if (effectiveFounders.length < 1) {
     return { ok: false, error: 'Informe ao menos o fundador principal.' };
@@ -218,7 +218,7 @@ export function createPoliticalParty(input: {
     id: `party-${now}-${Math.random().toString(36).slice(2, 6)}`,
     acronym,
     name,
-    colorIndex: existing.length % 5,
+    colorIndex: existing.length % 10,
     presidentNR: members[0].registrationNumber,
     presidentUserId: input.creatorUserId || members[0].userId,
     members,
@@ -362,6 +362,7 @@ export function updatePartyDetails(
     acronym?: string;
     name?: string;
     logoUrl?: string | null;
+    colorIndex?: number;
     motto?: string;
     statute?: string;
   },
@@ -396,6 +397,8 @@ export function updatePartyDetails(
             : updates.logoUrl !== undefined
               ? updates.logoUrl
               : p.logoUrl,
+        colorIndex:
+          typeof updates.colorIndex === 'number' ? updates.colorIndex : p.colorIndex,
         motto: updates.motto !== undefined ? updates.motto.trim() : p.motto,
         statute: updates.statute !== undefined ? updates.statute.trim() : p.statute,
       };

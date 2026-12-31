@@ -212,7 +212,7 @@ export function QuizScreen({ onBack, onBalanceUpdated }: QuizScreenProps) {
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/quiz.html?v=12"
+        src="/jogos/quiz.html?v=13"
         title="QUIZ — Traditio"
         style={{
           width: '100%',

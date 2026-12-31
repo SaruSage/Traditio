@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
+import {
+  setCitizenBankBalanceInFirestore,
+  TRADITIO_CLOUD_SYNC_EVENT,
+} from '../services/traditioFirestore';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
 import { formatBirthDateDisplay } from '../utils/formHelpers';
@@ -245,6 +248,11 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
               ? `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)} (${entry.type === 'received' ? 'entrada' : 'saída'} de S$ ${entry.amount.toFixed(2)}).`
               : `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)}.`,
           );
+          void setCitizenBankBalanceInFirestore({
+            citizenId: selectedUser.id,
+            newBalance,
+            entry,
+          });
         }}
         onClose={() => {
           setInspectApp(null);

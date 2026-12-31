@@ -665,32 +665,35 @@ export function GuestHomeScreen({
           bankFrozen={bankFrozen}
           onBalanceUpdated={() => onSessionSynced?.()}
         />
-      ) : openApp === 'banco' ? (
-        <BankScreen
-          onClose={() => setOpenApp(null)}
-          isFrozen={bankFrozen}
-          initialBalance={bankBalance}
-          onAdjustBalance={() => onSessionSynced?.()}
-          initialTransactions={(() => {
-            const active = loadSession();
-            if (!active) return [];
-            const id = active.userId || `user-${active.createdAt}`;
-            const found = loadManagedUsers().find((u) => u.id === id);
-            return found?.bankTransactions ?? [];
-          })()}
-          userProfile={{
-            fullName: userProfile?.fullName || userName,
-            photoUrl: userProfile?.photoUrl,
-            accountStatus: bankFrozen
-              ? 'Congelada'
-              : userProfile?.registrationNumber
-                ? 'Ativa'
-                : 'Pendente',
-            phoneNumber: userProfile?.phoneNumber,
-            nr: userProfile?.registrationNumber,
-          }}
-        />
-      ) : openApp === 'nutium' ? (
+      ) : openApp === 'banco' ? (() => {
+        const active = loadSession();
+        const id = active ? active.userId || `user-${active.createdAt}` : '';
+        const found = id ? loadManagedUsers().find((u) => u.id === id) : undefined;
+        const resolvedBalance =
+          typeof found?.bankBalance === 'number'
+            ? found.bankBalance
+            : bankBalance;
+        return (
+          <BankScreen
+            onClose={() => setOpenApp(null)}
+            isFrozen={found?.bankFrozen !== undefined ? found.bankFrozen : bankFrozen}
+            initialBalance={resolvedBalance}
+            onAdjustBalance={() => onSessionSynced?.()}
+            initialTransactions={found?.bankTransactions ?? []}
+            userProfile={{
+              fullName: userProfile?.fullName || userName,
+              photoUrl: userProfile?.photoUrl,
+              accountStatus: (found?.bankFrozen ?? bankFrozen)
+                ? 'Congelada'
+                : userProfile?.registrationNumber
+                  ? 'Ativa'
+                  : 'Pendente',
+              phoneNumber: userProfile?.phoneNumber,
+              nr: userProfile?.registrationNumber,
+            }}
+          />
+        );
+      })() : openApp === 'nutium' ? (
         <NutiumScreen
           onClose={() => {
             setNutiumTarget(null);

@@ -14,6 +14,7 @@ import { db, ensureFirebaseAuth } from '../lib/firebase';
 import { mutateAppStateDoc } from './traditioFirestore';
 
 const DELETED_POSTS_STORAGE_KEY = 'traditio_nutium_deleted_posts_v1';
+const DELETED_STORIES_STORAGE_KEY = 'traditio_nutium_deleted_stories_v1';
 
 export function getDeletedPostIds(): Set<string> {
   try {
@@ -42,6 +43,31 @@ export function recordDeletedPostId(postId: string): void {
 
 export function isPostDeletedTombstone(postId: string): boolean {
   return getDeletedPostIds().has(postId.trim());
+}
+
+export function getDeletedStoryIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(DELETED_STORIES_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((x): x is string => typeof x === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function recordDeletedStoryId(storyId: string): void {
+  const clean = storyId.trim();
+  if (!clean) return;
+  try {
+    const set = getDeletedStoryIds();
+    set.add(clean);
+    window.localStorage.setItem(DELETED_STORIES_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-300)));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export interface FirestorePostComment {
@@ -296,8 +322,11 @@ export function subscribeToStories(
         onStories([]);
         return;
       }
+      const deletedStories = getDeletedStoryIds();
       const data = snap.data() as { items?: FirestoreStory[] };
-      const items = Array.isArray(data.items) ? data.items : [];
+      const items = Array.isArray(data.items)
+        ? data.items.filter((s) => s && s.id && !deletedStories.has(s.id))
+        : [];
       onStories(items);
     },
     (err) => {
@@ -307,6 +336,7 @@ export function subscribeToStories(
 }
 
 export async function createStoryInFirestore(story: FirestoreStory): Promise<boolean> {
+  if (getDeletedStoryIds().has(story.id)) return false;
   return mutateAppStateDoc('nutium_stories', (current) => {
     const existing: FirestoreStory[] = Array.isArray(current.items)
       ? (current.items as FirestoreStory[])
@@ -318,12 +348,20 @@ export async function createStoryInFirestore(story: FirestoreStory): Promise<boo
 }
 
 export async function deleteStoryInFirestore(storyId: string): Promise<boolean> {
-  return mutateAppStateDoc('nutium_stories', (current) => {
+  recordDeletedStoryId(storyId);
+  const ok = await mutateAppStateDoc('nutium_stories', (current) => {
     const existing: FirestoreStory[] = Array.isArray(current.items)
       ? (current.items as FirestoreStory[])
       : [];
     return { items: existing.filter((s) => s && s.id !== storyId) };
   });
+  void mutateAppStateDoc('nutium_deleted_stories', (current) => {
+    const existing = Array.isArray(current.ids)
+      ? (current.ids as string[]).filter((x): x is string => typeof x === 'string')
+      : [];
+    return { ids: Array.from(new Set([...existing, storyId])).slice(-300) };
+  });
+  return ok;
 }
 
 export function buildDmDocId(citizenA: string, citizenB: string): string {
@@ -362,9 +400,13 @@ export function subscribeToUserDms(
       snapshot.docs.forEach((d) => {
         if (!d.id.startsWith('nutium_dm__')) return;
         const data = d.data() as Partial<FirestoreDmThread>;
-        const participants = Array.isArray(data.participants)
-          ? data.participants.map((p) => String(p).trim())
+        let participants = Array.isArray(data.participants)
+          ? data.participants.map((p) => String(p).trim()).filter(Boolean)
           : [];
+        if (participants.length < 2) {
+          const fromId = d.id.replace(/^nutium_dm__/, '').split('__').map((p) => p.trim()).filter(Boolean);
+          if (fromId.length >= 2) participants = fromId;
+        }
         if (!participants.includes(cleanMe)) return;
         const rawLastRead =
           data.lastReadAt && typeof data.lastReadAt === 'object'
@@ -386,6 +428,29 @@ export function subscribeToUserDms(
   );
 }
 
+const MAX_DM_DOC_CHARS = 680_000;
+
+function trimDmMessagesToBudget(messages: FirestoreDmMessage[]): FirestoreDmMessage[] {
+  const list = messages.slice(-100);
+  // Estimate serialized size and strip oldest heavy images if approaching Firestore's 1MB doc limit
+  let totalSize = JSON.stringify(list).length;
+  if (totalSize <= MAX_DM_DOC_CHARS) return list;
+
+  const trimmed = list.map((m) => ({ ...m }));
+  for (let i = 0; i < trimmed.length && totalSize > MAX_DM_DOC_CHARS; i += 1) {
+    if (trimmed[i].images && trimmed[i].images!.length > 0) {
+      const removedLen = JSON.stringify(trimmed[i].images).length;
+      delete trimmed[i].images;
+      if (!trimmed[i].text) trimmed[i].text = '[Imagem antiga removida]';
+      totalSize -= removedLen;
+    }
+  }
+  while (trimmed.length > 20 && JSON.stringify(trimmed).length > MAX_DM_DOC_CHARS) {
+    trimmed.shift();
+  }
+  return trimmed;
+}
+
 export async function sendDmMessagesToFirestore(
   myCitizenId: string,
   otherCitizenId: string,
@@ -396,11 +461,11 @@ export async function sendDmMessagesToFirestore(
   if (!cleanMe || !cleanOther || cleanMe === cleanOther || newMessages.length === 0) return false;
   const user = await ensureFirebaseAuth();
   if (!user) return false;
-  try {
-    const docId = buildDmDocId(cleanMe, cleanOther);
-    const ref = doc(db, 'app_state', docId);
-    const sanitizedNew = newMessages.map(sanitizeDmMessage);
+  const docId = buildDmDocId(cleanMe, cleanOther);
+  const ref = doc(db, 'app_state', docId);
+  const sanitizedNew = newMessages.map(sanitizeDmMessage);
 
+  try {
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       const existing: FirestoreDmMessage[] =
@@ -408,12 +473,11 @@ export async function sendDmMessagesToFirestore(
           ? (snap.data().messages as FirestoreDmMessage[]).map(sanitizeDmMessage)
           : [];
       const existingIds = new Set(existing.map((m) => m.id));
-      const merged = [
-        ...existing,
-        ...sanitizedNew.filter((m) => !existingIds.has(m.id)),
-      ]
-        .sort((a, b) => a.createdAt - b.createdAt)
-        .slice(-100);
+      const merged = trimDmMessagesToBudget(
+        [...existing, ...sanitizedNew.filter((m) => !existingIds.has(m.id))].sort(
+          (a, b) => a.createdAt - b.createdAt,
+        ),
+      );
 
       tx.set(
         ref,
@@ -428,8 +492,23 @@ export async function sendDmMessagesToFirestore(
     });
     return true;
   } catch (err) {
-    console.error('[Traditio Firestore] Erro ao enviar mensagem:', err);
-    return false;
+    console.warn('[Traditio Firestore] Erro na transação de envio DM, tentando fallback:', err);
+    try {
+      await setDoc(
+        ref,
+        {
+          chatId: docId,
+          participants: [cleanMe, cleanOther].sort(),
+          messages: trimDmMessagesToBudget(sanitizedNew),
+          updatedAt: Date.now(),
+        },
+        { merge: true },
+      );
+      return true;
+    } catch (fallbackErr) {
+      console.error('[Traditio Firestore] Erro ao enviar mensagem:', fallbackErr);
+      return false;
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import {
   downloadNewYearOfficialPdf,
   isMemorialClosed,
@@ -160,10 +161,12 @@ export function MemorialHub({
     refresh();
     window.addEventListener(MEMORIAL_UPDATED_EVENT, refresh);
     window.addEventListener('traditio-nutium-updated', refresh);
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, refresh);
     window.addEventListener('storage', refresh);
     return () => {
       window.removeEventListener(MEMORIAL_UPDATED_EVENT, refresh);
       window.removeEventListener('traditio-nutium-updated', refresh);
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, refresh);
       window.removeEventListener('storage', refresh);
     };
   }, []);

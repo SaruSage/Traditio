@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { NutiumUserAvatar } from './NutiumIcons';
 import {
   getDeletedPostIds,
+  getDeletedStoryIds,
   subscribeToPosts,
   subscribeToStories,
   updatePostInFirestore,
@@ -144,12 +145,13 @@ function loadCarouselItems(): HomeCarouselItem[] {
   }
 
   try {
+    const deletedStories = getDeletedStoryIds();
     const rawStories = window.localStorage.getItem(STORIES_STORAGE_KEY);
     if (rawStories) {
       const parsed = JSON.parse(rawStories) as RawStory[];
       if (Array.isArray(parsed)) {
         for (const s of parsed) {
-          if (!s?.id || s.deletedByGov) continue;
+          if (!s?.id || s.deletedByGov || deletedStories.has(s.id)) continue;
           const firstCaption = (s.captions ?? [])
             .map((c) => c.text?.trim())
             .filter(Boolean)
@@ -229,25 +231,16 @@ export function HomeFeedCarousel({
           const existingRaw = window.localStorage.getItem(POSTS_STORAGE_KEY);
           const existing = existingRaw ? (JSON.parse(existingRaw) as RawPost[]) : [];
           const favMap = new Map(existing.map((p) => [p.id, Boolean(p.favorited)]));
-          const remoteIds = new Set(remotePosts.map((rp) => rp.id));
-
           const deletedSet = getDeletedPostIds();
-          const merged = [
-            ...existing.filter(
-              (lp) =>
-                lp &&
-                !remoteIds.has(lp.id) &&
-                !deletedSet.has(lp.id) &&
-                (lp as { syncStatus?: string }).syncStatus === 'local',
-            ),
-            ...remotePosts
-              .filter((rp) => !deletedSet.has(rp.id))
-              .map((rp) => ({
-                ...rp,
-                favorited: favMap.get(rp.id) ?? false,
-                syncStatus: 'synced',
-              })),
-          ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+          // Cloud Firestore is authoritative for posts — never retain deleted posts from cache
+          const merged = remotePosts
+            .filter((rp) => !deletedSet.has(rp.id))
+            .map((rp) => ({
+              ...rp,
+              favorited: favMap.get(rp.id) ?? false,
+              syncStatus: 'synced',
+            }))
+            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
           window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(merged));
           void syncMemorialFromNutiumStorage();
@@ -260,14 +253,13 @@ export function HomeFeedCarousel({
       unsubStories = subscribeToStories((remoteStories) => {
         if (!active) return;
         try {
-          const existingRaw = window.localStorage.getItem(STORIES_STORAGE_KEY);
-          const existing = existingRaw ? (JSON.parse(existingRaw) as RawStory[]) : [];
-          const remoteIds = new Set(remoteStories.map((rs) => rs.id));
-          const merged = [
-            ...remoteStories,
-            ...existing.filter((ls) => ls && !remoteIds.has(ls.id)),
-          ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+          const deletedStories = getDeletedStoryIds();
+          // Cloud Firestore is authoritative for stories — never retain deleted stories from cache
+          const merged = remoteStories
+            .filter((rs) => rs && rs.id && !deletedStories.has(rs.id))
+            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
           window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(merged));
+          void syncMemorialFromNutiumStorage();
         } catch {
           // Ignore storage quota errors
         }

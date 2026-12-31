@@ -34,12 +34,36 @@ interface PoliticalPartiesScreenProps {
   onExit: () => void;
 }
 
-const FLAG_PALETTES = [
-  { main: '#16B5BE', shade: '#109C7F', pole: '#2259D8', star: '#FFD53D' },
-  { main: '#2563EB', shade: '#1D4ED8', pole: '#1E3A8A', star: '#FDE047' },
-  { main: '#10B981', shade: '#059669', pole: '#065F46', star: '#FEF08A' },
-  { main: '#F59E0B', shade: '#D97706', pole: '#92400E', star: '#FFFFFF' },
-  { main: '#7C3AED', shade: '#6D28D9', pole: '#4C1D95', star: '#FDE047' },
+type PartyFlagSymbol =
+  | 'star'
+  | 'sun'
+  | 'crown'
+  | 'scale'
+  | 'shield'
+  | 'flame'
+  | 'leaf'
+  | 'gear'
+  | 'compass'
+  | 'heart';
+
+const PARTY_FLAG_PRESETS: {
+  name: string;
+  main: string;
+  shade: string;
+  pole: string;
+  symbolColor: string;
+  symbol: PartyFlagSymbol;
+}[] = [
+  { name: 'Estrela', main: '#16B5BE', shade: '#0E929B', pole: '#1D4ED8', symbolColor: '#FFD53D', symbol: 'star' },
+  { name: 'Sol', main: '#2563EB', shade: '#1D4ED8', pole: '#1E3A8A', symbolColor: '#FDE047', symbol: 'sun' },
+  { name: 'Coroa', main: '#DC2626', shade: '#B91C1C', pole: '#7F1D1D', symbolColor: '#FDE047', symbol: 'crown' },
+  { name: 'Balança', main: '#10B981', shade: '#059669', pole: '#065F46', symbolColor: '#FFFFFF', symbol: 'scale' },
+  { name: 'Escudo', main: '#F59E0B', shade: '#D97706', pole: '#92400E', symbolColor: '#FFFFFF', symbol: 'shield' },
+  { name: 'Chama', main: '#7C3AED', shade: '#6D28D9', pole: '#4C1D95', symbolColor: '#FDE047', symbol: 'flame' },
+  { name: 'Folha', main: '#65A30D', shade: '#4D7C0F', pole: '#365314', symbolColor: '#FEF9C3', symbol: 'leaf' },
+  { name: 'Engrenagem', main: '#EA580C', shade: '#C2410C', pole: '#7C2D12', symbolColor: '#FFFFFF', symbol: 'gear' },
+  { name: 'Bússola', main: '#1E3A8A', shade: '#172554', pole: '#0F172A', symbolColor: '#38BDF8', symbol: 'compass' },
+  { name: 'Coração', main: '#DB2777', shade: '#BE185D', pole: '#831843', symbolColor: '#FFF1F2', symbol: 'heart' },
 ];
 
 function compressLogoImage(file: File): Promise<string> {
@@ -116,35 +140,135 @@ function UnaffiliatedCardIllustration() {
   );
 }
 
+function renderFlagSymbolSvg(symbol: PartyFlagSymbol, color: string) {
+  switch (symbol) {
+    case 'sun':
+      return (
+        <g>
+          <circle cx="38" cy="29" r="4.6" fill={color} />
+          <path
+            d="M38 20.5V22.8M38 35.2V37.5M29.5 29H31.8M44.2 29H46.5M32 23L33.6 24.6M42.4 33.4L44 35M44 23L42.4 24.6M33.6 33.4L32 35"
+            stroke={color}
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    case 'crown':
+      return (
+        <path
+          d="M29.5 34.5L31 24.5L35 28.5L38 23L41 28.5L45 24.5L46.5 34.5H29.5Z"
+          fill={color}
+          strokeLinejoin="round"
+        />
+      );
+    case 'scale':
+      return (
+        <g stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="38" y1="21.5" x2="38" y2="36" />
+          <line x1="34" y1="36" x2="42" y2="36" />
+          <line x1="31" y1="24.5" x2="45" y2="24.5" />
+          <path d="M31 24.5L28.8 30.5H33.2L31 24.5Z" fill={color} />
+          <path d="M45 24.5L42.8 30.5H47.2L45 24.5Z" fill={color} />
+        </g>
+      );
+    case 'shield':
+      return (
+        <path
+          d="M38 21.5L44.5 24.2V29.6C44.5 33.2 41.7 36 38 37.4C34.3 36 31.5 33.2 31.5 29.6V24.2L38 21.5Z"
+          fill={color}
+        />
+      );
+    case 'flame':
+      return (
+        <path
+          d="M38.4 20.8C41.8 24.2 44 27.1 44 30.6C44 34.1 41.4 36.8 38 36.8C34.6 36.8 32 34.1 32 30.6C32 28.6 33 26.8 34.4 25.4C34.6 27 35.5 28 36.5 28.3C36 25.6 36.8 22.9 38.4 20.8Z"
+          fill={color}
+        />
+      );
+    case 'leaf':
+      return (
+        <g>
+          <path
+            d="M44.5 22.2C36.8 22.4 32 26.6 32.2 34.2C39.8 34.4 44.6 29.8 44.5 22.2Z"
+            fill={color}
+          />
+          <path
+            d="M31.5 35.5L41.5 25.5"
+            stroke="#365314"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    case 'gear':
+      return (
+        <g>
+          <circle cx="38" cy="29" r="5.2" stroke={color} strokeWidth="2.8" fill="none" />
+          <path
+            d="M38 20.8V23M38 35V37.2M29.8 29H32M44 29H46.2M32.2 23.2L33.8 24.8M42.2 33.2L43.8 34.8M43.8 23.2L42.2 24.8M33.8 33.2L32.2 34.8"
+            stroke={color}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    case 'compass':
+      return (
+        <path
+          d="M38 20.2L40.3 26.7L46.8 29L40.3 31.3L38 37.8L35.7 31.3L29.2 29L35.7 26.7L38 20.2Z"
+          fill={color}
+        />
+      );
+    case 'heart':
+      return (
+        <path
+          d="M38 36.2L36.9 35.2C33 31.7 30.5 29.4 30.5 26.7C30.5 24.5 32.2 22.8 34.4 22.8C35.7 22.8 37 23.4 38 24.5C39 23.4 40.3 22.8 41.6 22.8C43.8 22.8 45.5 24.5 45.5 26.7C45.5 29.4 43 31.7 39.1 35.2L38 36.2Z"
+          fill={color}
+        />
+      );
+    case 'star':
+    default:
+      return (
+        <path
+          d="M37.5 20.5L40.1 25.8L46 26.6L41.7 30.7L42.7 36.5L37.5 33.7L32.3 36.5L33.3 30.7L29 26.6L34.9 25.8L37.5 20.5Z"
+          fill={color}
+        />
+      );
+  }
+}
+
 function PartyFlagIllustration({
   colorIndex = 0,
   showLogoText = false,
+  size,
 }: {
   colorIndex?: number;
   showLogoText?: boolean;
+  size?: number;
 }) {
-  const palette = FLAG_PALETTES[colorIndex % FLAG_PALETTES.length];
+  const safeIdx = ((colorIndex % PARTY_FLAG_PRESETS.length) + PARTY_FLAG_PRESETS.length) % PARTY_FLAG_PRESETS.length;
+  const preset = PARTY_FLAG_PRESETS[safeIdx];
+  const w = size ?? (showLogoText ? 58 : 64);
+  const h = size ?? (showLogoText ? 54 : 64);
   return (
     <div className="partidos-flag-inner">
-      <svg width={showLogoText ? 58 : 64} height={showLogoText ? 54 : 64} viewBox="0 0 72 72" fill="none" aria-hidden="true">
+      <svg width={w} height={h} viewBox="0 0 72 72" fill="none" aria-hidden="true">
         <path
           d="M17 16C26 11 35 12 44 16C48 18 53 18 57 16L62 43C57 46 51 46 46 44C38 40 29 41 22 45L17 16Z"
-          fill={palette.main}
+          fill={preset.main}
         />
         <path
           d="M44 16C48 18 53 18 57 16L62 43C57 46 51 46 46 44L44 16Z"
-          fill={palette.shade}
+          fill={preset.shade}
         />
-        <path
-          d="M36 20L38.7 25.5L44.8 26.3L40.3 30.6L41.4 36.6L36 33.7L30.6 36.6L31.7 30.6L27.2 26.3L33.3 25.5L36 20Z"
-          fill={palette.star}
-        />
+        {renderFlagSymbolSvg(preset.symbol, preset.symbolColor)}
         <line
           x1="15"
           y1="14"
           x2="25"
           y2="60"
-          stroke={palette.pole}
+          stroke={preset.pole}
           strokeWidth="4.8"
           strokeLinecap="round"
         />
@@ -275,15 +399,13 @@ export function PoliticalPartiesScreen({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Create party form state (3 founders: creator + 2 others)
+  // Create party form state (2 founders: creator + 1 other)
   const [acronym, setAcronym] = useState('');
   const [partyName, setPartyName] = useState('');
   const [founder1Name, setFounder1Name] = useState(currentUser?.fullName || '');
   const [founder1NR, setFounder1NR] = useState(currentUser?.registrationNumber || '');
   const [founder2Name, setFounder2Name] = useState('');
   const [founder2NR, setFounder2NR] = useState('');
-  const [founder3Name, setFounder3Name] = useState('');
-  const [founder3NR, setFounder3NR] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
 
   // Detail view states
@@ -299,6 +421,7 @@ export function PoliticalPartiesScreen({
   const [editMotto, setEditMotto] = useState('');
   const [editStatute, setEditStatute] = useState('');
   const [editLogoUrl, setEditLogoUrl] = useState<string | null | undefined>(undefined);
+  const [editColorIndex, setEditColorIndex] = useState<number>(0);
   const [manageError, setManageError] = useState<string | null>(null);
   const [transferTargetId, setTransferTargetId] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -342,8 +465,6 @@ export function PoliticalPartiesScreen({
     setFounder1NR(currentUser?.registrationNumber || '');
     setFounder2Name('');
     setFounder2NR('');
-    setFounder3Name('');
-    setFounder3NR('');
     setAcronym('');
     setPartyName('');
     setCreateError(null);
@@ -356,6 +477,7 @@ export function PoliticalPartiesScreen({
     setEditMotto(party.motto || '');
     setEditStatute(party.statute || '');
     setEditLogoUrl(party.logoUrl);
+    setEditColorIndex(party.colorIndex ?? 0);
     setManageError(null);
     setTransferTargetId('');
     setConfirmDelete(false);
@@ -382,6 +504,7 @@ export function PoliticalPartiesScreen({
       motto: editMotto,
       statute: editStatute,
       logoUrl: editLogoUrl,
+      colorIndex: editColorIndex,
     });
     if (!result.ok) {
       setManageError(result.error);
@@ -417,7 +540,6 @@ export function PoliticalPartiesScreen({
       founders: [
         { fullName: founder1Name, registrationNumber: founder1NR, userId },
         { fullName: founder2Name, registrationNumber: founder2NR },
-        { fullName: founder3Name, registrationNumber: founder3NR },
       ],
     });
     if (!result.ok) {
@@ -690,13 +812,13 @@ export function PoliticalPartiesScreen({
                 </button>
               </div>
 
-              {/* Logo Upload */}
+              {/* Logo & Flag Preset Picker */}
               <div className="partidos-manage-logo-row">
                 <div className="partidos-flag-box partidos-flag-box--sm">
                   {editLogoUrl ? (
                     <img src={editLogoUrl} alt="Logo" className="partidos-logo-img" />
                   ) : (
-                    <PartyFlagIllustration colorIndex={selectedParty.colorIndex} />
+                    <PartyFlagIllustration colorIndex={editColorIndex} />
                   )}
                 </div>
                 <div className="partidos-manage-logo-btns">
@@ -712,7 +834,7 @@ export function PoliticalPartiesScreen({
                     className="partidos-small-btn"
                     onClick={() => logoInputRef.current?.click()}
                   >
-                    Alterar logo
+                    Enviar imagem própria
                   </button>
                   {editLogoUrl && (
                     <button
@@ -720,9 +842,39 @@ export function PoliticalPartiesScreen({
                       className="partidos-outline-btn partidos-outline-btn--sm"
                       onClick={() => setEditLogoUrl(null)}
                     >
-                      Usar bandeira padrão
+                      Usar bandeira selecionada
                     </button>
                   )}
+                </div>
+              </div>
+
+              <div className="partidos-flag-picker-block">
+                <span className="partidos-flag-picker-label">
+                  Escolha a bandeira do partido (10 opções):
+                </span>
+                <div className="partidos-flag-picker-grid" role="radiogroup" aria-label="Bandeiras do partido">
+                  {PARTY_FLAG_PRESETS.map((preset, idx) => {
+                    const isActive = !editLogoUrl && editColorIndex === idx;
+                    return (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={isActive}
+                        aria-label={`Bandeira ${preset.name}`}
+                        title={preset.name}
+                        className={`partidos-flag-picker-btn ${
+                          isActive ? 'partidos-flag-picker-btn--active' : ''
+                        }`}
+                        onClick={() => {
+                          setEditColorIndex(idx);
+                          setEditLogoUrl(null);
+                        }}
+                      >
+                        <PartyFlagIllustration colorIndex={idx} size={42} />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1246,12 +1398,12 @@ export function PoliticalPartiesScreen({
               {isAdmin ? (
                 <>
                   <strong>Modo ADM:</strong> você pode criar o partido informando apenas os seus
-                  dados (os outros dois fundadores são opcionais).
+                  dados (o segundo fundador é opcional).
                 </>
               ) : (
                 <>
-                  Para fundar um partido são necessários <strong>3 fundadores</strong> (você + 2
-                  pessoas) com nome completo e Número de Registro (NR).
+                  Para fundar um partido são necessários <strong>2 fundadores</strong> (você + 1
+                  pessoa) com nome completo e Número de Registro (NR).
                 </>
               )}
             </p>
@@ -1326,31 +1478,6 @@ export function PoliticalPartiesScreen({
                 value={founder2NR}
                 onChange={(e) => {
                   setFounder2NR(formatNR(e.target.value));
-                  setCreateError(null);
-                }}
-                placeholder="NR (xxx-xxx-x)"
-                maxLength={9}
-              />
-            </div>
-
-            <div className="partidos-founder-box">
-              <p className="partidos-founder-title">
-                3º Fundador {isAdmin ? '(opcional)' : ''}
-              </p>
-              <input
-                type="text"
-                value={founder3Name}
-                onChange={(e) => {
-                  setFounder3Name(e.target.value);
-                  setCreateError(null);
-                }}
-                placeholder="Nome completo"
-              />
-              <input
-                type="text"
-                value={founder3NR}
-                onChange={(e) => {
-                  setFounder3NR(formatNR(e.target.value));
                   setCreateError(null);
                 }}
                 placeholder="NR (xxx-xxx-x)"

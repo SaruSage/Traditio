@@ -16108,3 +16108,46 @@ button {
   padding: 6px 15px;
   font-size: 0.78rem;
 }
+
+
+/* Political Party 10-Flag Logo Picker */
+.partidos-flag-picker-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.partidos-flag-picker-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.partidos-flag-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.partidos-flag-picker-btn {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  border: 2px solid #dbe4f3;
+  background-color: #f8fbff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.partidos-flag-picker-btn:active {
+  transform: scale(0.94);
+}
+
+.partidos-flag-picker-btn--active {
+  border-color: #2463eb;
+  background-color: #ebf3ff;
+  box-shadow: 0 0 0 3px rgba(36, 99, 235, 0.22);
+}

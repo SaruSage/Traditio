@@ -1084,7 +1084,9 @@
 
       async function loadQuestionBanks() {
         try {
-          const res = await fetch('/jogos/perguntas-biblicas.json?v=2');
+          const res = await fetch(`/jogos/perguntas-biblicas.json?t=${Date.now()}`, {
+            cache: 'no-store',
+          });
           if (res.ok) {
             const data = await res.json();
             banks.biblical = extractQuestionsArray(data).filter(
@@ -1099,7 +1101,9 @@
         }
 
         try {
-          const res = await fetch('/jogos/conhecimento-geral.json?v=2');
+          const res = await fetch(`/jogos/conhecimento-geral.json?t=${Date.now()}`, {
+            cache: 'no-store',
+          });
           if (res.ok) {
             const data = await res.json();
             banks.general = extractQuestionsArray(data).filter(

@@ -31,7 +31,9 @@ const PRIORITIES_STORAGE_KEY = 'traditio_parliament_priorities_v1';
 const MEMORIAL_CLOSED_KEY = 'traditio_memorial_closed_v1';
 const MEMORIAL_EXCLUDED_KEY = 'traditio_memorial_excluded_ids_v1';
 const DELETED_POSTS_STORAGE_KEY = 'traditio_nutium_deleted_posts_v1';
+const DELETED_STORIES_STORAGE_KEY = 'traditio_nutium_deleted_stories_v1';
 const NUTIUM_POSTS_STORAGE_KEY = 'traditio_nutium_posts_v1';
+const NUTIUM_STORIES_STORAGE_KEY = 'traditio_nutium_stories_v1';
 export const QUIZ_REPORTED_QUESTIONS_KEY = 'traditio_quiz_reported_questions_v1';
 
 const MAX_PHOTO_DATA_URL_LEN = 450_000;
@@ -375,6 +377,55 @@ export async function applyGameBankDeltaInFirestore(params: {
   }
 }
 
+/**
+ * Atomically sets a citizen's bank balance (used by ADM Nacional) and appends the statement entry
+ * inside a Firestore transaction so it always wins cleanly in the cloud.
+ */
+export async function setCitizenBankBalanceInFirestore(params: {
+  citizenId: string;
+  newBalance: number;
+  entry?: {
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  };
+}): Promise<boolean> {
+  if (!params.citizenId) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  const ref = doc(db, 'citizens', params.citizenId);
+  const safeBalance = Math.max(0, Math.round(params.newBalance * 100) / 100);
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists() ? (snap.data() as Partial<CitizenCloudRecord>) : {};
+      const prevTxs = Array.isArray(data.bankTransactions) ? data.bankTransactions : [];
+      const nextTxs =
+        params.entry && !prevTxs.some((t) => t.id === params.entry!.id)
+          ? [params.entry, ...prevTxs].slice(0, 200)
+          : prevTxs;
+      tx.set(
+        ref,
+        stripUndefined({
+          bankBalance: safeBalance,
+          bankTransactions: nextTxs,
+          updatedAt: Date.now(),
+        }),
+        { merge: true },
+      );
+    });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`citizens/${params.citizenId} (adm-bank)`, err);
+    return false;
+  }
+}
+
 function mergeCitizenLists(
   localUsers: CitizenCloudRecord[],
   cloudUsers: CitizenCloudRecord[],
@@ -395,23 +446,17 @@ function mergeCitizenLists(
       byId.set(lu.id, lu);
       toPushUp.push(lu);
     } else {
-      const localUpdated = typeof lu.updatedAt === 'number' ? lu.updatedAt : 0;
-      const cloudUpdated = typeof cloudMatch.updatedAt === 'number' ? cloudMatch.updatedAt : 0;
-      if (localUpdated > cloudUpdated) {
-        byId.set(lu.id, lu);
-        toPushUp.push(lu);
-      } else {
-        // Cloud wins: respect revoked/cleared fields from cloud, preserve local photo only if cloud lacks it
-        byId.set(lu.id, {
-          ...lu,
-          ...cloudMatch,
-          registrationNumber: cloudMatch.registrationNumber,
-          citizenshipYear: cloudMatch.citizenshipYear,
-          phoneNumber: cloudMatch.phoneNumber,
-          photoUrl: cloudMatch.photoUrl || lu.photoUrl,
-          nutiumPhotoUrl: cloudMatch.nutiumPhotoUrl || lu.nutiumPhotoUrl,
-        });
-      }
+      // Cloud Firestore snapshot is ALWAYS authoritative (prevents device clock skew
+      // from reverting ADM balance edits, transfers, or citizenship revocations).
+      byId.set(lu.id, {
+        ...lu,
+        ...cloudMatch,
+        registrationNumber: cloudMatch.registrationNumber,
+        citizenshipYear: cloudMatch.citizenshipYear,
+        phoneNumber: cloudMatch.phoneNumber,
+        photoUrl: cloudMatch.photoUrl || lu.photoUrl,
+        nutiumPhotoUrl: cloudMatch.nutiumPhotoUrl || lu.nutiumPhotoUrl,
+      });
     }
   }
 
@@ -648,7 +693,7 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
           }
         }
 
-        // memorial
+        // memorial (cloud is authoritative; writes use mutateAppStateDoc)
         const memorialDoc = cloudDocs.get('memorial');
         if (memorialDoc) {
           if (typeof memorialDoc.closed === 'boolean') {
@@ -658,26 +703,9 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
             const cloudExcluded = memorialDoc.excludedIds.filter(
               (id): id is string => typeof id === 'string',
             );
-            const localExcluded = safeReadLocalJson<string[]>(MEMORIAL_EXCLUDED_KEY, []);
-            const mergedExcluded = Array.from(new Set([...cloudExcluded, ...localExcluded]));
-            safeWriteLocalStorage(MEMORIAL_EXCLUDED_KEY, JSON.stringify(mergedExcluded));
-            if (mergedExcluded.length > cloudExcluded.length) {
-              void saveAppStateDoc('memorial', {
-                closed: memorialDoc.closed === true,
-                excludedIds: mergedExcluded,
-              });
-            }
+            safeWriteLocalStorage(MEMORIAL_EXCLUDED_KEY, JSON.stringify(cloudExcluded));
           }
           window.dispatchEvent(new Event('traditio-memorial-updated'));
-        } else {
-          const localClosed = window.localStorage.getItem(MEMORIAL_CLOSED_KEY) === 'true';
-          const localExcluded = safeReadLocalJson<string[]>(MEMORIAL_EXCLUDED_KEY, []);
-          if (localClosed || localExcluded.length > 0) {
-            void saveAppStateDoc('memorial', {
-              closed: localClosed,
-              excludedIds: localExcluded,
-            });
-          }
         }
 
         // nutium_deleted_posts (global tombstones so permanently deleted posts never reappear)
@@ -702,46 +730,39 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
           }
         }
 
-        // quiz_reported_questions (global blocklist of reported quiz questions)
-        const quizReportedDoc = cloudDocs.get('quiz_reported_questions');
-        const localReported = safeReadLocalJson<{
-          ids?: string[];
-          reports?: Array<Record<string, unknown>>;
-        }>(QUIZ_REPORTED_QUESTIONS_KEY, { ids: [], reports: [] });
-        const localIds = Array.isArray(localReported.ids) ? localReported.ids : [];
-        const localReports = Array.isArray(localReported.reports) ? localReported.reports : [];
+        // nutium_deleted_stories (global tombstones so permanently deleted stories never reappear)
+        const deletedStoriesDoc = cloudDocs.get('nutium_deleted_stories');
+        if (deletedStoriesDoc && Array.isArray(deletedStoriesDoc.ids)) {
+          const cloudDeleted = deletedStoriesDoc.ids.filter(
+            (id): id is string => typeof id === 'string',
+          );
+          const localDeleted = safeReadLocalJson<string[]>(DELETED_STORIES_STORAGE_KEY, []);
+          const mergedDeleted = Array.from(new Set([...cloudDeleted, ...localDeleted])).slice(-300);
+          safeWriteLocalStorage(DELETED_STORIES_STORAGE_KEY, JSON.stringify(mergedDeleted));
+          const deletedSet = new Set(mergedDeleted);
+          const cachedStories = safeReadLocalJson<Array<{ id?: string }>>(
+            NUTIUM_STORIES_STORAGE_KEY,
+            [],
+          );
+          const cleanedStories = cachedStories.filter((s) => s?.id && !deletedSet.has(s.id));
+          if (cleanedStories.length !== cachedStories.length) {
+            safeWriteLocalStorage(NUTIUM_STORIES_STORAGE_KEY, JSON.stringify(cleanedStories));
+            window.dispatchEvent(new Event('traditio-nutium-updated'));
+            window.dispatchEvent(new Event('traditio-memorial-updated'));
+          }
+        }
 
+        // quiz_reported_questions (cloud is authoritative; writes use mutateAppStateDoc)
+        const quizReportedDoc = cloudDocs.get('quiz_reported_questions');
         if (quizReportedDoc && Array.isArray(quizReportedDoc.ids)) {
           const cloudIds = quizReportedDoc.ids.filter((id): id is string => typeof id === 'string');
           const cloudReports = Array.isArray(quizReportedDoc.reports)
             ? (quizReportedDoc.reports as Array<Record<string, unknown>>)
             : [];
-
-          const mergedIds = Array.from(new Set([...cloudIds, ...localIds]));
-          const reportById = new Map<string, Record<string, unknown>>();
-          for (const r of [...cloudReports, ...localReports]) {
-            if (r && typeof r.id === 'string') {
-              reportById.set(r.id, r);
-            }
-          }
-          const mergedReports = Array.from(reportById.values());
-
           safeWriteLocalStorage(
             QUIZ_REPORTED_QUESTIONS_KEY,
-            JSON.stringify({ ids: mergedIds, reports: mergedReports }),
+            JSON.stringify({ ids: cloudIds, reports: cloudReports }),
           );
-
-          if (mergedIds.length > cloudIds.length) {
-            void saveAppStateDoc('quiz_reported_questions', {
-              ids: mergedIds,
-              reports: mergedReports,
-            });
-          }
-        } else if (localIds.length > 0) {
-          void saveAppStateDoc('quiz_reported_questions', {
-            ids: localIds,
-            reports: localReports,
-          });
         }
 
         window.dispatchEvent(new Event(TRADITIO_CLOUD_SYNC_EVENT));

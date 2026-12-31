@@ -35,6 +35,7 @@ import {
   deletePostInFirestore,
   deleteStoryInFirestore,
   getDeletedPostIds,
+  getDeletedStoryIds,
   getLocalDmReadMap,
   isDmMessageUnreadFor,
   markDmThreadReadInFirestore,
@@ -48,7 +49,10 @@ import {
   updatePostInFirestore,
   type FollowGraph,
 } from '../services/nutiumFirestore';
-import { purgePostPhotosFromMemorial } from '../utils/memorialStore';
+import {
+  purgePostPhotosFromMemorial,
+  purgeStoryPhotosFromMemorial,
+} from '../utils/memorialStore';
 
 export interface NutiumInitialTarget {
   type: 'post' | 'story';
@@ -333,7 +337,9 @@ function loadPosts(): NutiumPost[] {
     const raw = window.localStorage.getItem(POSTS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const deletedSet = getDeletedPostIds();
+    return parsed.filter((p: NutiumPost) => p?.id && !deletedSet.has(p.id));
   } catch {
     return [];
   }
@@ -462,9 +468,15 @@ function splitCombinedMessages(messages: ChatMessage[]): ChatMessage[] {
   return result;
 }
 
-function loadContacts(): NutiumContact[] {
+function getContactsStorageKey(citizenId?: string): string {
+  const clean = (citizenId || '').trim();
+  return clean ? `${CONTACTS_STORAGE_KEY}_${clean}` : CONTACTS_STORAGE_KEY;
+}
+
+function loadContacts(citizenId?: string): NutiumContact[] {
   try {
-    const raw = window.localStorage.getItem(CONTACTS_STORAGE_KEY);
+    const scopedKey = getContactsStorageKey(citizenId);
+    const raw = window.localStorage.getItem(scopedKey);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
@@ -482,9 +494,9 @@ function loadContacts(): NutiumContact[] {
   return [];
 }
 
-function saveContacts(contacts: NutiumContact[]): void {
+function saveContacts(contacts: NutiumContact[], citizenId?: string): void {
   try {
-    window.localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(contacts));
+    window.localStorage.setItem(getContactsStorageKey(citizenId), JSON.stringify(contacts));
   } catch {
     // Ignore quota errors
   }
@@ -522,8 +534,16 @@ function loadFreshStories(): NutiumStory[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
+    const deletedStories = getDeletedStoryIds();
     return parsed
-      .filter((s: NutiumStory) => s && typeof s.createdAt === 'number' && now - s.createdAt < STORY_TTL_MS)
+      .filter(
+        (s: NutiumStory) =>
+          s &&
+          s.id &&
+          !deletedStories.has(s.id) &&
+          typeof s.createdAt === 'number' &&
+          now - s.createdAt < STORY_TTL_MS,
+      )
       .map((s: NutiumStory) => ({
         ...s,
         captions: normalizeCaptions(s.captions),
@@ -683,9 +703,12 @@ export function NutiumScreen({
   const liveCameraStreamRef = useRef<MediaStream | null>(null);
 
   // Contacts & Chat state
-  const [contacts, setContacts] = useState<NutiumContact[]>(() =>
-    supervisedCitizenId ? [] : loadContacts(),
-  );
+  const [contacts, setContacts] = useState<NutiumContact[]>(() => {
+    if (supervisedCitizenId) return [];
+    const s = loadSession();
+    const cid = s ? (s.userId || `user-${s.createdAt}`).trim() : '';
+    return loadContacts(cid);
+  });
   const [contactsSearch, setContactsSearch] = useState('');
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
@@ -708,6 +731,11 @@ export function NutiumScreen({
     loadDirectoryUsers(),
   );
   const [ownFollowerIds, setOwnFollowerIds] = useState<string[]>(() => loadOwnFollowerIds());
+  const [resolvedMyCitizenId, setResolvedMyCitizenId] = useState<string>(() => {
+    if (supervisedCitizenId) return supervisedCitizenId.trim();
+    const s = loadSession();
+    return s ? (s.userId || `user-${s.createdAt}`).trim() : '';
+  });
   const [discoverSearch, setDiscoverSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
@@ -861,8 +889,8 @@ export function NutiumScreen({
   // Auto-save contacts/messages whenever modified (skipped in ADM supervision mode)
   useEffect(() => {
     if (supervisedCitizenId) return;
-    saveContacts(contacts);
-  }, [contacts, supervisedCitizenId]);
+    saveContacts(contacts, resolvedMyCitizenId);
+  }, [contacts, supervisedCitizenId, resolvedMyCitizenId]);
 
   // Auto-save directory follow states (skipped in ADM supervision mode)
   useEffect(() => {
@@ -1010,13 +1038,132 @@ export function NutiumScreen({
     };
   }, [view, activeContactId, activeChatMsgCount]);
 
+  // Keep resolvedMyCitizenId synced whenever cloud reconciles the active session or ADM changes target
+  useEffect(() => {
+    const computeId = () => {
+      if (supervisedCitizenId) return supervisedCitizenId.trim();
+      const s = loadSession();
+      return s ? (s.userId || `user-${s.createdAt}`).trim() : '';
+    };
+    setResolvedMyCitizenId(computeId());
+    const handleSync = () => {
+      setResolvedMyCitizenId(computeId());
+      const deletedSet = getDeletedPostIds();
+      if (deletedSet.size > 0) {
+        setPosts((prev) => {
+          const filtered = prev.filter((p) => !deletedSet.has(p.id));
+          return filtered.length === prev.length ? prev : filtered;
+        });
+      }
+      const deletedStorySet = getDeletedStoryIds();
+      if (deletedStorySet.size > 0) {
+        setStories((prev) => {
+          const filtered = prev.filter((s) => !deletedStorySet.has(s.id));
+          return filtered.length === prev.length ? prev : filtered;
+        });
+      }
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleSync);
+  }, [supervisedCitizenId]);
+
+  // Dedicated real-time DM subscription bound to resolvedMyCitizenId so messages always arrive & display
+  useEffect(() => {
+    const myId = resolvedMyCitizenId.trim();
+    if (!myId) return;
+    setContacts(supervisedCitizenId ? [] : loadContacts(myId));
+    let active = true;
+    let unsubDms: (() => void) | null = null;
+
+    void ensureFirebaseAuth().then((user) => {
+      if (!active || !user) return;
+      unsubDms = subscribeToUserDms(myId, (threads) => {
+        if (!active) return;
+        const allCitizens = loadManagedUsers();
+        const localReadMap = getLocalDmReadMap(myId);
+        const nowTs = Date.now();
+        setContacts((prevContacts) => {
+          // Keep groups and any freshly opened empty chat; 1-on-1 DM threads come authoritatively from Firestore
+          const byId = new Map<string, NutiumContact>();
+          prevContacts.forEach((c) => {
+            if (c.isGroup || c.messages.length === 0) {
+              byId.set(c.id, c);
+            }
+          });
+          threads.forEach((thread) => {
+            const otherId = thread.participants.find((id) => id.trim() !== myId);
+            if (!otherId) return;
+            const otherCitizen = allCitizens.find((u) => u.id === otherId);
+            const existing = prevContacts.find((c) => c.id === otherId);
+            const mappedMsgs: ChatMessage[] = thread.messages.map((m) => {
+              const isMe = String(m.senderCitizenId || '').trim() === myId;
+              const otherReadByWatermark =
+                !isMe && !isDmMessageUnreadFor(myId, thread, m, localReadMap);
+              const myReadByOtherWatermark =
+                isMe &&
+                Boolean(
+                  m.read ||
+                    (thread.lastReadAt &&
+                      typeof thread.lastReadAt[otherId] === 'number' &&
+                      m.createdAt <= thread.lastReadAt[otherId]),
+                );
+              return {
+                id: m.id,
+                sender: isMe ? 'me' : 'other',
+                senderId: isMe ? 'me' : m.senderCitizenId,
+                senderName: m.senderName,
+                text: m.text,
+                createdAt: m.createdAt,
+                delivered: true,
+                read: isMe ? myReadByOtherWatermark : Boolean(m.read) || otherReadByWatermark,
+                images: m.images,
+              };
+            });
+            const localMsgs = existing?.messages ?? [];
+            const remoteMsgIds = new Set(mappedMsgs.map((m) => m.id));
+            // Only keep very recent (< 15s) optimistic outgoing messages not yet echoed by Firestore
+            const pendingOutgoing = localMsgs.filter(
+              (lm) =>
+                lm.sender === 'me' &&
+                !remoteMsgIds.has(lm.id) &&
+                nowTs - lm.createdAt < 15_000,
+            );
+            const mergedMsgs = [...mappedMsgs, ...pendingOutgoing].sort(
+              (a, b) => a.createdAt - b.createdAt,
+            );
+
+            byId.set(otherId, {
+              id: otherId,
+              name:
+                (otherCitizen ? sanitizeNutiumUsername(resolveNutiumHandle(otherCitizen)) : '') ||
+                existing?.name ||
+                'Cidadão',
+              photoUrl: otherCitizen?.nutiumPhotoUrl || existing?.photoUrl,
+              blocked: existing?.blocked,
+              messages: mergedMsgs,
+            });
+          });
+          return Array.from(byId.values()).sort((a, b) => {
+            const aLast = a.messages[a.messages.length - 1]?.createdAt ?? 0;
+            const bLast = b.messages[b.messages.length - 1]?.createdAt ?? 0;
+            return bLast - aLast;
+          });
+        });
+      });
+    });
+
+    return () => {
+      active = false;
+      if (unsubDms) unsubDms();
+    };
+  }, [resolvedMyCitizenId]);
+
   // Live mark incoming DM messages as read whenever viewing an open 1-on-1 chat (silent in ADM mode)
   useEffect(() => {
     if (adminMode || view !== 'chat' || !activeContactId) return;
     const current = contacts.find((c) => c.id === activeContactId);
     if (!current || current.isGroup) return;
-    const session = loadSession();
-    const myId = session ? session.userId || `user-${session.createdAt}` : '';
+    const myId = resolvedMyCitizenId.trim();
     if (!myId) return;
 
     const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
@@ -1042,7 +1189,6 @@ export function NutiumScreen({
     let active = true;
     let unsubPosts: (() => void) | null = null;
     let unsubStories: (() => void) | null = null;
-    let unsubDms: (() => void) | null = null;
 
     const activeSession = loadSession();
     const myCitizenId =
@@ -1093,14 +1239,15 @@ export function NutiumScreen({
             };
           });
 
-          // Preserve local/pending/unsynced posts so they never vanish on snapshot updates,
-          // EXCEPT posts that were permanently deleted (tombstoned).
+          // Preserve ONLY the current user's own offline-pending local posts (`syncStatus === 'local'`),
+          // NEVER keep other users' posts or legacy posts without `syncStatus` once deleted in Firestore.
           const deletedSet = getDeletedPostIds();
           const unsyncedLocals = localPosts.filter(
             (lp) =>
+              lp.authorId === 'me' &&
+              lp.syncStatus === 'local' &&
               !remoteIds.has(lp.id) &&
-              !deletedSet.has(lp.id) &&
-              lp.syncStatus !== 'synced',
+              !deletedSet.has(lp.id),
           );
 
           return [...unsyncedLocals, ...syncedRemote.filter((sp) => !deletedSet.has(sp.id))].sort(
@@ -1111,9 +1258,10 @@ export function NutiumScreen({
 
       unsubStories = subscribeToStories((remoteStories) => {
         if (!active) return;
-        setStories((localStories) => {
-          const remoteIds = new Set(remoteStories.map((rs) => rs.id));
-          const mappedRemote: NutiumStory[] = remoteStories.map((rs) => {
+        const deletedStorySet = getDeletedStoryIds();
+        const mappedRemote: NutiumStory[] = remoteStories
+          .filter((rs) => rs && rs.id && !deletedStorySet.has(rs.id))
+          .map((rs) => {
             const rsHandle = sanitizeNutiumUsername(rs.authorName).toLowerCase();
             const isOwn =
               (Boolean(myCitizenId) &&
@@ -1137,69 +1285,11 @@ export function NutiumScreen({
               createdAt: rs.createdAt,
             };
           });
-          const localOnly = localStories.filter((ls) => !remoteIds.has(ls.id));
-          return [...mappedRemote, ...localOnly].sort((a, b) => a.createdAt - b.createdAt);
-        });
+        // Cloud Firestore is authoritative for stories — never retain deleted stories from local cache
+        setStories(mappedRemote.sort((a, b) => a.createdAt - b.createdAt));
       });
 
-      if (myCitizenId) {
-        unsubDms = subscribeToUserDms(myCitizenId, (threads) => {
-          if (!active) return;
-          const allCitizens = loadManagedUsers();
-          const localReadMap = getLocalDmReadMap(myCitizenId);
-          setContacts((prevContacts) => {
-            const byId = new Map(prevContacts.map((c) => [c.id, c]));
-            threads.forEach((thread) => {
-              const otherId = thread.participants.find((id) => id !== myCitizenId);
-              if (!otherId) return;
-              const otherCitizen = allCitizens.find((u) => u.id === otherId);
-              const existing = byId.get(otherId);
-              const mappedMsgs: ChatMessage[] = thread.messages.map((m) => {
-                const isMe = String(m.senderCitizenId || '').trim() === myCitizenId.trim();
-                const otherReadByWatermark =
-                  !isMe && !isDmMessageUnreadFor(myCitizenId, thread, m, localReadMap);
-                const myReadByOtherWatermark =
-                  isMe &&
-                  Boolean(
-                    m.read ||
-                      (thread.lastReadAt &&
-                        typeof thread.lastReadAt[otherId] === 'number' &&
-                        m.createdAt <= thread.lastReadAt[otherId]),
-                  );
-                return {
-                  id: m.id,
-                  sender: isMe ? 'me' : 'other',
-                  senderId: isMe ? 'me' : m.senderCitizenId,
-                  senderName: m.senderName,
-                  text: m.text,
-                  createdAt: m.createdAt,
-                  delivered: true,
-                  read: isMe ? myReadByOtherWatermark : Boolean(m.read) || otherReadByWatermark,
-                  images: m.images,
-                };
-              });
-              const localMsgs = existing?.messages ?? [];
-              const remoteMsgIds = new Set(mappedMsgs.map((m) => m.id));
-              const mergedMsgs = [
-                ...mappedMsgs,
-                ...localMsgs.filter((lm) => !remoteMsgIds.has(lm.id)),
-              ].sort((a, b) => a.createdAt - b.createdAt);
-
-              byId.set(otherId, {
-                id: otherId,
-                name:
-                  (otherCitizen ? sanitizeNutiumUsername(resolveNutiumHandle(otherCitizen)) : '') ||
-                  existing?.name ||
-                  'Cidadão',
-                photoUrl: existing?.photoUrl || otherCitizen?.nutiumPhotoUrl,
-                blocked: existing?.blocked,
-                messages: mergedMsgs,
-              });
-            });
-            return Array.from(byId.values());
-          });
-        });
-      }
+      // DM sync is handled in the dedicated `useEffect([resolvedMyCitizenId])` above.
 
       // Retry syncing any locally-saved posts that failed previously (skip permanently deleted ones)
       const deletedSetForRetry = getDeletedPostIds();
@@ -1241,7 +1331,6 @@ export function NutiumScreen({
       active = false;
       if (unsubPosts) unsubPosts();
       if (unsubStories) unsubStories();
-      if (unsubDms) unsubDms();
     };
   }, []);
 
@@ -1859,6 +1948,11 @@ export function NutiumScreen({
 
     const remaining = stories.filter((s) => s.id !== targetStory.id);
     setStories(remaining);
+    saveStories(remaining);
+    void deleteStoryInFirestore(targetStory.id);
+    void purgeStoryPhotosFromMemorial(targetStory.id, targetStory.photos);
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
+    window.dispatchEvent(new Event('traditio-memorial-updated'));
     setShowDeletePrompt(false);
     setStoryElapsedMs(0);
 
@@ -2286,10 +2380,12 @@ export function NutiumScreen({
 
   function handleGovToggleDeleteStory(storyId: string, shouldDelete: boolean) {
     if (shouldDelete) {
+      const target = stories.find((s) => s.id === storyId);
       const nextStories = stories.filter((s) => s.id !== storyId);
       setStories(nextStories);
       saveStories(nextStories);
       void deleteStoryInFirestore(storyId);
+      void purgeStoryPhotosFromMemorial(storyId, target?.photos);
       window.dispatchEvent(new Event('traditio-nutium-updated'));
       window.dispatchEvent(new Event('traditio-memorial-updated'));
       if (view === 'view-story') {
@@ -2434,8 +2530,7 @@ export function NutiumScreen({
       ),
     );
 
-    const activeSession = loadSession();
-    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+    const myCitizenId = resolvedMyCitizenId.trim();
     if (myCitizenId && !targetContact.isGroup) {
       void sendDmMessagesToFirestore(
         myCitizenId,
@@ -2465,10 +2560,37 @@ export function NutiumScreen({
     files.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
-        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-        if (dataUrl) {
-          setChatPendingPhotos((prev) => [...prev, dataUrl]);
-        }
+        const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (!rawUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 720;
+          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setChatPendingPhotos((prev) => [...prev, rawUrl]);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          let q = 0.72;
+          let out = canvas.toDataURL('image/jpeg', q);
+          while (out.length > 120_000 && q > 0.35) {
+            q -= 0.1;
+            out = canvas.toDataURL('image/jpeg', q);
+          }
+          setChatPendingPhotos((prev) => [...prev, out]);
+        };
+        img.onerror = () => {
+          if (rawUrl.length <= 140_000) {
+            setChatPendingPhotos((prev) => [...prev, rawUrl]);
+          }
+        };
+        img.src = rawUrl;
       };
       reader.readAsDataURL(file);
     });

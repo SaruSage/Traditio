@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
-import { getDeletedPostIds } from '../services/nutiumFirestore';
+import { getDeletedPostIds, getDeletedStoryIds } from '../services/nutiumFirestore';
 
 export type MemorialPhotoSource = 'publicado' | 'destaque' | 'upload';
 
@@ -154,6 +154,7 @@ export async function syncMemorialFromNutiumStorage(): Promise<void> {
 
     const rawStories = window.localStorage.getItem(NUTIUM_STORIES_KEY);
     if (rawStories) {
+      const deletedStories = getDeletedStoryIds();
       const stories = JSON.parse(rawStories) as {
         id?: string;
         authorName?: string;
@@ -164,7 +165,9 @@ export async function syncMemorialFromNutiumStorage(): Promise<void> {
       if (Array.isArray(stories)) {
         hasStoriesCache = true;
         for (const s of stories) {
-          if (!s?.id || s.deletedByGov || !Array.isArray(s.photos)) continue;
+          if (!s?.id || s.deletedByGov || deletedStories.has(s.id) || !Array.isArray(s.photos)) {
+            continue;
+          }
           s.photos.forEach((dataUrl, idx) => {
             if (!dataUrl || !dataUrl.trim()) return;
             const detId = `nutium-story-${s.id}-img-${idx}`;
@@ -242,6 +245,42 @@ export async function purgePostPhotosFromMemorial(
             store.delete(item.id);
           } else if (removedDataUrls && matchesPrefix) {
             // Re-index will cleanly re-insert surviving photos right after via syncMemorialFromNutiumStorage
+            store.delete(item.id);
+          }
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    await syncMemorialFromNutiumStorage();
+    window.dispatchEvent(new Event(MEMORIAL_UPDATED_EVENT));
+  } catch {
+    // Ignore IndexedDB errors
+  }
+}
+
+/**
+ * Permanently purges Memorial photos belonging to a deleted story (destaque).
+ */
+export async function purgeStoryPhotosFromMemorial(
+  storyId: string,
+  removedDataUrls?: string[],
+): Promise<void> {
+  try {
+    const prefix = `nutium-story-${storyId}-img-`;
+    const removedSet = new Set(
+      (removedDataUrls ?? []).filter((u): u is string => typeof u === 'string' && u.length > 0),
+    );
+    const db = await openMemorialDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const getAllReq = store.getAll();
+      getAllReq.onsuccess = () => {
+        const existing = (getAllReq.result as MemorialPhoto[]) ?? [];
+        for (const item of existing) {
+          if (!item?.id) continue;
+          if (item.id.startsWith(prefix) || (removedSet.size > 0 && removedSet.has(item.dataUrl))) {
             store.delete(item.id);
           }
         }

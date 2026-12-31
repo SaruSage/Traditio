@@ -345,8 +345,11 @@ export function updateSessionProfile(updates: ProfileUpdates): TraditioSession {
 export function clearSession(): void {
   try {
     window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    window.localStorage.removeItem('traditio_bank_balance_v1');
     window.localStorage.removeItem('traditio_nutium_profile_v1');
     window.localStorage.removeItem('traditio_nutium_contacts_v1');
+    window.localStorage.removeItem('traditio_nutium_directory_v1');
+    window.localStorage.removeItem('traditio_nutium_followers_v1');
     window.localStorage.removeItem('traditio_nutium_logged_in_v1');
   } catch {
     // Ignore storage errors silently
