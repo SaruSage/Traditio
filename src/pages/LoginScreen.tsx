@@ -15,7 +15,7 @@ import {
   type TraditioSession,
 } from '../utils/sessionStorage';
 import { loadManagedUsers, logActivity, syncSessionToRegistry } from '../utils/adminStore';
-import { fetchCitizensFromFirestore } from '../services/traditioFirestore';
+import { fetchCitizensFromFirestore, pickCanonicalCitizen } from '../services/traditioFirestore';
 
 interface LoginScreenProps {
   registeredSession?: TraditioSession | null;
@@ -74,13 +74,9 @@ export function LoginScreen({
     // Master ADM Nacional login (Samuel + 0731) works from any state
     if (authMethod === 'pin' && isMasterAdminCredentials(firstName, pin)) {
       const managedUsers = loadManagedUsers();
-      const cloudSamuel =
-        managedUsers.find(
-          (u) =>
-            normalizeText(u.fullName).split(/\s+/)[0] === 'samuel' &&
-            Boolean(u.registrationNumber || u.photoUrl || (u.bankBalance ?? 0) > 0),
-        ) ??
-        managedUsers.find((u) => normalizeText(u.fullName).split(/\s+/)[0] === 'samuel');
+      const cloudSamuel = pickCanonicalCitizen(
+        managedUsers.filter((u) => normalizeText(u.fullName).split(/\s+/)[0] === 'samuel'),
+      );
 
       const existing = loadSession() ?? registeredSession ?? null;
       const now = Date.now();
@@ -159,15 +155,15 @@ export function LoginScreen({
     const enteredBirthDate =
       birthDay && birthMonth && birthYear ? `${birthYear}-${birthMonth}-${birthDay}` : '';
 
-    // Prefer exact credential match (PIN or birthDate) if multiple citizens share a first name
-    const matchedManaged =
-      (authMethod === 'pin' && pin.length === 4
-        ? nameMatches.find((u) => u.pin === pin)
+    // Prefer exact credential match (PIN or birthDate) and canonical record if duplicates exist
+    const exactCredentialMatches =
+      authMethod === 'pin' && pin.length === 4
+        ? nameMatches.filter((u) => u.pin === pin)
         : authMethod === 'birthdate' && enteredBirthDate
-          ? nameMatches.find((u) => u.birthDate === enteredBirthDate)
-          : undefined) ??
-      nameMatches.find((u) => Boolean(u.registrationNumber || (u.bankBalance ?? 0) > 0)) ??
-      nameMatches[0];
+          ? nameMatches.filter((u) => u.birthDate === enteredBirthDate)
+          : [];
+    const matchedManaged =
+      pickCanonicalCitizen(exactCredentialMatches) ?? pickCanonicalCitizen(nameMatches);
 
     const targetFull = matchedManaged ? matchedManaged.fullName : (latestSession?.fullName ?? '');
     const targetPin = matchedManaged ? matchedManaged.pin : latestSession?.pin;

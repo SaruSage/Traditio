@@ -92,8 +92,43 @@ function stripUndefined<T>(value: T): T {
 function safeWriteLocalStorage(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
-  } catch (err) {
-    console.warn(`[Traditio Storage] Falha ao gravar cache local (${key}):`, err);
+    return;
+  } catch {
+    // Free space from heavy non-authoritative Nutium image caches and retry
+    try {
+      window.localStorage.removeItem(NUTIUM_POSTS_STORAGE_KEY);
+      window.localStorage.removeItem(NUTIUM_STORIES_STORAGE_KEY);
+      window.localStorage.setItem(key, value);
+      return;
+    } catch {
+      // If writing the citizens registry still overflows 5MB localStorage quota,
+      // trim large photos from non-active citizens so live state & balances ALWAYS save.
+      if (key === USERS_REGISTRY_KEY) {
+        try {
+          const parsed = JSON.parse(value) as CitizenCloudRecord[];
+          const active = safeReadLocalJson<Record<string, unknown> | null>(
+            SESSION_STORAGE_KEY,
+            null,
+          );
+          const activeId = typeof active?.userId === 'string' ? active.userId : '';
+          const compacted = parsed.map((c) => {
+            if (c.id === activeId) return c;
+            return {
+              ...c,
+              photoUrl:
+                c.photoUrl && c.photoUrl.length > 40_000 ? undefined : c.photoUrl,
+              nutiumPhotoUrl: undefined,
+            };
+          });
+          window.localStorage.setItem(key, JSON.stringify(compacted));
+          return;
+        } catch (err) {
+          console.warn(`[Traditio Storage] Falha ao gravar cache local compacto (${key}):`, err);
+        }
+      } else {
+        console.warn(`[Traditio Storage] Falha ao gravar cache local (${key}): cota excedida.`);
+      }
+    }
   }
 }
 
@@ -295,8 +330,39 @@ export async function patchCitizenInFirestore(
 }
 
 /**
+ * Deterministically picks the single canonical citizen record when duplicate
+ * documents exist for the same person across devices (e.g., `adm-samuel` vs `user-...`),
+ * guaranteeing that PC and mobile ALWAYS converge onto the exact same Firestore document.
+ */
+export function pickCanonicalCitizen<T extends Partial<CitizenCloudRecord> & { id: string }>(
+  candidates: T[],
+): T | undefined {
+  if (candidates.length === 0) return undefined;
+  if (candidates.length === 1) return candidates[0];
+
+  const score = (c: T): number => {
+    let s = 0;
+    if (c.registrationNumber?.trim()) s += 100;
+    if ((c.bankTransactions?.length ?? 0) > 0) s += 40;
+    if (typeof c.bankBalance === 'number' && c.bankBalance > 0) s += 20;
+    if (c.photoUrl) s += 10;
+    if (c.phoneNumber?.trim()) s += 5;
+    if (c.isAdmin) s += 5;
+    return s;
+  };
+
+  return [...candidates].sort((a, b) => {
+    const scoreDiff = score(b) - score(a);
+    if (scoreDiff !== 0) return scoreDiff;
+    const updatedDiff = (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+    if (updatedDiff !== 0) return updatedDiff;
+    return a.id.localeCompare(b.id);
+  })[0];
+}
+
+/**
  * Fetches the authoritative, up-to-date list of citizens directly from Cloud Firestore
- * (used on login so re-logging in after logout always reflects the latest ADM/cloud edits).
+ * (used on login and foreground resume so all devices always share the exact same live state).
  */
 export async function fetchCitizensFromFirestore(): Promise<CitizenCloudRecord[] | null> {
   const user = await ensureFirebaseAuth();
@@ -310,6 +376,8 @@ export async function fetchCitizensFromFirestore(): Promise<CitizenCloudRecord[]
       }))
       .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
     safeWriteLocalStorage(USERS_REGISTRY_KEY, JSON.stringify(cloudUsers));
+    reconcileActiveSessionWithCitizens(cloudUsers);
+    window.dispatchEvent(new Event(TRADITIO_CLOUD_SYNC_EVENT));
     setSyncStatus('connected');
     return cloudUsers;
   } catch (err) {
@@ -561,8 +629,20 @@ function mergeCitizenLists(
     if (!lu || typeof lu.id !== 'string') continue;
     const cloudMatch = byId.get(lu.id);
     if (!cloudMatch) {
-      byId.set(lu.id, lu);
-      toPushUp.push(lu);
+      // Do not push a duplicate local-only record if the same citizen already exists in Firestore under another ID
+      const luName = normalizeToken(lu.fullName || '');
+      const duplicateInCloud = cloudUsers.some((cu) => {
+        if (lu.registrationNumber && cu.registrationNumber === lu.registrationNumber) return true;
+        const cuName = normalizeToken(cu.fullName || '');
+        const cuFirst = cuName.split(/\s+/)[0] ?? '';
+        if (lu.id === 'adm-samuel' && cuFirst === 'samuel') return true;
+        if (luName && cuName === luName && lu.pin && cu.pin === lu.pin) return true;
+        return false;
+      });
+      if (!duplicateInCloud) {
+        byId.set(lu.id, lu);
+        toPushUp.push(lu);
+      }
     } else {
       // Cloud Firestore snapshot is ALWAYS authoritative (prevents device clock skew
       // from reverting ADM balance edits, transfers, or citizenship revocations).
@@ -590,23 +670,43 @@ function reconcileActiveSessionWithCitizens(citizens: CitizenCloudRecord[]): boo
   const sessionNR =
     typeof session.registrationNumber === 'string' ? session.registrationNumber : '';
   const sessionNameNorm = normalizeToken(session.fullName);
+  const sessionFirstNorm = sessionNameNorm.split(/\s+/)[0] ?? '';
   const sessionPin = typeof session.pin === 'string' ? session.pin : '';
 
-  const matched =
-    citizens.find((c) => c.id === sessionId) ||
-    (sessionNR ? citizens.find((c) => c.registrationNumber === sessionNR) : undefined) ||
-    citizens.find(
-      (c) =>
-        normalizeToken(c.fullName) === sessionNameNorm &&
-        (!sessionPin || !c.pin || c.pin === sessionPin),
-    ) ||
-    (sessionPin === '0731' && sessionNameNorm.split(/\s+/)[0] === 'samuel'
-      ? citizens.find(
+  // For Master ADM Samuel, ALWAYS converge to the single canonical Samuel document in Firestore
+  // so PC and mobile never drift onto separate records (e.g. `adm-samuel` vs `user-...`).
+  let matched: CitizenCloudRecord | undefined;
+  if (sessionPin === '0731' && sessionFirstNorm === 'samuel') {
+    const samuelCandidates = citizens.filter(
+      (c) => normalizeToken(c.fullName).split(/\s+/)[0] === 'samuel',
+    );
+    matched = pickCanonicalCitizen(samuelCandidates);
+  }
+
+  if (!matched) {
+    const samePersonCandidates = citizens.filter((c) => {
+      if (sessionNR && c.registrationNumber === sessionNR) return true;
+      const cNorm = normalizeToken(c.fullName);
+      if (cNorm === sessionNameNorm && sessionPin && c.pin === sessionPin) return true;
+      return false;
+    });
+    if (samePersonCandidates.length > 1) {
+      matched = pickCanonicalCitizen(samePersonCandidates);
+    }
+  }
+
+  if (!matched) {
+    matched =
+      citizens.find((c) => c.id === sessionId) ||
+      (sessionNR ? citizens.find((c) => c.registrationNumber === sessionNR) : undefined) ||
+      pickCanonicalCitizen(
+        citizens.filter(
           (c) =>
-            normalizeToken(c.fullName).split(/\s+/)[0] === 'samuel' &&
-            (c.isAdmin || c.pin === '0731'),
-        )
-      : undefined);
+            normalizeToken(c.fullName) === sessionNameNorm &&
+            (!sessionPin || !c.pin || c.pin === sessionPin),
+        ),
+      );
+  }
 
   if (!matched) return false;
 
@@ -661,15 +761,47 @@ function reconcileActiveSessionWithCitizens(citizens: CitizenCloudRecord[]): boo
  */
 export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => void {
   let active = true;
+  let startedListeners = false;
+  let retryTimer: number | null = null;
   const unsubscribers: Unsubscribe[] = [];
 
   setSyncStatus('syncing');
 
-  void ensureFirebaseAuth().then((user) => {
-    if (!active || !user) return;
+  const handleResumeRefresh = () => {
+    if (!active) return;
+    if (document.visibilityState === 'hidden') return;
+    if (!startedListeners) {
+      attachListeners();
+      return;
+    }
+    void fetchCitizensFromFirestore().then((res) => {
+      if (active && res) onCloudUpdated();
+    });
+  };
 
-    // 1. Real-time citizens registry sync
-    const unsubCitizens = onSnapshot(
+  window.addEventListener('visibilitychange', handleResumeRefresh);
+  window.addEventListener('focus', handleResumeRefresh);
+  window.addEventListener('online', handleResumeRefresh);
+
+  const attachListeners = () => {
+    if (!active || startedListeners) return;
+
+    void ensureFirebaseAuth().then((user) => {
+      if (!active) return;
+      if (!user) {
+        setSyncStatus('error');
+        if (retryTimer !== null) window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => {
+          retryTimer = null;
+          attachListeners();
+        }, 3000);
+        return;
+      }
+      if (startedListeners) return;
+      startedListeners = true;
+
+      // 1. Real-time citizens registry sync
+      const unsubCitizens = onSnapshot(
       collection(db, 'citizens'),
       (snapshot) => {
         if (!active) return;
@@ -947,10 +1079,17 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
       },
     );
     unsubscribers.push(unsubAppState);
-  });
+    });
+  };
+
+  attachListeners();
 
   return () => {
     active = false;
+    if (retryTimer !== null) window.clearTimeout(retryTimer);
+    window.removeEventListener('visibilitychange', handleResumeRefresh);
+    window.removeEventListener('focus', handleResumeRefresh);
+    window.removeEventListener('online', handleResumeRefresh);
     unsubscribers.forEach((unsub) => unsub());
   };
 }

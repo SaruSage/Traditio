@@ -196,17 +196,24 @@ export function isSessionUnlocked(session: TraditioSession | null): boolean {
 }
 
 export function saveSession(session: TraditioSession): void {
+  const withId: TraditioSession = {
+    ...session,
+    userId: session.userId || `user-${session.createdAt || Date.now()}`,
+    isAdmin:
+      session.isAdmin ??
+      Boolean(session.pin && isMasterAdminCredentials(session.fullName, session.pin)),
+  };
+  const payload = JSON.stringify(withId);
   try {
-    const withId: TraditioSession = {
-      ...session,
-      userId: session.userId || `user-${session.createdAt || Date.now()}`,
-      isAdmin:
-        session.isAdmin ??
-        Boolean(session.pin && isMasterAdminCredentials(session.fullName, session.pin)),
-    };
-    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(withId));
+    window.localStorage.setItem(SESSION_STORAGE_KEY, payload);
   } catch {
-    // Ignore storage quota errors silently
+    try {
+      window.localStorage.removeItem('traditio_nutium_posts_v1');
+      window.localStorage.removeItem('traditio_nutium_stories_v1');
+      window.localStorage.setItem(SESSION_STORAGE_KEY, payload);
+    } catch {
+      // Ignore persistent storage quota errors
+    }
   }
 }
 

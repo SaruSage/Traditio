@@ -212,10 +212,31 @@ export function loadManagedUsers(): ManagedUser[] {
 }
 
 export function saveManagedUsers(users: ManagedUser[]): void {
+  const payload = JSON.stringify(users);
   try {
-    window.localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
+    window.localStorage.setItem(USERS_REGISTRY_KEY, payload);
   } catch {
-    // Ignore storage quota errors
+    try {
+      window.localStorage.removeItem('traditio_nutium_posts_v1');
+      window.localStorage.removeItem('traditio_nutium_stories_v1');
+      window.localStorage.setItem(USERS_REGISTRY_KEY, payload);
+    } catch {
+      try {
+        const activeId = loadSession()?.userId;
+        const compacted = users.map((u) =>
+          u.id === activeId
+            ? u
+            : {
+                ...u,
+                photoUrl: u.photoUrl && u.photoUrl.length > 40_000 ? undefined : u.photoUrl,
+                nutiumPhotoUrl: undefined,
+              },
+        );
+        window.localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(compacted));
+      } catch {
+        // Ignore persistent storage quota errors
+      }
+    }
   }
 }
 

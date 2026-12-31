@@ -6,7 +6,7 @@ import {
   signInAnonymously,
   type User,
 } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCmDlMTpfc33vBGBN_kHrHSWTn8Xsv-Hsk',
@@ -20,7 +20,9 @@ const firebaseConfig = {
 
 export const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
-export const db = getFirestore(firebaseApp);
+export const db = initializeFirestore(firebaseApp, {
+  experimentalAutoDetectLongPolling: true,
+});
 
 let authInitPromise: Promise<User | null> | null = null;
 
