@@ -104,7 +104,7 @@ export function TetrisScreen({ onBack, onBalanceUpdated }: TetrisScreenProps) {
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/tetris.html?v=7"
+        src="/jogos/tetris.html?v=8"
         title="TETRIS — Neon 70s Arcade"
         style={{
           width: '100%',

@@ -57,11 +57,11 @@
       align-items: center;
     }
 
-    /* TOP HUD — maior, mais legível e fácil de clicar */
+    /* TOP HUD — legível e compacto para sobrar mais área de jogo */
     .hud-top {
       width: 100%;
-      min-height: 82px;
-      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      min-height: 66px;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px;
       background: rgba(12, 7, 32, 0.94);
       border-bottom: 1.5px solid rgba(168, 85, 247, 0.36);
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.52);
@@ -307,7 +307,7 @@
     .controls-bar {
       width: 100%;
       max-width: 430px;
-      padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+      padding: 8px 14px calc(max(env(safe-area-inset-bottom, 0px), 16px) + 8px);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;

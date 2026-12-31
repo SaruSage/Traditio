@@ -101,7 +101,7 @@ export function MemoryScreen({ onBack, onBalanceUpdated }: MemoryScreenProps) {
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/memoria.html?v=11"
+        src="/jogos/memoria.html?v=12"
         title="MEMÓRIA — Traditio Arcade"
         style={{
           width: '100%',
