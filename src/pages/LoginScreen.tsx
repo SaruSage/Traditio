@@ -15,6 +15,7 @@ import {
   type TraditioSession,
 } from '../utils/sessionStorage';
 import { loadManagedUsers, logActivity, syncSessionToRegistry } from '../utils/adminStore';
+import { fetchCitizensFromFirestore } from '../services/traditioFirestore';
 
 interface LoginScreenProps {
   registeredSession?: TraditioSession | null;
@@ -50,14 +51,24 @@ export function LoginScreen({
   const [birthMonth, setBirthMonth] = useState('');
   const [birthYear, setBirthYear] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const enteredName = normalizeText(firstName);
     if (!enteredName) {
       setErrorMsg('Informe seu primeiro nome.');
       return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Pull the latest authoritative citizen records directly from Cloud Firestore before logging in
+      await fetchCitizensFromFirestore();
+    } finally {
+      setIsSubmitting(false);
     }
 
     // Master ADM Nacional login (Samuel + 0731) works from any state
@@ -126,21 +137,37 @@ export function LoginScreen({
               createdAt: now,
             };
       saveSession(adminSession);
-      syncSessionToRegistry(adminSession);
+      // Only push to Firestore if Samuel did not exist in the cloud yet (never overwrite existing cloud data on login!)
+      if (!cloudSamuel) {
+        syncSessionToRegistry(adminSession);
+      }
       logActivity(adminSession.fullName, 'auth', 'Entrou como ADM Nacional.');
       setErrorMsg(null);
       onLoginSuccess(adminSession);
       return;
     }
 
-    // Check against all managed users (synced from Firestore) + latest persisted session
+    // Check against all managed users (freshly fetched from Firestore) + latest persisted session
     const latestSession = loadSession() ?? registeredSession ?? null;
     const managedUsers = loadManagedUsers();
-    const matchedManaged = managedUsers.find((u) => {
+    const nameMatches = managedUsers.filter((u) => {
       const full = normalizeText(u.fullName);
       const first = full.split(/\s+/)[0] ?? '';
       return enteredName === first || enteredName === full;
     });
+
+    const enteredBirthDate =
+      birthDay && birthMonth && birthYear ? `${birthYear}-${birthMonth}-${birthDay}` : '';
+
+    // Prefer exact credential match (PIN or birthDate) if multiple citizens share a first name
+    const matchedManaged =
+      (authMethod === 'pin' && pin.length === 4
+        ? nameMatches.find((u) => u.pin === pin)
+        : authMethod === 'birthdate' && enteredBirthDate
+          ? nameMatches.find((u) => u.birthDate === enteredBirthDate)
+          : undefined) ??
+      nameMatches.find((u) => Boolean(u.registrationNumber || (u.bankBalance ?? 0) > 0)) ??
+      nameMatches[0];
 
     const targetFull = matchedManaged ? matchedManaged.fullName : (latestSession?.fullName ?? '');
     const targetPin = matchedManaged ? matchedManaged.pin : latestSession?.pin;
@@ -174,7 +201,6 @@ export function LoginScreen({
         setErrorMsg('Selecione sua data de aniversário completa.');
         return;
       }
-      const enteredBirthDate = `${birthYear}-${birthMonth}-${birthDay}`;
       if (enteredBirthDate !== targetBirthDate) {
         setErrorMsg('Data de aniversário incorreta.');
         return;
@@ -182,8 +208,9 @@ export function LoginScreen({
     }
 
     setErrorMsg(null);
-    if (matchedManaged && matchedManaged.id !== latestSession?.userId) {
-      const switched: TraditioSession = {
+    // ALWAYS hydrate session directly from the authoritative cloud citizen record (never stale local session)
+    if (matchedManaged) {
+      const hydrated: TraditioSession = {
         userId: matchedManaged.id,
         fullName: matchedManaged.fullName,
         birthDate: matchedManaged.birthDate,
@@ -202,12 +229,14 @@ export function LoginScreen({
         nutiumSuspended: matchedManaged.nutiumSuspended,
         nutiumChatSuspended: matchedManaged.nutiumChatSuspended,
         nutiumPostingSuspended: matchedManaged.nutiumPostingSuspended,
+        quickApps:
+          latestSession?.userId === matchedManaged.id ? latestSession.quickApps : undefined,
         authExpiresAt: Date.now() + AUTH_DURATION_MS,
         createdAt: matchedManaged.createdAt,
       };
-      saveSession(switched);
-      logActivity(switched.fullName, 'auth', 'Realizou login na plataforma.');
-      onLoginSuccess(switched);
+      saveSession(hydrated);
+      logActivity(hydrated.fullName, 'auth', 'Realizou login na plataforma.');
+      onLoginSuccess(hydrated);
       return;
     }
 
@@ -438,8 +467,12 @@ export function LoginScreen({
               Entrar sem login
             </button>
 
-            <button type="submit" className="signup-submit-btn">
-              ENTRAR
+            <button
+              type="submit"
+              className="signup-submit-btn"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'ENTRANDO...' : 'ENTRAR'}
             </button>
           </div>
         </form>

@@ -404,7 +404,10 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
         <button
           type="button"
           className={`adm-subnav-btn ${view === 'users' || view === 'user-detail' ? 'adm-subnav-btn--active' : ''}`}
-          onClick={() => setView('users')}
+          onClick={() => {
+            setUsers(loadManagedUsers());
+            setView('users');
+          }}
         >
           Usuários ({users.length})
         </button>

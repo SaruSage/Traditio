@@ -2,6 +2,7 @@ import {
   collection,
   deleteField,
   doc,
+  getDocs,
   onSnapshot,
   runTransaction,
   setDoc,
@@ -36,7 +37,7 @@ const NUTIUM_POSTS_STORAGE_KEY = 'traditio_nutium_posts_v1';
 const NUTIUM_STORIES_STORAGE_KEY = 'traditio_nutium_stories_v1';
 export const QUIZ_REPORTED_QUESTIONS_KEY = 'traditio_quiz_reported_questions_v1';
 
-const MAX_PHOTO_DATA_URL_LEN = 450_000;
+const MAX_PHOTO_DATA_URL_LEN = 250_000;
 
 let currentSyncStatus: CloudSyncStatus = 'idle';
 const statusListeners = new Set<(status: CloudSyncStatus) => void>();
@@ -159,12 +160,23 @@ export interface CitizenCloudRecord {
 }
 
 /**
- * Persists a citizen record permanently in Cloud Firestore (`citizens/{id}`).
+ * Persists a citizen record permanently in Cloud Firestore (`citizens/{id}`)
+ * with automatic retry so newly created accounts always appear for the ADM.
  */
-export async function saveCitizenToFirestore(citizen: CitizenCloudRecord): Promise<boolean> {
+export async function saveCitizenToFirestore(
+  citizen: CitizenCloudRecord,
+  attempt = 0,
+): Promise<boolean> {
   if (!citizen?.id) return false;
   const user = await ensureFirebaseAuth();
-  if (!user) return false;
+  if (!user) {
+    if (attempt < 2) {
+      window.setTimeout(() => {
+        void saveCitizenToFirestore(citizen, attempt + 1);
+      }, 1500 * (attempt + 1));
+    }
+    return false;
+  }
 
   try {
     const sanitized: CitizenCloudRecord = {
@@ -196,7 +208,113 @@ export async function saveCitizenToFirestore(citizen: CitizenCloudRecord): Promi
     return true;
   } catch (err) {
     handleFirestoreError(`citizens/${citizen.id}`, err);
+    if (attempt < 2) {
+      window.setTimeout(() => {
+        void saveCitizenToFirestore(citizen, attempt + 1);
+      }, 1500 * (attempt + 1));
+    }
     return false;
+  }
+}
+
+/**
+ * Patches ONLY the specified fields on `citizens/{citizenId}` in Cloud Firestore
+ * (tiny payload, never hits 1MB limit, never clobbers unrelated fields), with automatic retry.
+ */
+export async function patchCitizenInFirestore(
+  citizenId: string,
+  patch: Partial<CitizenCloudRecord> & {
+    clearRegistrationNumber?: boolean;
+    clearCitizenshipYear?: boolean;
+    clearPhoneNumber?: boolean;
+  },
+  attempt = 0,
+): Promise<boolean> {
+  if (!citizenId) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) {
+    if (attempt < 3) {
+      window.setTimeout(() => {
+        void patchCitizenInFirestore(citizenId, patch, attempt + 1);
+      }, 1200 * (attempt + 1));
+    }
+    return false;
+  }
+
+  try {
+    const {
+      clearRegistrationNumber,
+      clearCitizenshipYear,
+      clearPhoneNumber,
+      ...rest
+    } = patch;
+
+    const sanitized: Record<string, unknown> = stripUndefined({
+      ...rest,
+      ...(rest.photoUrl !== undefined
+        ? {
+            photoUrl:
+              rest.photoUrl && rest.photoUrl.length <= MAX_PHOTO_DATA_URL_LEN
+                ? rest.photoUrl
+                : undefined,
+          }
+        : {}),
+      ...(rest.nutiumPhotoUrl !== undefined
+        ? {
+            nutiumPhotoUrl:
+              rest.nutiumPhotoUrl && rest.nutiumPhotoUrl.length <= MAX_PHOTO_DATA_URL_LEN
+                ? rest.nutiumPhotoUrl
+                : undefined,
+          }
+        : {}),
+      updatedAt: Date.now(),
+    });
+
+    if (clearRegistrationNumber) {
+      sanitized.registrationNumber = deleteField();
+    }
+    if (clearCitizenshipYear) {
+      sanitized.citizenshipYear = deleteField();
+    }
+    if (clearPhoneNumber) {
+      sanitized.phoneNumber = deleteField();
+    }
+
+    await setDoc(doc(db, 'citizens', citizenId), sanitized, { merge: true });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`citizens/${citizenId} (patch)`, err);
+    if (attempt < 3) {
+      window.setTimeout(() => {
+        void patchCitizenInFirestore(citizenId, patch, attempt + 1);
+      }, 1200 * (attempt + 1));
+    }
+    return false;
+  }
+}
+
+/**
+ * Fetches the authoritative, up-to-date list of citizens directly from Cloud Firestore
+ * (used on login so re-logging in after logout always reflects the latest ADM/cloud edits).
+ */
+export async function fetchCitizensFromFirestore(): Promise<CitizenCloudRecord[] | null> {
+  const user = await ensureFirebaseAuth();
+  if (!user) return null;
+  try {
+    const snap = await getDocs(collection(db, 'citizens'));
+    const cloudUsers: CitizenCloudRecord[] = snap.docs
+      .map((d) => ({
+        ...(d.data() as CitizenCloudRecord),
+        id: d.id,
+      }))
+      .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    safeWriteLocalStorage(USERS_REGISTRY_KEY, JSON.stringify(cloudUsers));
+    setSyncStatus('connected');
+    return cloudUsers;
+  } catch (err) {
+    handleFirestoreError('citizens (fetch)', err);
+    return null;
   }
 }
 
@@ -566,9 +684,65 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
         const { merged, toPushUp } = mergeCitizenLists(localUsers, cloudUsers);
 
         safeWriteLocalStorage(USERS_REGISTRY_KEY, JSON.stringify(merged));
-        reconcileActiveSessionWithCitizens(merged);
+        const reconciled = reconcileActiveSessionWithCitizens(merged);
 
-        // Push any local-only or newer citizens up to Cloud Firestore
+        // If the currently logged-in citizen is not yet in Cloud Firestore, push them up immediately
+        if (!reconciled) {
+          const activeSession = safeReadLocalJson<Record<string, unknown> | null>(
+            SESSION_STORAGE_KEY,
+            null,
+          );
+          if (activeSession && typeof activeSession.fullName === 'string' && activeSession.fullName.trim()) {
+            const createdAt =
+              typeof activeSession.createdAt === 'number' ? activeSession.createdAt : Date.now();
+            const fallbackId =
+              typeof activeSession.userId === 'string' && activeSession.userId.trim()
+                ? activeSession.userId.trim()
+                : `user-${createdAt}`;
+            if (!merged.some((u) => u.id === fallbackId)) {
+              const newRecord: CitizenCloudRecord = {
+                id: fallbackId,
+                fullName: activeSession.fullName.trim(),
+                birthDate: typeof activeSession.birthDate === 'string' ? activeSession.birthDate : '',
+                firstTraditionYear:
+                  typeof activeSession.firstTraditionYear === 'string'
+                    ? activeSession.firstTraditionYear
+                    : '',
+                pin: typeof activeSession.pin === 'string' ? activeSession.pin : undefined,
+                photoUrl:
+                  typeof activeSession.photoUrl === 'string' ? activeSession.photoUrl : undefined,
+                phoneNumber:
+                  typeof activeSession.phoneNumber === 'string'
+                    ? activeSession.phoneNumber
+                    : undefined,
+                registrationNumber:
+                  typeof activeSession.registrationNumber === 'string'
+                    ? activeSession.registrationNumber
+                    : undefined,
+                citizenshipYear:
+                  typeof activeSession.citizenshipYear === 'string'
+                    ? activeSession.citizenshipYear
+                    : undefined,
+                politicalPermission: Boolean(activeSession.politicalPermission),
+                role: typeof activeSession.role === 'string' ? activeSession.role : 'Nenhum declarado',
+                isAdmin: Boolean(activeSession.isAdmin),
+                restrictedApps: Array.isArray(activeSession.restrictedApps)
+                  ? (activeSession.restrictedApps as string[])
+                  : [],
+                bankFrozen: Boolean(activeSession.bankFrozen),
+                bankBalance:
+                  typeof activeSession.bankBalance === 'number' ? activeSession.bankBalance : 0,
+                bankTransactions: [],
+                createdAt,
+                updatedAt: Date.now(),
+              };
+              toPushUp.push(newRecord);
+              safeWriteLocalStorage(USERS_REGISTRY_KEY, JSON.stringify([newRecord, ...merged]));
+            }
+          }
+        }
+
+        // Push any local-only citizens up to Cloud Firestore
         for (const u of toPushUp) {
           void saveCitizenToFirestore(u);
         }

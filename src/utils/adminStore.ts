@@ -8,6 +8,7 @@ import {
 } from './sessionStorage';
 import {
   mutateAppStateDoc,
+  patchCitizenInFirestore,
   saveAppStateDoc,
   saveCitizenToFirestore,
 } from '../services/traditioFirestore';
@@ -327,7 +328,31 @@ export function updateManagedUser(
       bankTransactions: nextTransactions,
       updatedAt: Date.now(),
     };
-    void saveCitizenToFirestore(updated);
+
+    // Send ONLY the changed fields to Firestore (tiny payload, never hits 1MB limit or clobbers concurrent fields)
+    const cloudPatch: Parameters<typeof patchCitizenInFirestore>[1] = {
+      ...cleanUpdates,
+      ...(revokeCitizenship
+        ? {
+            clearRegistrationNumber: true,
+            clearCitizenshipYear: true,
+            politicalPermission: false,
+          }
+        : {}),
+      ...(grantCitizenship
+        ? {
+            registrationNumber: nextNR,
+            citizenshipYear: nextCitYear,
+            politicalPermission: true,
+          }
+        : {}),
+      ...(cleanUpdates.phoneNumber !== undefined && !nextPhone?.trim()
+        ? { clearPhoneNumber: true }
+        : nextPhone !== user.phoneNumber && nextPhone
+          ? { phoneNumber: nextPhone }
+          : {}),
+    };
+    void patchCitizenInFirestore(user.id, cloudPatch);
 
     // If this user is the currently logged-in Traditio session, sync back immediately!
     if (activeSession && (activeSession.userId === user.id || `user-${activeSession.createdAt}` === user.id)) {

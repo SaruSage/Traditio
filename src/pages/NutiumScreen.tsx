@@ -1191,9 +1191,7 @@ export function NutiumScreen({
     let unsubStories: (() => void) | null = null;
 
     const activeSession = loadSession();
-    const myCitizenId =
-      supervisedCitizenId ||
-      (activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '');
+    const myCitizenId = resolvedMyCitizenId.trim();
     const supervisedUserObj = supervisedCitizenId
       ? loadManagedUsers().find((u) => u.id === supervisedCitizenId)
       : undefined;
@@ -1332,7 +1330,7 @@ export function NutiumScreen({
       if (unsubPosts) unsubPosts();
       if (unsubStories) unsubStories();
     };
-  }, []);
+  }, [resolvedMyCitizenId]);
 
   // Auto-save reported posts list
   useEffect(() => {
@@ -1979,10 +1977,10 @@ export function NutiumScreen({
 
     const remainingSlots = Math.max(0, 3 - postDraftImages.length);
     if (remainingSlots === 0) return;
-    const maxPerImageChars = 240_000;
+    const maxPerImageChars = 175_000;
     const chosen = files.slice(0, remainingSlots);
     void Promise.all(
-      chosen.map((file) => compressImageFile(file, 1080, 0.75, maxPerImageChars)),
+      chosen.map((file) => compressImageFile(file, 900, 0.72, maxPerImageChars)),
     ).then((results) => {
       const valid = results.filter((d): d is string => Boolean(d));
       if (valid.length === 0) return;
@@ -1996,8 +1994,7 @@ export function NutiumScreen({
     if (adminMode || isPostingSuspended) return;
     if (postDraftImages.length === 0) return;
 
-    const activeSession = loadSession();
-    const myCitizenId = activeSession ? activeSession.userId || `user-${activeSession.createdAt}` : '';
+    const myCitizenId = resolvedMyCitizenId.trim();
 
     const newPost: NutiumPost = {
       id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2532,9 +2529,29 @@ export function NutiumScreen({
 
     const myCitizenId = resolvedMyCitizenId.trim();
     if (myCitizenId && !targetContact.isGroup) {
+      const allCitizens = loadManagedUsers();
+      const matchedCitizen =
+        allCitizens.find((u) => u.id === activeContactId) ??
+        allCitizens.find(
+          (u) =>
+            sanitizeNutiumUsername(resolveNutiumHandle(u)).toLowerCase() ===
+            sanitizeNutiumUsername(targetContact.name).toLowerCase(),
+        );
+      const resolvedRecipientId = (matchedCitizen?.id || activeContactId).trim();
+      const fallbackHistory = targetContact.messages
+        .filter((m) => !m.deleted)
+        .map((m) => ({
+          id: m.id,
+          senderCitizenId: m.sender === 'me' ? myCitizenId : resolvedRecipientId,
+          senderName: m.senderName || (m.sender === 'me' ? mySenderName : targetContact.name),
+          text: m.text,
+          createdAt: m.createdAt,
+          ...(m.images && m.images.length > 0 ? { images: m.images } : {}),
+          read: Boolean(m.read),
+        }));
       void sendDmMessagesToFirestore(
         myCitizenId,
-        activeContactId,
+        resolvedRecipientId,
         newMessages.map((m) => ({
           id: m.id,
           senderCitizenId: myCitizenId,
@@ -2544,6 +2561,7 @@ export function NutiumScreen({
           ...(m.images && m.images.length > 0 ? { images: m.images } : {}),
           read: false,
         })),
+        fallbackHistory,
       );
     }
 
@@ -6161,30 +6179,10 @@ export function NutiumScreen({
   // VIEW: Home (120:17) & Favoritados (120:19 / 120:20)
   // =========================================
   const now = Date.now();
-  const followedUsers = directoryUsers.filter((u) => u.isFollowing);
-  const followingIds = new Set(followedUsers.map((u) => u.id));
-  const followingNames = new Set(
-    followedUsers.flatMap((u) => [
-      u.name.trim().toLowerCase(),
-      sanitizeNutiumUsername(u.name).toLowerCase(),
-    ]),
-  );
-
-  const feedPosts = posts.filter((p) => {
-    if (now - p.createdAt >= POST_FEED_TTL_MS) return false;
-    if (p.authorId === 'me') return true;
-    return (
-      followingIds.has(p.authorId) ||
-      followingNames.has(p.authorName.trim().toLowerCase()) ||
-      followingNames.has(sanitizeNutiumUsername(p.authorName).toLowerCase())
-    );
-  });
-  const followedStories = stories.filter(
-    (s) =>
-      !s.isOwn &&
-      (followingNames.has(s.authorName.trim().toLowerCase()) ||
-        followingNames.has(sanitizeNutiumUsername(s.authorName).toLowerCase())),
-  );
+  // Show ALL citizens' recent publicados (72h) in the Nutium feed so every user's post is visible to everyone
+  const feedPosts = posts.filter((p) => now - p.createdAt < POST_FEED_TTL_MS);
+  // Show ALL citizens' active stories (24h) in the top stories row
+  const followedStories = stories.filter((s) => !s.isOwn && now - s.createdAt < STORY_TTL_MS);
   const displayedPosts = view === 'favorites' ? favoritePosts : feedPosts;
 
   return (

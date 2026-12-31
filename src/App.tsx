@@ -15,7 +15,7 @@ import {
   type ProfileUpdates,
   type TraditioSession,
 } from './utils/sessionStorage';
-import { loadManagedUsers, syncSessionToRegistry } from './utils/adminStore';
+import { loadManagedUsers, syncSessionToRegistry, updateManagedUser } from './utils/adminStore';
 import { startTraditioFirestoreSync } from './services/traditioFirestore';
 import { setSystemThemeColor, TRADITIO_BLUE } from './utils/systemThemeColor';
 
@@ -134,7 +134,11 @@ export function App() {
 
   function handleProfileUpdated(updates: ProfileUpdates) {
     const updated = updateSessionProfile(updates);
-    syncSessionToRegistry(updated);
+    if (updated?.userId) {
+      updateManagedUser(updated.userId, updates);
+    } else if (updated) {
+      syncSessionToRegistry(updated);
+    }
     setSession(updated);
   }
 

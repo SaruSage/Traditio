@@ -8,6 +8,7 @@ import {
   runTransaction,
   setDoc,
   updateDoc,
+  where,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, ensureFirebaseAuth } from '../lib/firebase';
@@ -388,25 +389,30 @@ function sanitizeDmMessage(m: FirestoreDmMessage): FirestoreDmMessage {
  * Real-time subscription to all 1-on-1 Nutium DM threads involving `myCitizenId`.
  * Stored inside `app_state/nutium_dm__*` so existing Firestore rules allow read/write immediately.
  */
+/**
+ * Real-time subscription to ONLY the 1-on-1 Nutium DM threads involving `myCitizenId`.
+ * Uses a single-field `array-contains` query (auto-indexed by Firestore, no composite index needed)
+ * so we never download unrelated heavy `app_state` docs (stories, parties, other users' DMs).
+ */
 export function subscribeToUserDms(
   myCitizenId: string,
   onThreads: (threads: FirestoreDmThread[]) => void,
 ): Unsubscribe {
   const cleanMe = myCitizenId.trim();
-  return onSnapshot(
+  const dmQuery = query(
     collection(db, 'app_state'),
+    where('participants', 'array-contains', cleanMe),
+  );
+  return onSnapshot(
+    dmQuery,
     (snapshot) => {
       const threads: FirestoreDmThread[] = [];
       snapshot.docs.forEach((d) => {
         if (!d.id.startsWith('nutium_dm__')) return;
         const data = d.data() as Partial<FirestoreDmThread>;
-        let participants = Array.isArray(data.participants)
+        const participants = Array.isArray(data.participants)
           ? data.participants.map((p) => String(p).trim()).filter(Boolean)
           : [];
-        if (participants.length < 2) {
-          const fromId = d.id.replace(/^nutium_dm__/, '').split('__').map((p) => p.trim()).filter(Boolean);
-          if (fromId.length >= 2) participants = fromId;
-        }
         if (!participants.includes(cleanMe)) return;
         const rawLastRead =
           data.lastReadAt && typeof data.lastReadAt === 'object'
@@ -455,6 +461,7 @@ export async function sendDmMessagesToFirestore(
   myCitizenId: string,
   otherCitizenId: string,
   newMessages: FirestoreDmMessage[],
+  fallbackAllMessages?: FirestoreDmMessage[],
 ): Promise<boolean> {
   const cleanMe = myCitizenId.trim();
   const cleanOther = otherCitizenId.trim();
@@ -494,12 +501,21 @@ export async function sendDmMessagesToFirestore(
   } catch (err) {
     console.warn('[Traditio Firestore] Erro na transação de envio DM, tentando fallback:', err);
     try {
+      const fallbackBase = Array.isArray(fallbackAllMessages)
+        ? fallbackAllMessages.map(sanitizeDmMessage)
+        : [];
+      const baseIds = new Set(fallbackBase.map((m) => m.id));
+      const combined = trimDmMessagesToBudget(
+        [...fallbackBase, ...sanitizedNew.filter((m) => !baseIds.has(m.id))].sort(
+          (a, b) => a.createdAt - b.createdAt,
+        ),
+      );
       await setDoc(
         ref,
         {
           chatId: docId,
           participants: [cleanMe, cleanOther].sort(),
-          messages: trimDmMessagesToBudget(sanitizedNew),
+          messages: combined,
           updatedAt: Date.now(),
         },
         { merge: true },
