@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
 import { formatBirthDateDisplay } from '../utils/formHelpers';
@@ -83,6 +84,19 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
     setActivities(loadActivityLog());
     onSessionSynced();
   }
+
+  // Keep ADM panel synced in real time with Cloud Firestore (new requests, users, activities)
+  useEffect(() => {
+    const handleCloudSync = () => {
+      setUsers(loadManagedUsers());
+      setRequests(loadAllDocRequests());
+      setActivities(loadActivityLog());
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, []);
 
   function showToast(msg: string) {
     setSaveToast(msg);
@@ -645,10 +659,10 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
                 />
               </label>
               <label className="adm-field">
-                <span>Usuário Nutium (até 10 caracteres)</span>
+                <span>Usuário Nutium (até 16 caracteres)</span>
                 <input
                   type="text"
-                  maxLength={10}
+                  maxLength={16}
                   className="adm-input"
                   value={newHandle}
                   onChange={(e) => setNewHandle(e.target.value.replace(/\s+/g, ''))}
@@ -735,7 +749,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
                   <span>Usuário Nutium</span>
                   <input
                     type="text"
-                    maxLength={10}
+                    maxLength={16}
                     className="adm-input"
                     value={draftHandle}
                     onChange={(e) => setDraftHandle(e.target.value)}

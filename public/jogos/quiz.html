@@ -363,20 +363,24 @@
 
     .question-card {
       min-height: 112px;
-      padding: 20px 18px;
+      max-height: 158px;
+      padding: 16px 16px;
       border-radius: 12px;
       border: 1px solid var(--border-subtle);
       border-top: 3px solid var(--gold);
       background: var(--surface);
       font-size: 1.08rem;
       font-weight: 600;
-      line-height: 1.48;
+      line-height: 1.42;
       color: #ffffff;
       text-align: center;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
+      word-break: break-word;
+      overflow-wrap: break-word;
     }
 
     .question-footer-row {
@@ -1216,6 +1220,30 @@
         renderCurrentQuestion();
       }
 
+      function fitQuestionTextSize() {
+        if (!questionText) return;
+        let fontSize = 17.5;
+        questionText.style.fontSize = `${fontSize}px`;
+        questionText.style.lineHeight = '1.42';
+        questionText.style.padding = '16px 16px';
+
+        // Reduz dinamicamente a fonte para questões longas caberem inteiras na caixa sem expandi-la demais
+        while (questionText.scrollHeight > questionText.clientHeight + 1 && fontSize > 10.5) {
+          fontSize -= 0.75;
+          questionText.style.fontSize = `${fontSize}px`;
+          if (fontSize <= 14) {
+            questionText.style.lineHeight = '1.3';
+            questionText.style.padding = '12px 14px';
+          }
+          if (fontSize <= 12) {
+            questionText.style.lineHeight = '1.22';
+            questionText.style.padding = '10px 12px';
+          }
+        }
+      }
+
+      window.addEventListener('resize', fitQuestionTextSize);
+
       function renderCurrentQuestion() {
         const q = sessionQuestions[currentIndex];
         if (!q) {
@@ -1236,6 +1264,7 @@
         ptsWorthText.textContent = `+${diff.points} PTS`;
 
         questionText.textContent = q.pergunta;
+        fitQuestionTextSize();
         btnReportError.disabled = reportedIds.has(getQuestionId(q));
         feedbackMsg.textContent = '';
         feedbackMsg.className = 'feedback-msg';

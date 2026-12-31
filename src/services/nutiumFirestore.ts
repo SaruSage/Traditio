@@ -2,7 +2,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -12,6 +11,38 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, ensureFirebaseAuth } from '../lib/firebase';
+import { mutateAppStateDoc } from './traditioFirestore';
+
+const DELETED_POSTS_STORAGE_KEY = 'traditio_nutium_deleted_posts_v1';
+
+export function getDeletedPostIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(DELETED_POSTS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((x): x is string => typeof x === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function recordDeletedPostId(postId: string): void {
+  const clean = postId.trim();
+  if (!clean) return;
+  try {
+    const set = getDeletedPostIds();
+    set.add(clean);
+    window.localStorage.setItem(DELETED_POSTS_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-300)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isPostDeletedTombstone(postId: string): boolean {
+  return getDeletedPostIds().has(postId.trim());
+}
 
 export interface FirestorePostComment {
   id: string;
@@ -66,7 +97,69 @@ export interface FirestoreDmThread {
   chatId: string;
   participants: string[];
   messages: FirestoreDmMessage[];
+  lastReadAt?: Record<string, number>;
   updatedAt: number;
+}
+
+export const NUTIUM_DM_READ_EVENT = 'traditio-nutium-dm-read';
+
+function localReadStorageKey(citizenId: string): string {
+  return `traditio_nutium_dm_read_v1_${citizenId.trim()}`;
+}
+
+export function getLocalDmReadMap(citizenId: string): Record<string, number> {
+  const clean = citizenId.trim();
+  if (!clean) return {};
+  try {
+    const raw = window.localStorage.getItem(localReadStorageKey(clean));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordLocalDmRead(
+  myCitizenId: string,
+  otherCitizenId: string,
+  timestamp = Date.now(),
+): void {
+  const cleanMe = myCitizenId.trim();
+  const cleanOther = otherCitizenId.trim();
+  if (!cleanMe || !cleanOther || cleanMe === cleanOther) return;
+  const chatId = buildDmDocId(cleanMe, cleanOther);
+  try {
+    const map = getLocalDmReadMap(cleanMe);
+    map[chatId] = Math.max(map[chatId] ?? 0, timestamp);
+    window.localStorage.setItem(localReadStorageKey(cleanMe), JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new Event(NUTIUM_DM_READ_EVENT));
+}
+
+export function isDmMessageUnreadFor(
+  myCitizenId: string,
+  thread: Pick<FirestoreDmThread, 'chatId' | 'lastReadAt'>,
+  msg: Pick<FirestoreDmMessage, 'senderCitizenId' | 'createdAt' | 'read'>,
+  localReadMap?: Record<string, number>,
+): boolean {
+  const cleanMe = myCitizenId.trim();
+  if (!cleanMe) return false;
+  if (String(msg.senderCitizenId || '').trim() === cleanMe) return false;
+  if (msg.read) return false;
+  const cloudReadAt =
+    thread.lastReadAt && typeof thread.lastReadAt[cleanMe] === 'number'
+      ? thread.lastReadAt[cleanMe]
+      : 0;
+  const localReadAt =
+    localReadMap && typeof localReadMap[thread.chatId] === 'number'
+      ? localReadMap[thread.chatId]
+      : 0;
+  const watermark = Math.max(cloudReadAt, localReadAt);
+  if (watermark > 0 && msg.createdAt <= watermark) return false;
+  return true;
 }
 
 /**
@@ -80,22 +173,25 @@ export function subscribeToPosts(
   return onSnapshot(
     postsQuery,
     (snapshot) => {
-      const items: FirestorePost[] = snapshot.docs.map((d) => {
-        const data = d.data() as Partial<FirestorePost>;
-        return {
-          id: d.id,
-          authorId: typeof data.authorId === 'string' ? data.authorId : 'unknown',
-          authorCitizenId:
-            typeof data.authorCitizenId === 'string' ? data.authorCitizenId : undefined,
-          authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuário',
-          authorPhotoUrl: typeof data.authorPhotoUrl === 'string' ? data.authorPhotoUrl : undefined,
-          caption: typeof data.caption === 'string' ? data.caption : '',
-          images: Array.isArray(data.images) ? data.images : [],
-          likesCount: typeof data.likesCount === 'number' ? data.likesCount : 0,
-          comments: Array.isArray(data.comments) ? data.comments : [],
-          createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
-        };
-      });
+      const deletedSet = getDeletedPostIds();
+      const items: FirestorePost[] = snapshot.docs
+        .filter((d) => !deletedSet.has(d.id))
+        .map((d) => {
+          const data = d.data() as Partial<FirestorePost>;
+          return {
+            id: d.id,
+            authorId: typeof data.authorId === 'string' ? data.authorId : 'unknown',
+            authorCitizenId:
+              typeof data.authorCitizenId === 'string' ? data.authorCitizenId : undefined,
+            authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuário',
+            authorPhotoUrl: typeof data.authorPhotoUrl === 'string' ? data.authorPhotoUrl : undefined,
+            caption: typeof data.caption === 'string' ? data.caption : '',
+            images: Array.isArray(data.images) ? data.images : [],
+            likesCount: typeof data.likesCount === 'number' ? data.likesCount : 0,
+            comments: Array.isArray(data.comments) ? data.comments : [],
+            createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
+          };
+        });
       onPosts(items);
     },
     (err) => {
@@ -111,6 +207,7 @@ const MAX_FIRESTORE_IMAGES_LEN = 800_000;
 export async function createPostInFirestore(
   post: Omit<FirestorePost, 'authorId'>,
 ): Promise<boolean> {
+  if (isPostDeletedTombstone(post.id)) return false;
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
@@ -168,10 +265,17 @@ export async function updatePostInFirestore(
 }
 
 export async function deletePostInFirestore(postId: string): Promise<boolean> {
+  recordDeletedPostId(postId);
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
     await deleteDoc(doc(db, 'posts', postId));
+    void mutateAppStateDoc('nutium_deleted_posts', (current) => {
+      const existing = Array.isArray(current.ids)
+        ? (current.ids as string[]).filter((x): x is string => typeof x === 'string')
+        : [];
+      return { ids: Array.from(new Set([...existing, postId])).slice(-300) };
+    });
     return true;
   } catch (err) {
     console.warn('[Traditio Firestore] Erro ao apagar publicado:', err);
@@ -203,23 +307,23 @@ export function subscribeToStories(
 }
 
 export async function createStoryInFirestore(story: FirestoreStory): Promise<boolean> {
-  const user = await ensureFirebaseAuth();
-  if (!user) return false;
-  try {
-    const ref = doc(db, 'app_state', 'nutium_stories');
-    const snap = await getDoc(ref);
-    const existing: FirestoreStory[] =
-      snap.exists() && Array.isArray(snap.data()?.items)
-        ? (snap.data().items as FirestoreStory[])
-        : [];
+  return mutateAppStateDoc('nutium_stories', (current) => {
+    const existing: FirestoreStory[] = Array.isArray(current.items)
+      ? (current.items as FirestoreStory[])
+      : [];
     // Keep up to 12 most recent stories within Firestore 1MB doc limit
-    const next = [story, ...existing.filter((s) => s.id !== story.id)].slice(0, 12);
-    await setDoc(ref, { items: next, updatedAt: Date.now() }, { merge: true });
-    return true;
-  } catch (err) {
-    console.warn('[Traditio Firestore] Erro ao salvar destaque:', err);
-    return false;
-  }
+    const next = [story, ...existing.filter((s) => s && s.id !== story.id)].slice(0, 12);
+    return { items: next };
+  });
+}
+
+export async function deleteStoryInFirestore(storyId: string): Promise<boolean> {
+  return mutateAppStateDoc('nutium_stories', (current) => {
+    const existing: FirestoreStory[] = Array.isArray(current.items)
+      ? (current.items as FirestoreStory[])
+      : [];
+    return { items: existing.filter((s) => s && s.id !== storyId) };
+  });
 }
 
 export function buildDmDocId(citizenA: string, citizenB: string): string {
@@ -262,10 +366,15 @@ export function subscribeToUserDms(
           ? data.participants.map((p) => String(p).trim())
           : [];
         if (!participants.includes(cleanMe)) return;
+        const rawLastRead =
+          data.lastReadAt && typeof data.lastReadAt === 'object'
+            ? (data.lastReadAt as Record<string, number>)
+            : undefined;
         threads.push({
           chatId: d.id,
           participants,
           messages: Array.isArray(data.messages) ? data.messages : [],
+          lastReadAt: rawLastRead,
           updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
         });
       });
@@ -331,30 +440,71 @@ export async function markDmThreadReadInFirestore(
   const cleanMe = myCitizenId.trim();
   const cleanOther = otherCitizenId.trim();
   if (!cleanMe || !cleanOther || cleanMe === cleanOther) return;
+  const readTimestamp = Date.now();
+  // Immediately update local watermark & notify Home screen badge so it clears instantaneously
+  recordLocalDmRead(cleanMe, cleanOther, readTimestamp);
+
   const user = await ensureFirebaseAuth();
   if (!user) return;
+  const docId = buildDmDocId(cleanMe, cleanOther);
+  const ref = doc(db, 'app_state', docId);
   try {
-    const docId = buildDmDocId(cleanMe, cleanOther);
-    const ref = doc(db, 'app_state', docId);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists()) return;
-      const existing: FirestoreDmMessage[] = Array.isArray(snap.data()?.messages)
-        ? (snap.data().messages as FirestoreDmMessage[])
+      const data = snap.data() as Partial<FirestoreDmThread>;
+      const existing: FirestoreDmMessage[] = Array.isArray(data?.messages)
+        ? (data.messages as FirestoreDmMessage[])
         : [];
-      let changed = false;
+      const existingLastRead: Record<string, number> =
+        data?.lastReadAt && typeof data.lastReadAt === 'object'
+          ? { ...(data.lastReadAt as Record<string, number>) }
+          : {};
+      const maxIncomingTs = existing.reduce(
+        (max, m) =>
+          String(m.senderCitizenId || '').trim() !== cleanMe && m.createdAt > max
+            ? m.createdAt
+            : max,
+        0,
+      );
+      const nextWatermark = Math.max(
+        existingLastRead[cleanMe] ?? 0,
+        readTimestamp,
+        maxIncomingTs,
+      );
+      let changed = nextWatermark > (existingLastRead[cleanMe] ?? 0);
       const updated = existing.map((m) => {
-        if (m.senderCitizenId !== cleanMe && !m.read) {
+        if (String(m.senderCitizenId || '').trim() !== cleanMe && !m.read) {
           changed = true;
           return sanitizeDmMessage({ ...m, read: true });
         }
         return sanitizeDmMessage(m);
       });
       if (!changed) return;
-      tx.set(ref, { messages: updated, updatedAt: Date.now() }, { merge: true });
+      tx.set(
+        ref,
+        {
+          messages: updated,
+          lastReadAt: { ...existingLastRead, [cleanMe]: nextWatermark },
+          updatedAt: Date.now(),
+        },
+        { merge: true },
+      );
     });
   } catch (err) {
-    console.warn('[Traditio Firestore] Erro ao marcar leitura:', err);
+    console.warn('[Traditio Firestore] Erro na transação de leitura, aplicando fallback:', err);
+    try {
+      await setDoc(
+        ref,
+        {
+          lastReadAt: { [cleanMe]: readTimestamp },
+          updatedAt: Date.now(),
+        },
+        { merge: true },
+      );
+    } catch (fallbackErr) {
+      console.warn('[Traditio Firestore] Erro ao marcar leitura (fallback):', fallbackErr);
+    }
   }
 }
 

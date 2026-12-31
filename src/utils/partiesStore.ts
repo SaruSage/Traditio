@@ -1,4 +1,4 @@
-import { saveAppStateDoc } from '../services/traditioFirestore';
+import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
 
 export type CandidateRole = 'presidente' | 'parlamentar';
 
@@ -44,7 +44,8 @@ export function setElectionsActive(active: boolean): void {
   } catch {
     // Ignore storage errors
   }
-  void saveAppStateDoc('parties', { items: loadParties(), electionsActive: active });
+  // Only update `electionsActive` (merge: true) so we NEVER overwrite parties created by other users!
+  void saveAppStateDoc('parties', { electionsActive: active });
 }
 
 export function normalizeNR(value: string): string {
@@ -73,13 +74,28 @@ export function loadParties(): PoliticalParty[] {
   }
 }
 
-export function saveParties(parties: PoliticalParty[]): void {
+export function saveParties(
+  parties: PoliticalParty[],
+  cloudMutator?: (cloudParties: PoliticalParty[]) => PoliticalParty[],
+): void {
   try {
     window.localStorage.setItem(PARTIES_STORAGE_KEY, JSON.stringify(parties));
   } catch {
     // Ignore storage quota errors
   }
-  void saveAppStateDoc('parties', { items: parties, electionsActive: isElectionsActive() });
+  if (cloudMutator) {
+    // Atomically merge against latest cloud parties without touching `electionsActive`
+    void mutateAppStateDoc('parties', (current) => {
+      const cloudItems = Array.isArray(current.items) ? (current.items as PoliticalParty[]) : [];
+      return { items: cloudMutator(cloudItems) };
+    }).then((ok) => {
+      if (!ok) {
+        void saveAppStateDoc('parties', { items: parties });
+      }
+    });
+  } else {
+    void saveAppStateDoc('parties', { items: parties });
+  }
 }
 
 export function isMemberOfParty(
@@ -212,7 +228,7 @@ export function createPoliticalParty(input: {
   };
 
   const next = [party, ...existing];
-  saveParties(next);
+  saveParties(next, (cloud) => [party, ...cloud.filter((p) => p && p.id !== party.id)]);
   return { ok: true, party, parties: next };
 }
 
@@ -253,18 +269,22 @@ export function joinPoliticalParty(
     joinedAt: Date.now(),
   };
 
-  const next = existing.map((p) =>
-    p.id === partyId
-      ? {
-          ...p,
-          members: [...p.members, newMember],
-          // If party somehow had no president, assign new member
-          presidentNR: p.members.length === 0 ? newMember.registrationNumber : p.presidentNR,
-          presidentUserId: p.members.length === 0 ? newMember.userId : p.presidentUserId,
-        }
-      : p,
-  );
-  saveParties(next);
+  const applyJoin = (list: PoliticalParty[]) =>
+    list.map((p) =>
+      p.id === partyId
+        ? {
+            ...p,
+            members: p.members.some((m) => normalizeNR(m.registrationNumber) === normNr)
+              ? p.members
+              : [...p.members, newMember],
+            // If party somehow had no president, assign new member
+            presidentNR: p.members.length === 0 ? newMember.registrationNumber : p.presidentNR,
+            presidentUserId: p.members.length === 0 ? newMember.userId : p.presidentUserId,
+          }
+        : p,
+    );
+  const next = applyJoin(existing);
+  saveParties(next, applyJoin);
   return { ok: true, parties: next };
 }
 
@@ -275,25 +295,27 @@ export function leavePoliticalParty(
 ): PoliticalParty[] {
   const existing = loadParties();
   const normNr = nr ? normalizeNR(nr) : '';
-  const next = existing.map((p) => {
-    if (p.id !== partyId) return p;
-    const remaining = p.members.filter(
-      (m) =>
-        !(
-          (Boolean(userId) && m.userId === userId) ||
-          (Boolean(normNr) && normalizeNR(m.registrationNumber) === normNr)
-        ),
-    );
-    const wasPresident = isPartyPresident(p, userId, nr);
-    const nextPres = wasPresident && remaining.length > 0 ? remaining[0] : null;
-    return {
-      ...p,
-      members: remaining,
-      presidentNR: nextPres ? nextPres.registrationNumber : p.presidentNR,
-      presidentUserId: nextPres ? nextPres.userId : wasPresident ? undefined : p.presidentUserId,
-    };
-  });
-  saveParties(next);
+  const applyLeave = (list: PoliticalParty[]) =>
+    list.map((p) => {
+      if (p.id !== partyId) return p;
+      const remaining = p.members.filter(
+        (m) =>
+          !(
+            (Boolean(userId) && m.userId === userId) ||
+            (Boolean(normNr) && normalizeNR(m.registrationNumber) === normNr)
+          ),
+      );
+      const wasPresident = isPartyPresident(p, userId, nr);
+      const nextPres = wasPresident && remaining.length > 0 ? remaining[0] : null;
+      return {
+        ...p,
+        members: remaining,
+        presidentNR: nextPres ? nextPres.registrationNumber : p.presidentNR,
+        presidentUserId: nextPres ? nextPres.userId : wasPresident ? undefined : p.presidentUserId,
+      };
+    });
+  const next = applyLeave(existing);
+  saveParties(next, applyLeave);
   return next;
 }
 
@@ -302,32 +324,35 @@ export function transferPartyPresidency(
   newPresidentMemberId: string,
 ): PoliticalParty[] {
   const existing = loadParties();
-  const next = existing.map((p) => {
-    if (p.id !== partyId) return p;
-    const target = p.members.find((m) => m.id === newPresidentMemberId);
-    if (!target) return p;
-    return {
-      ...p,
-      presidentNR: target.registrationNumber,
-      presidentUserId: target.userId,
-    };
-  });
-  saveParties(next);
+  const applyTransfer = (list: PoliticalParty[]) =>
+    list.map((p) => {
+      if (p.id !== partyId) return p;
+      const target = p.members.find((m) => m.id === newPresidentMemberId);
+      if (!target) return p;
+      return {
+        ...p,
+        presidentNR: target.registrationNumber,
+        presidentUserId: target.userId,
+      };
+    });
+  const next = applyTransfer(existing);
+  saveParties(next, applyTransfer);
   return next;
 }
 
 export function deletePoliticalParty(partyId: string): PoliticalParty[] {
-  const next = loadParties().filter((p) => p.id !== partyId);
-  saveParties(next);
+  const applyDelete = (list: PoliticalParty[]) => list.filter((p) => p.id !== partyId);
+  const next = applyDelete(loadParties());
+  saveParties(next, applyDelete);
   return next;
 }
 
 export function togglePartyAdminBlock(partyId: string): PoliticalParty[] {
   const existing = loadParties();
-  const next = existing.map((p) =>
-    p.id === partyId ? { ...p, blockedByAdmin: !p.blockedByAdmin } : p,
-  );
-  saveParties(next);
+  const applyToggle = (list: PoliticalParty[]) =>
+    list.map((p) => (p.id === partyId ? { ...p, blockedByAdmin: !p.blockedByAdmin } : p));
+  const next = applyToggle(existing);
+  saveParties(next, applyToggle);
   return next;
 }
 
@@ -358,42 +383,46 @@ export function updatePartyDetails(
     return { ok: false, error: `Já existe outro partido com a sigla "${nextAcronym}".` };
   }
 
-  const next = existing.map((p) => {
-    if (p.id !== partyId) return p;
-    return {
-      ...p,
-      acronym: nextAcronym ?? p.acronym,
-      name: nextName ?? p.name,
-      logoUrl:
-        updates.logoUrl === null
-          ? undefined
-          : updates.logoUrl !== undefined
-            ? updates.logoUrl
-            : p.logoUrl,
-      motto: updates.motto !== undefined ? updates.motto.trim() : p.motto,
-      statute: updates.statute !== undefined ? updates.statute.trim() : p.statute,
-    };
-  });
-  saveParties(next);
+  const applyUpdate = (list: PoliticalParty[]) =>
+    list.map((p) => {
+      if (p.id !== partyId) return p;
+      return {
+        ...p,
+        acronym: nextAcronym ?? p.acronym,
+        name: nextName ?? p.name,
+        logoUrl:
+          updates.logoUrl === null
+            ? undefined
+            : updates.logoUrl !== undefined
+              ? updates.logoUrl
+              : p.logoUrl,
+        motto: updates.motto !== undefined ? updates.motto.trim() : p.motto,
+        statute: updates.statute !== undefined ? updates.statute.trim() : p.statute,
+      };
+    });
+  const next = applyUpdate(existing);
+  saveParties(next, applyUpdate);
   return { ok: true, parties: next };
 }
 
 export function removePartyMember(partyId: string, memberId: string): PoliticalParty[] {
   const existing = loadParties();
-  const next = existing.map((p) => {
-    if (p.id !== partyId) return p;
-    const target = p.members.find((m) => m.id === memberId);
-    if (!target) return p;
-    const isTargetPres =
-      normalizeNR(target.registrationNumber) === normalizeNR(p.presidentNR) ||
-      (Boolean(target.userId) && target.userId === p.presidentUserId);
-    if (isTargetPres) return p; // President cannot remove themselves here
-    return {
-      ...p,
-      members: p.members.filter((m) => m.id !== memberId),
-    };
-  });
-  saveParties(next);
+  const applyRemove = (list: PoliticalParty[]) =>
+    list.map((p) => {
+      if (p.id !== partyId) return p;
+      const target = p.members.find((m) => m.id === memberId);
+      if (!target) return p;
+      const isTargetPres =
+        normalizeNR(target.registrationNumber) === normalizeNR(p.presidentNR) ||
+        (Boolean(target.userId) && target.userId === p.presidentUserId);
+      if (isTargetPres) return p; // President cannot remove themselves here
+      return {
+        ...p,
+        members: p.members.filter((m) => m.id !== memberId),
+      };
+    });
+  const next = applyRemove(existing);
+  saveParties(next, applyRemove);
   return next;
 }
 
@@ -439,15 +468,17 @@ export function setMemberCandidateRole(
     }
   }
 
-  const next = existing.map((p) => {
-    if (p.id !== partyId) return p;
-    return {
-      ...p,
-      members: p.members.map((m) =>
-        m.id === memberId ? { ...m, candidateRole: role } : m,
-      ),
-    };
-  });
-  saveParties(next);
+  const applyCandidate = (list: PoliticalParty[]) =>
+    list.map((p) => {
+      if (p.id !== partyId) return p;
+      return {
+        ...p,
+        members: p.members.map((m) =>
+          m.id === memberId ? { ...m, candidateRole: role } : m,
+        ),
+      };
+    });
+  const next = applyCandidate(existing);
+  saveParties(next, applyCandidate);
   return { ok: true, parties: next };
 }

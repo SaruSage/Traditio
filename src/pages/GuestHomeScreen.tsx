@@ -18,7 +18,13 @@ import { isPrimeMinisterRole } from '../utils/parliamentStore';
 import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
 import { TRADITIO_BLUE, useSystemThemeColor } from '../utils/systemThemeColor';
 import { ensureFirebaseAuth } from '../lib/firebase';
-import { subscribeToUserDms } from '../services/nutiumFirestore';
+import {
+  getLocalDmReadMap,
+  isDmMessageUnreadFor,
+  NUTIUM_DM_READ_EVENT,
+  subscribeToUserDms,
+  type FirestoreDmThread,
+} from '../services/nutiumFirestore';
 
 interface GuestHomeScreenProps {
   onBackToWelcome: () => void;
@@ -48,7 +54,7 @@ interface LaunchOverlayState {
   phase: 'grow' | 'fade';
 }
 
-const DEFAULT_GUEST_APPS: AppId[] = ['perfil', 'consultatio', 'mapas', 'tradutor'];
+const DEFAULT_GUEST_APPS: AppId[] = ['perfil', 'documentacao', 'mapas'];
 const FONT_SCALE_STORAGE_KEY = 'traditio_font_scale_v1';
 
 type DrawerPanelMode = 'apps' | 'settings';
@@ -139,42 +145,55 @@ export function GuestHomeScreen({
   const [activeComingSoon, setActiveComingSoon] = useState<boolean>(false);
 
   // Live count of unread incoming Nutium DM messages for the logged-in citizen
+  const activeSessionSnapshot = loadSession();
+  const loggedInCitizenId =
+    Boolean(userProfile || userName || isAdmin) && activeSessionSnapshot
+      ? (activeSessionSnapshot.userId || `user-${activeSessionSnapshot.createdAt}`).trim()
+      : '';
+  const dmThreadsRef = useRef<FirestoreDmThread[]>([]);
+
   useEffect(() => {
-    const session = loadSession();
-    const isLogged = Boolean(userProfile || userName || isAdmin);
-    if (!isLogged || !session) {
+    if (!loggedInCitizenId) {
+      dmThreadsRef.current = [];
       setUnreadNutiumCount(0);
       return;
     }
-    const myId = (session.userId || `user-${session.createdAt}`).trim();
-    if (!myId) {
-      setUnreadNutiumCount(0);
-      return;
-    }
+
+    const recomputeUnread = (threads: FirestoreDmThread[]) => {
+      const localReadMap = getLocalDmReadMap(loggedInCitizenId);
+      let total = 0;
+      threads.forEach((t) => {
+        t.messages.forEach((m) => {
+          if (isDmMessageUnreadFor(loggedInCitizenId, t, m, localReadMap)) {
+            total += 1;
+          }
+        });
+      });
+      setUnreadNutiumCount(total);
+    };
+
+    const handleLocalReadEvent = () => {
+      recomputeUnread(dmThreadsRef.current);
+    };
+    window.addEventListener(NUTIUM_DM_READ_EVENT, handleLocalReadEvent);
 
     let active = true;
     let unsub: (() => void) | null = null;
     void ensureFirebaseAuth().then((user) => {
       if (!active || !user) return;
-      unsub = subscribeToUserDms(myId, (threads) => {
+      unsub = subscribeToUserDms(loggedInCitizenId, (threads) => {
         if (!active) return;
-        let total = 0;
-        threads.forEach((t) => {
-          t.messages.forEach((m) => {
-            if (m.senderCitizenId !== myId && !m.read) {
-              total += 1;
-            }
-          });
-        });
-        setUnreadNutiumCount(total);
+        dmThreadsRef.current = threads;
+        recomputeUnread(threads);
       });
     });
 
     return () => {
       active = false;
+      window.removeEventListener(NUTIUM_DM_READ_EVENT, handleLocalReadEvent);
       if (unsub) unsub();
     };
-  }, [userProfile, userName, isAdmin]);
+  }, [loggedInCitizenId]);
 
   useSystemThemeColor(
     openApp === 'nutium'
@@ -455,13 +474,20 @@ export function GuestHomeScreen({
   function handleLaunchApp(target: LaunchTarget) {
     if (isEditing || launchOverlay) return;
 
+    if ((target === 'consultatio' || target === 'tradutor') && !isAdmin) {
+      return;
+    }
+
     if (target === 'jogos' && !(userProfile || userName || isAdmin)) {
       return;
     }
 
     if (
       target === 'respublica' &&
-      !((userProfile || userName || isAdmin) && (hasCitizenship || isAdmin))
+      !(
+        (userProfile || userName || isAdmin) &&
+        (hasCitizenship || Boolean(userProfile?.politicalPermission) || isAdmin)
+      )
     ) {
       return;
     }
@@ -628,7 +654,7 @@ export function GuestHomeScreen({
           adminName={userProfile?.fullName || userName}
           onClose={() => setOpenApp(null)}
         />
-      ) : openApp === 'tradutor' ? (
+      ) : openApp === 'tradutor' && isAdmin ? (
         <TranslatorScreen onClose={() => setOpenApp(null)} />
       ) : openApp === 'mapas' ? (
         <MapScreen onClose={() => setOpenApp(null)} />
@@ -715,6 +741,10 @@ export function GuestHomeScreen({
               fullName: userProfile?.fullName || userName || 'Visitante',
               role: userProfile?.role || active?.role,
               registrationNumber: userProfile?.registrationNumber || active?.registrationNumber,
+              politicalPermission:
+                userProfile?.politicalPermission !== undefined
+                  ? userProfile.politicalPermission
+                  : active?.politicalPermission,
             };
           })()}
           isAdmin={isAdmin}

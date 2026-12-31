@@ -3,6 +3,10 @@ import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import { loadManagedUsers, logActivity, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
+import {
+  applyBankTransferInFirestore,
+  TRADITIO_CLOUD_SYNC_EVENT,
+} from '../services/traditioFirestore';
 
 export interface BankUserProfile {
   fullName?: string;
@@ -321,6 +325,31 @@ export function BankScreen({
   useEffect(() => {
     setTransactions(initialTransactions);
   }, [initialTransactions]);
+
+  // Refresh live balance and statement whenever Cloud Firestore syncs updated citizen data
+  useEffect(() => {
+    if (adminMode) return;
+    const handleCloudSync = () => {
+      const active = loadSession();
+      if (!active) return;
+      const id = active.userId || `user-${active.createdAt}`;
+      const found = loadManagedUsers().find((u) => u.id === id);
+      if (found) {
+        if (typeof found.bankBalance === 'number') {
+          setBalance(found.bankBalance);
+        }
+        if (Array.isArray(found.bankTransactions)) {
+          setTransactions(found.bankTransactions);
+        }
+      } else if (typeof active.bankBalance === 'number') {
+        setBalance(active.bankBalance);
+      }
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, [adminMode]);
 
   // Mandar state
   const [recipient, setRecipient] = useState('');
@@ -686,6 +715,13 @@ export function BankScreen({
     updateManagedUser(targetUser.id, {
       bankBalance: nextTargetBalance,
       bankTransactions: [receivedEntry, ...(targetUser.bankTransactions ?? [])],
+    });
+    void applyBankTransferInFirestore({
+      senderId: sender.id,
+      targetId: targetUser.id,
+      amount: roundedAmount,
+      sentEntry,
+      receivedEntry,
     });
     logActivity(
       sender.fullName,

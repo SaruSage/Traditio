@@ -1,6 +1,7 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { loadManagedUsers, logActivity, type ManagedUser } from '../utils/adminStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import {
   createPoliticalParty,
   deletePoliticalParty,
@@ -257,7 +258,20 @@ export function PoliticalPartiesScreen({
   onExit,
 }: PoliticalPartiesScreenProps) {
   const [parties, setParties] = useState<PoliticalParty[]>(() => loadParties());
+  const [, setCloudTick] = useState(0);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
+
+  // Live sync all parties (including those created by other users) from Cloud Firestore
+  useEffect(() => {
+    const handleCloudSync = () => {
+      setParties(loadParties());
+      setCloudTick((n) => n + 1);
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, []);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 

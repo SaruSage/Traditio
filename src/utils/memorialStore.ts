@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
-import { saveAppStateDoc } from '../services/traditioFirestore';
+import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
+import { getDeletedPostIds } from '../services/nutiumFirestore';
 
 export type MemorialPhotoSource = 'publicado' | 'destaque' | 'upload';
 
@@ -33,19 +34,17 @@ function loadExcludedIds(): Set<string> {
   }
 }
 
-function syncMemorialStateToCloud(): void {
-  void saveAppStateDoc('memorial', {
-    closed: isMemorialClosed(),
-    excludedIds: Array.from(loadExcludedIds()),
-  });
-}
-
 function addExcludedId(photoId: string): void {
   try {
     const next = loadExcludedIds();
     next.add(photoId);
     window.localStorage.setItem(EXCLUDED_KEY, JSON.stringify(Array.from(next)));
-    syncMemorialStateToCloud();
+    void mutateAppStateDoc('memorial', (current) => {
+      const cloudExcluded = Array.isArray(current.excludedIds)
+        ? (current.excludedIds as string[]).filter((x): x is string => typeof x === 'string')
+        : [];
+      return { excludedIds: Array.from(new Set([...cloudExcluded, photoId])) };
+    });
   } catch {
     // Ignore storage errors
   }
@@ -62,7 +61,7 @@ export function isMemorialClosed(): boolean {
 export function setMemorialClosed(closed: boolean): void {
   try {
     window.localStorage.setItem(CLOSED_KEY, closed ? 'true' : 'false');
-    syncMemorialStateToCloud();
+    void saveAppStateDoc('memorial', { closed });
     window.dispatchEvent(new Event(MEMORIAL_UPDATED_EVENT));
   } catch {
     // Ignore storage errors
@@ -108,12 +107,18 @@ export async function loadMemorialPhotos(): Promise<MemorialPhoto[]> {
 
 /**
  * Ensures EVERY photo from ALL users posted in Nutium `publicados` and `destaques`
- * is present in the Memorial DB unless the ADM explicitly excluded it.
+ * is present in the Memorial DB unless the ADM explicitly excluded it, AND permanently
+ * purges any Memorial photo whose source post or specific image was deleted.
  */
 export async function syncMemorialFromNutiumStorage(): Promise<void> {
   try {
     const excluded = loadExcludedIds();
+    const deletedPosts = getDeletedPostIds();
     const toUpsert: MemorialPhoto[] = [];
+    const validPostPhotoIds = new Set<string>();
+    const validStoryPhotoIds = new Set<string>();
+    let hasPostsCache = false;
+    let hasStoriesCache = false;
 
     const rawPosts = window.localStorage.getItem(NUTIUM_POSTS_KEY);
     if (rawPosts) {
@@ -125,12 +130,16 @@ export async function syncMemorialFromNutiumStorage(): Promise<void> {
         deletedByGov?: boolean;
       }[];
       if (Array.isArray(posts)) {
+        hasPostsCache = true;
         for (const p of posts) {
-          if (!p?.id || p.deletedByGov || !Array.isArray(p.images)) continue;
+          if (!p?.id || p.deletedByGov || deletedPosts.has(p.id) || !Array.isArray(p.images)) {
+            continue;
+          }
           p.images.forEach((dataUrl, idx) => {
             if (!dataUrl || !dataUrl.trim()) return;
             const detId = `nutium-post-${p.id}-img-${idx}`;
             if (excluded.has(detId)) return;
+            validPostPhotoIds.add(detId);
             toUpsert.push({
               id: detId,
               dataUrl,
@@ -153,12 +162,14 @@ export async function syncMemorialFromNutiumStorage(): Promise<void> {
         deletedByGov?: boolean;
       }[];
       if (Array.isArray(stories)) {
+        hasStoriesCache = true;
         for (const s of stories) {
           if (!s?.id || s.deletedByGov || !Array.isArray(s.photos)) continue;
           s.photos.forEach((dataUrl, idx) => {
             if (!dataUrl || !dataUrl.trim()) return;
             const detId = `nutium-story-${s.id}-img-${idx}`;
             if (excluded.has(detId)) return;
+            validStoryPhotoIds.add(detId);
             toUpsert.push({
               id: detId,
               dataUrl,
@@ -171,20 +182,77 @@ export async function syncMemorialFromNutiumStorage(): Promise<void> {
       }
     }
 
-    if (toUpsert.length === 0) return;
-
     const db = await openMemorialDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      for (const item of toUpsert) {
-        store.put(item);
-      }
+      const getAllReq = store.getAll();
+      getAllReq.onsuccess = () => {
+        const existing = (getAllReq.result as MemorialPhoto[]) ?? [];
+        for (const item of existing) {
+          if (!item?.id) continue;
+          if (hasPostsCache && item.id.startsWith('nutium-post-') && !validPostPhotoIds.has(item.id)) {
+            store.delete(item.id);
+          } else if (
+            hasStoriesCache &&
+            item.id.startsWith('nutium-story-') &&
+            !validStoryPhotoIds.has(item.id)
+          ) {
+            store.delete(item.id);
+          }
+        }
+        for (const item of toUpsert) {
+          store.put(item);
+        }
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   } catch {
     // Ignore sync errors
+  }
+}
+
+/**
+ * Permanently purges Memorial photos belonging to a deleted post or specific removed images.
+ */
+export async function purgePostPhotosFromMemorial(
+  postId: string,
+  removedDataUrls?: string[],
+): Promise<void> {
+  try {
+    const prefix = `nutium-post-${postId}-img-`;
+    const removedSet = new Set(
+      (removedDataUrls ?? []).filter((u): u is string => typeof u === 'string' && u.length > 0),
+    );
+    const db = await openMemorialDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const getAllReq = store.getAll();
+      getAllReq.onsuccess = () => {
+        const existing = (getAllReq.result as MemorialPhoto[]) ?? [];
+        for (const item of existing) {
+          if (!item?.id) continue;
+          const matchesPrefix = item.id.startsWith(prefix);
+          const matchesRemovedUrl = removedSet.size > 0 && removedSet.has(item.dataUrl);
+          // When removing specific images from an edited post, remove matching URLs and stale indices;
+          // when deleting the whole post (removedDataUrls undefined or all), remove all prefix matches too.
+          if (matchesRemovedUrl || (!removedDataUrls && matchesPrefix)) {
+            store.delete(item.id);
+          } else if (removedDataUrls && matchesPrefix) {
+            // Re-index will cleanly re-insert surviving photos right after via syncMemorialFromNutiumStorage
+            store.delete(item.id);
+          }
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    await syncMemorialFromNutiumStorage();
+    window.dispatchEvent(new Event(MEMORIAL_UPDATED_EVENT));
+  } catch {
+    // Ignore IndexedDB errors
   }
 }
 

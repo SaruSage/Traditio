@@ -1,5 +1,5 @@
 import type { AppId } from '../components/TraditioApps';
-import { saveAppStateDoc } from '../services/traditioFirestore';
+import { mutateAppStateDoc } from '../services/traditioFirestore';
 
 export const AUTH_DURATION_MS = 48 * 60 * 60 * 1000; // 48 hours
 
@@ -87,7 +87,12 @@ export function generateUniqueRegistrationNumber(): string {
   } catch {
     // Ignore storage quota errors
   }
-  void saveAppStateDoc('used_nrs', { items: used });
+  void mutateAppStateDoc('used_nrs', (current) => {
+    const cloudNrs = Array.isArray(current.items)
+      ? (current.items as string[]).filter((x): x is string => typeof x === 'string')
+      : [];
+    return { items: Array.from(new Set([...cloudNrs, candidate])) };
+  });
 
   return candidate;
 }

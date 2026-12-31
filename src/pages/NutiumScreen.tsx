@@ -33,6 +33,10 @@ import {
   createPostInFirestore,
   createStoryInFirestore,
   deletePostInFirestore,
+  deleteStoryInFirestore,
+  getDeletedPostIds,
+  getLocalDmReadMap,
+  isDmMessageUnreadFor,
   markDmThreadReadInFirestore,
   saveUserFollowingToFirestore,
   sendDmMessagesToFirestore,
@@ -44,6 +48,7 @@ import {
   updatePostInFirestore,
   type FollowGraph,
 } from '../services/nutiumFirestore';
+import { purgePostPhotosFromMemorial } from '../utils/memorialStore';
 
 export interface NutiumInitialTarget {
   type: 'post' | 'story';
@@ -222,9 +227,18 @@ const REPORTED_POSTS_STORAGE_KEY = 'traditio_nutium_reported_posts_v1';
 const POST_CAPTION_MAX_CHARS = 300;
 const STORY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+function getReportedPostsStorageKey(): string {
+  const session = loadSession();
+  const cid = session ? (session.userId || `user-${session.createdAt}`).trim() : '';
+  return cid ? `${REPORTED_POSTS_STORAGE_KEY}_${cid}` : REPORTED_POSTS_STORAGE_KEY;
+}
+
 function loadReportedPostIds(): string[] {
   try {
-    const raw = window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
+    const userKey = getReportedPostsStorageKey();
+    const raw =
+      window.localStorage.getItem(userKey) ??
+      window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -235,7 +249,9 @@ function loadReportedPostIds(): string[] {
 
 function saveReportedPostIds(ids: string[]): void {
   try {
-    window.localStorage.setItem(REPORTED_POSTS_STORAGE_KEY, JSON.stringify(ids));
+    const userKey = getReportedPostsStorageKey();
+    window.localStorage.setItem(userKey, JSON.stringify(ids));
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
   } catch {
     // Ignore quota errors
   }
@@ -994,19 +1010,32 @@ export function NutiumScreen({
     };
   }, [view, activeContactId, activeChatMsgCount]);
 
-  // Live mark incoming DM messages as read while viewing an open 1-on-1 chat (silent in ADM mode)
+  // Live mark incoming DM messages as read whenever viewing an open 1-on-1 chat (silent in ADM mode)
   useEffect(() => {
     if (adminMode || view !== 'chat' || !activeContactId) return;
     const current = contacts.find((c) => c.id === activeContactId);
     if (!current || current.isGroup) return;
-    const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
-    if (!hasUnreadIncoming) return;
     const session = loadSession();
     const myId = session ? session.userId || `user-${session.createdAt}` : '';
-    if (myId) {
+    if (!myId) return;
+
+    const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
+    if (hasUnreadIncoming) {
+      setContacts((prev) =>
+        prev.map((c) =>
+          c.id === activeContactId
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.sender === 'other' && !m.read ? { ...m, read: true } : m,
+                ),
+              }
+            : c,
+        ),
+      );
       void markDmThreadReadInFirestore(myId, activeContactId);
     }
-  }, [view, activeContactId, contacts]);
+  }, [adminMode, view, activeContactId, contacts]);
 
   // Connect to Firebase Auth + real-time Cloud Firestore (`posts`, `nutium_stories`, `nutium_dm__*`)
   useEffect(() => {
@@ -1064,12 +1093,17 @@ export function NutiumScreen({
             };
           });
 
-          // Preserve local/pending/unsynced posts so they never vanish on snapshot updates
+          // Preserve local/pending/unsynced posts so they never vanish on snapshot updates,
+          // EXCEPT posts that were permanently deleted (tombstoned).
+          const deletedSet = getDeletedPostIds();
           const unsyncedLocals = localPosts.filter(
-            (lp) => !remoteIds.has(lp.id) && lp.syncStatus !== 'synced',
+            (lp) =>
+              !remoteIds.has(lp.id) &&
+              !deletedSet.has(lp.id) &&
+              lp.syncStatus !== 'synced',
           );
 
-          return [...unsyncedLocals, ...syncedRemote].sort(
+          return [...unsyncedLocals, ...syncedRemote.filter((sp) => !deletedSet.has(sp.id))].sort(
             (a, b) => b.createdAt - a.createdAt,
           );
         });
@@ -1112,6 +1146,7 @@ export function NutiumScreen({
         unsubDms = subscribeToUserDms(myCitizenId, (threads) => {
           if (!active) return;
           const allCitizens = loadManagedUsers();
+          const localReadMap = getLocalDmReadMap(myCitizenId);
           setContacts((prevContacts) => {
             const byId = new Map(prevContacts.map((c) => [c.id, c]));
             threads.forEach((thread) => {
@@ -1119,17 +1154,30 @@ export function NutiumScreen({
               if (!otherId) return;
               const otherCitizen = allCitizens.find((u) => u.id === otherId);
               const existing = byId.get(otherId);
-              const mappedMsgs: ChatMessage[] = thread.messages.map((m) => ({
-                id: m.id,
-                sender: m.senderCitizenId === myCitizenId ? 'me' : 'other',
-                senderId: m.senderCitizenId === myCitizenId ? 'me' : m.senderCitizenId,
-                senderName: m.senderName,
-                text: m.text,
-                createdAt: m.createdAt,
-                delivered: true,
-                read: Boolean(m.read),
-                images: m.images,
-              }));
+              const mappedMsgs: ChatMessage[] = thread.messages.map((m) => {
+                const isMe = String(m.senderCitizenId || '').trim() === myCitizenId.trim();
+                const otherReadByWatermark =
+                  !isMe && !isDmMessageUnreadFor(myCitizenId, thread, m, localReadMap);
+                const myReadByOtherWatermark =
+                  isMe &&
+                  Boolean(
+                    m.read ||
+                      (thread.lastReadAt &&
+                        typeof thread.lastReadAt[otherId] === 'number' &&
+                        m.createdAt <= thread.lastReadAt[otherId]),
+                  );
+                return {
+                  id: m.id,
+                  sender: isMe ? 'me' : 'other',
+                  senderId: isMe ? 'me' : m.senderCitizenId,
+                  senderName: m.senderName,
+                  text: m.text,
+                  createdAt: m.createdAt,
+                  delivered: true,
+                  read: isMe ? myReadByOtherWatermark : Boolean(m.read) || otherReadByWatermark,
+                  images: m.images,
+                };
+              });
               const localMsgs = existing?.messages ?? [];
               const remoteMsgIds = new Set(mappedMsgs.map((m) => m.id));
               const mergedMsgs = [
@@ -1153,9 +1201,13 @@ export function NutiumScreen({
         });
       }
 
-      // Retry syncing any locally-saved posts that failed previously
+      // Retry syncing any locally-saved posts that failed previously (skip permanently deleted ones)
+      const deletedSetForRetry = getDeletedPostIds();
       const pendingLocalPosts = loadPosts().filter(
-        (p) => p.authorId === 'me' && p.syncStatus === 'local',
+        (p) =>
+          p.authorId === 'me' &&
+          p.syncStatus === 'local' &&
+          !deletedSetForRetry.has(p.id),
       );
       pendingLocalPosts.forEach((p) => {
         void createPostInFirestore({
@@ -1932,8 +1984,13 @@ export function NutiumScreen({
   }
 
   function handleDeletePost(postId: string) {
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    const target = posts.find((p) => p.id === postId);
+    const nextPosts = posts.filter((p) => p.id !== postId);
+    setPosts(nextPosts);
+    savePosts(nextPosts);
     void deletePostInFirestore(postId);
+    void purgePostPhotosFromMemorial(postId, target?.images);
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
     setActivePostMenuId(null);
     if (activePostId === postId) {
       setActivePostId(null);
@@ -1958,18 +2015,29 @@ export function NutiumScreen({
     if (!editingPostId) return;
     const cleanCaption = editingPostCaption.slice(0, POST_CAPTION_MAX_CHARS).trim();
     const nextImages = editingPostImages.length > 0 ? editingPostImages : undefined;
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === editingPostId
-          ? { ...p, caption: cleanCaption, ...(nextImages ? { images: nextImages } : {}) }
-          : p,
-      ),
+    const prevPost = posts.find((p) => p.id === editingPostId);
+    const removedImages =
+      prevPost && nextImages
+        ? prevPost.images.filter((img) => !nextImages.includes(img))
+        : [];
+    const targetId = editingPostId;
+
+    const nextPosts = posts.map((p) =>
+      p.id === targetId
+        ? { ...p, caption: cleanCaption, ...(nextImages ? { images: nextImages } : {}) }
+        : p,
     );
-    setPostSlideMap((prev) => ({ ...prev, [editingPostId]: 0 }));
-    void updatePostInFirestore(editingPostId, {
+    setPosts(nextPosts);
+    savePosts(nextPosts);
+    window.dispatchEvent(new Event('traditio-nutium-updated'));
+    setPostSlideMap((prev) => ({ ...prev, [targetId]: 0 }));
+    void updatePostInFirestore(targetId, {
       caption: cleanCaption,
       ...(nextImages ? { images: nextImages } : {}),
     });
+    if (removedImages.length > 0) {
+      void purgePostPhotosFromMemorial(targetId, removedImages);
+    }
     setEditingPostId(null);
     setEditingPostCaption('');
     setEditingPostImages([]);
@@ -2017,10 +2085,11 @@ export function NutiumScreen({
   function handleReportPost(postId: string) {
     setReportedPostIds((prev) => (prev.includes(postId) ? prev : [...prev, postId]));
     setActivePostMenuId(null);
-    if (activePostId === postId) {
-      setActivePostId(null);
-      setView('home');
-    }
+  }
+
+  function handleUnreportPost(postId: string) {
+    setReportedPostIds((prev) => prev.filter((id) => id !== postId));
+    setActivePostMenuId(null);
   }
 
   function handleAddComment(postId: string) {
@@ -2186,28 +2255,60 @@ export function NutiumScreen({
   }
 
   function handleGovToggleDeletePost(postId: string, shouldDelete: boolean) {
+    if (shouldDelete) {
+      const target = posts.find((p) => p.id === postId);
+      const nextPosts = posts.filter((p) => p.id !== postId);
+      setPosts(nextPosts);
+      savePosts(nextPosts);
+      void deletePostInFirestore(postId);
+      void purgePostPhotosFromMemorial(postId, target?.images);
+      window.dispatchEvent(new Event('traditio-nutium-updated'));
+      if (activePostId === postId) {
+        setActivePostId(null);
+        setView('home');
+      }
+      logActivity(
+        'ADM Nacional',
+        'nutium',
+        `Deletou permanentemente o publicado (${postId}) no Nutium de ${userName || profile.displayName}.`,
+      );
+      return;
+    }
     setPosts((prev) =>
-      prev.map((p) => (p.id === postId ? { ...p, deletedByGov: shouldDelete } : p)),
+      prev.map((p) => (p.id === postId ? { ...p, deletedByGov: false } : p)),
     );
     logActivity(
       'ADM Nacional',
       'nutium',
-      shouldDelete
-        ? `Deletou publicado (${postId}) no Nutium de ${userName || profile.displayName}.`
-        : `Restaurou publicado (${postId}) no Nutium de ${userName || profile.displayName}.`,
+      `Restaurou publicado (${postId}) no Nutium de ${userName || profile.displayName}.`,
     );
   }
 
   function handleGovToggleDeleteStory(storyId: string, shouldDelete: boolean) {
+    if (shouldDelete) {
+      const nextStories = stories.filter((s) => s.id !== storyId);
+      setStories(nextStories);
+      saveStories(nextStories);
+      void deleteStoryInFirestore(storyId);
+      window.dispatchEvent(new Event('traditio-nutium-updated'));
+      window.dispatchEvent(new Event('traditio-memorial-updated'));
+      if (view === 'view-story') {
+        setView('home');
+      }
+      logActivity(
+        'ADM Nacional',
+        'nutium',
+        `Deletou permanentemente o destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`,
+      );
+      return;
+    }
     setStories((prev) =>
-      prev.map((s) => (s.id === storyId ? { ...s, deletedByGov: shouldDelete } : s)),
+      prev.map((s) => (s.id === storyId ? { ...s, deletedByGov: false } : s)),
     );
     logActivity(
       'ADM Nacional',
       'nutium',
-      shouldDelete
-        ? `Deletou destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`
-        : `Restaurou destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`,
+      `Restaurou destaque (${storyId}) no Nutium de ${userName || profile.displayName}.`,
     );
   }
 
@@ -5602,6 +5703,15 @@ export function NutiumScreen({
                     Apagar
                   </button>
                 </>
+              ) : reportedPostIds.includes(post.id) ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="nutium-conn-menu-item"
+                  onClick={() => handleUnreportPost(post.id)}
+                >
+                  Remostrar
+                </button>
               ) : (
                 <button
                   type="button"
@@ -5785,6 +5895,40 @@ export function NutiumScreen({
               {renderPostActions(post)}
             </div>
 
+            {!adminMode && reportedPostIds.includes(post.id) ? (
+              <div className="nutium-reported-box" role="region" aria-label="Publicado denunciado">
+                <svg
+                  className="nutium-reported-icon"
+                  width="54"
+                  height="54"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="2.1" />
+                  <line
+                    x1="5.6"
+                    y1="5.6"
+                    x2="18.4"
+                    y2="18.4"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <p className="nutium-reported-text">
+                  Este publicado foi denunciado e ocultado para você.
+                </p>
+                <button
+                  type="button"
+                  className="nutium-reported-show-btn"
+                  onClick={() => handleUnreportPost(post.id)}
+                >
+                  Remostrar
+                </button>
+              </div>
+            ) : (
+              <>
             <div
               className="nutium-carousel-box nutium-carousel-box--compact"
               {...getCarouselSwipeHandlers(idx, total, (nextIdx) =>
@@ -5882,6 +6026,8 @@ export function NutiumScreen({
             ) : post.caption ? (
               <p className="nutium-post-caption">{renderCaptionWithMentions(post.caption)}</p>
             ) : null}
+              </>
+            )}
           </article>
         </div>
         {renderCommentsModal()}
@@ -5904,7 +6050,6 @@ export function NutiumScreen({
 
   const feedPosts = posts.filter((p) => {
     if (now - p.createdAt >= POST_FEED_TTL_MS) return false;
-    if (reportedPostIds.includes(p.id)) return false;
     if (p.authorId === 'me') return true;
     return (
       followingIds.has(p.authorId) ||
@@ -5918,10 +6063,7 @@ export function NutiumScreen({
       (followingNames.has(s.authorName.trim().toLowerCase()) ||
         followingNames.has(sanitizeNutiumUsername(s.authorName).toLowerCase())),
   );
-  const displayedPosts =
-    view === 'favorites'
-      ? favoritePosts.filter((p) => !reportedPostIds.includes(p.id))
-      : feedPosts;
+  const displayedPosts = view === 'favorites' ? favoritePosts : feedPosts;
 
   return (
     <main className="nutium-screen">
@@ -6033,6 +6175,38 @@ export function NutiumScreen({
                     <div className="nutium-gov-deleted-box">
                       Esse publicado foi deletado pelo governo soberano de Traditio. Para qualquer
                       dúvida ou recorrer da decisão, abra uma solicitação.
+                    </div>
+                  ) : !adminMode && reportedPostIds.includes(post.id) ? (
+                    <div className="nutium-reported-box" role="region" aria-label="Publicado denunciado">
+                      <svg
+                        className="nutium-reported-icon"
+                        width="54"
+                        height="54"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="2.1" />
+                        <line
+                          x1="5.6"
+                          y1="5.6"
+                          x2="18.4"
+                          y2="18.4"
+                          stroke="currentColor"
+                          strokeWidth="2.1"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <p className="nutium-reported-text">
+                        Este publicado foi denunciado e ocultado para você.
+                      </p>
+                      <button
+                        type="button"
+                        className="nutium-reported-show-btn"
+                        onClick={() => handleUnreportPost(post.id)}
+                      >
+                        Remostrar
+                      </button>
                     </div>
                   ) : (
                     <>

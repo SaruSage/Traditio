@@ -6,7 +6,11 @@ import {
   saveSession,
   type TraditioSession,
 } from './sessionStorage';
-import { saveAppStateDoc, saveCitizenToFirestore } from '../services/traditioFirestore';
+import {
+  mutateAppStateDoc,
+  saveAppStateDoc,
+  saveCitizenToFirestore,
+} from '../services/traditioFirestore';
 
 export type DocRequestStatus =
   | 'Em análise'
@@ -164,56 +168,43 @@ export function loadManagedUsers(): ManagedUser[] {
     users = [];
   }
 
-  // Ensure the active Traditio session user is always synced into the registry
+  // Ensure the active Traditio session user exists in the registry without clobbering newer cloud fields
   const activeSession = loadSession();
   if (activeSession) {
     const id = activeSession.userId || `user-${activeSession.createdAt}`;
     const idx = users.findIndex((u) => u.id === id);
-    const syncedUser: ManagedUser = {
-      id,
-      fullName: activeSession.fullName,
-      nutiumUsername:
-        users[idx]?.nutiumUsername ||
-        sanitizeHandle(activeSession.fullName, activeSession.birthDate),
-      nutiumPhotoUrl: users[idx]?.nutiumPhotoUrl,
-      birthDate: activeSession.birthDate,
-      firstTraditionYear: activeSession.firstTraditionYear,
-      pin: activeSession.pin || users[idx]?.pin || '',
-      photoUrl: activeSession.photoUrl ?? users[idx]?.photoUrl,
-      phoneNumber: activeSession.phoneNumber ?? users[idx]?.phoneNumber,
-      registrationNumber: activeSession.registrationNumber,
-      citizenshipYear: activeSession.citizenshipYear,
-      politicalPermission: Boolean(activeSession.politicalPermission),
-      role: activeSession.role ?? users[idx]?.role ?? 'Nenhum declarado',
-      isAdmin: Boolean(activeSession.isAdmin),
-      restrictedApps: activeSession.restrictedApps ?? users[idx]?.restrictedApps ?? [],
-      bankFrozen: Boolean(activeSession.bankFrozen),
-      bankBalance:
-        typeof activeSession.bankBalance === 'number'
-          ? activeSession.bankBalance
-          : (users[idx]?.bankBalance ?? readLegacyBankBalance()),
-      bankTransactions: Array.isArray(users[idx]?.bankTransactions)
-        ? users[idx]?.bankTransactions
-        : [],
-      nutiumSuspended: Boolean(activeSession.nutiumSuspended),
-      nutiumChatSuspended: Boolean(activeSession.nutiumChatSuspended),
-      nutiumPostingSuspended: Boolean(activeSession.nutiumPostingSuspended),
-      nutiumFollowingIds: Array.isArray(users[idx]?.nutiumFollowingIds)
-        ? users[idx]?.nutiumFollowingIds
-        : [],
-      snakeBestScore: users[idx]?.snakeBestScore,
-      snakeBestApples: users[idx]?.snakeBestApples,
-      pongHighScore: users[idx]?.pongHighScore,
-      createdAt: activeSession.createdAt,
-      updatedAt: users[idx]?.updatedAt,
-    };
-
-    if (idx >= 0) {
-      users[idx] = syncedUser;
-    } else {
+    if (idx < 0) {
+      const syncedUser: ManagedUser = {
+        id,
+        fullName: activeSession.fullName,
+        nutiumUsername: sanitizeHandle(activeSession.fullName, activeSession.birthDate),
+        birthDate: activeSession.birthDate,
+        firstTraditionYear: activeSession.firstTraditionYear,
+        pin: activeSession.pin || '',
+        photoUrl: activeSession.photoUrl,
+        phoneNumber: activeSession.phoneNumber,
+        registrationNumber: activeSession.registrationNumber,
+        citizenshipYear: activeSession.citizenshipYear,
+        politicalPermission: Boolean(activeSession.politicalPermission),
+        role: activeSession.role ?? 'Nenhum declarado',
+        isAdmin: Boolean(activeSession.isAdmin),
+        restrictedApps: activeSession.restrictedApps ?? [],
+        bankFrozen: Boolean(activeSession.bankFrozen),
+        bankBalance:
+          typeof activeSession.bankBalance === 'number'
+            ? activeSession.bankBalance
+            : readLegacyBankBalance(),
+        bankTransactions: [],
+        nutiumSuspended: Boolean(activeSession.nutiumSuspended),
+        nutiumChatSuspended: Boolean(activeSession.nutiumChatSuspended),
+        nutiumPostingSuspended: Boolean(activeSession.nutiumPostingSuspended),
+        nutiumFollowingIds: [],
+        createdAt: activeSession.createdAt,
+        updatedAt: 0,
+      };
       users = [syncedUser, ...users];
+      saveManagedUsers(users);
     }
-    saveManagedUsers(users);
   }
 
   return users;
@@ -288,37 +279,46 @@ export function updateManagedUser(
   const nextUsers = users.map((user) => {
     if (user.id !== userId) return user;
 
+    const { revokeCitizenship, grantCitizenship, ...cleanUpdates } = updates;
+
     let nextNR = user.registrationNumber;
     let nextCitYear = user.citizenshipYear;
     let nextPolitical =
-      updates.politicalPermission !== undefined
-        ? updates.politicalPermission
+      cleanUpdates.politicalPermission !== undefined
+        ? cleanUpdates.politicalPermission
         : user.politicalPermission;
 
-    if (updates.revokeCitizenship) {
+    if (revokeCitizenship) {
       nextNR = undefined;
       nextCitYear = undefined;
       nextPolitical = false;
-    } else if (updates.grantCitizenship) {
+    } else if (grantCitizenship) {
       nextNR = user.registrationNumber || generateUniqueRegistrationNumber();
       nextCitYear = user.citizenshipYear || String(new Date().getFullYear());
       nextPolitical = true;
     }
 
-    const nextBirthDate = updates.birthDate !== undefined ? updates.birthDate : user.birthDate;
-    let nextPhone = updates.phoneNumber !== undefined ? updates.phoneNumber : user.phoneNumber;
-    if (updates.phoneNumber === undefined && nextPhone && updates.birthDate && nextBirthDate) {
+    const nextBirthDate =
+      cleanUpdates.birthDate !== undefined ? cleanUpdates.birthDate : user.birthDate;
+    let nextPhone =
+      cleanUpdates.phoneNumber !== undefined ? cleanUpdates.phoneNumber : user.phoneNumber;
+    if (
+      cleanUpdates.phoneNumber === undefined &&
+      nextPhone &&
+      cleanUpdates.birthDate &&
+      nextBirthDate
+    ) {
       nextPhone = computeTraditioPhone(nextBirthDate) || nextPhone;
     }
 
     const nextTransactions =
-      updates.bankTransactions !== undefined
-        ? updates.bankTransactions
+      cleanUpdates.bankTransactions !== undefined
+        ? cleanUpdates.bankTransactions
         : (Array.isArray(user.bankTransactions) ? user.bankTransactions : []);
 
     const updated: ManagedUser = {
       ...user,
-      ...updates,
+      ...cleanUpdates,
       birthDate: nextBirthDate,
       phoneNumber: nextPhone,
       registrationNumber: nextNR,
@@ -438,13 +438,48 @@ export function loadAllDocRequests(): DocChangeRequest[] {
   }
 }
 
+function sanitizeRequestsForCloud(requests: DocChangeRequest[]): DocChangeRequest[] {
+  return requests.slice(0, 120).map((req) => {
+    // Strip heavy base64 photos from already-resolved requests to stay well below Firestore's 1MB doc limit
+    if (req.status !== 'Em análise' && req.proposedChanges?.photoUrl) {
+      const { photoUrl: _omit, ...restChanges } = req.proposedChanges;
+      return { ...req, proposedChanges: restChanges };
+    }
+    return req;
+  });
+}
+
 export function saveAllDocRequests(requests: DocChangeRequest[]): void {
+  const clean = sanitizeRequestsForCloud(requests);
   try {
-    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(requests));
+    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(clean));
   } catch {
     // Ignore storage quota errors
   }
-  void saveAppStateDoc('doc_requests', { items: requests });
+  void saveAppStateDoc('doc_requests', { items: clean });
+}
+
+export function submitDocRequest(newReq: DocChangeRequest): DocChangeRequest[] {
+  const existing = loadAllDocRequests();
+  const next = sanitizeRequestsForCloud([newReq, ...existing.filter((r) => r.id !== newReq.id)]);
+  try {
+    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  void mutateAppStateDoc('doc_requests', (current) => {
+    const cloudItems = Array.isArray(current.items) ? (current.items as DocChangeRequest[]) : [];
+    const merged = sanitizeRequestsForCloud([
+      newReq,
+      ...cloudItems.filter((r) => r && r.id !== newReq.id),
+    ]);
+    return { items: merged };
+  }).then((ok) => {
+    if (!ok) {
+      void saveAppStateDoc('doc_requests', { items: next });
+    }
+  });
+  return next;
 }
 
 export function resolveProposedChangesRequest(
@@ -480,7 +515,23 @@ export function resolveProposedChangesRequest(
     return targetReq;
   });
 
-  saveAllDocRequests(updated);
+  const cleanLocal = sanitizeRequestsForCloud(updated);
+  try {
+    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(cleanLocal));
+  } catch {
+    // Ignore storage quota errors
+  }
+  if (targetReq) {
+    const resolvedCopy = targetReq;
+    void mutateAppStateDoc('doc_requests', (current) => {
+      const cloudItems = Array.isArray(current.items) ? (current.items as DocChangeRequest[]) : [];
+      const foundInCloud = cloudItems.some((r) => r && r.id === requestId);
+      const nextCloud = foundInCloud
+        ? cloudItems.map((r) => (r && r.id === requestId ? resolvedCopy : r))
+        : [resolvedCopy, ...cloudItems];
+      return { items: sanitizeRequestsForCloud(nextCloud) };
+    });
+  }
 
   if (targetReq && targetReq.proposedChanges && targetReq.approvedFields?.length) {
     const pc = targetReq.proposedChanges;
@@ -500,7 +551,7 @@ export function resolveProposedChangesRequest(
     );
   }
 
-  return { requests: updated, status: resolvedStatus };
+  return { requests: cleanLocal, status: resolvedStatus };
 }
 
 export function updateDocRequestStatus(
@@ -516,9 +567,24 @@ export function updateDocRequestStatus(
     return targetReq;
   });
 
-  saveAllDocRequests(updated);
+  const cleanLocal = sanitizeRequestsForCloud(updated);
+  try {
+    window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(cleanLocal));
+  } catch {
+    // Ignore storage quota errors
+  }
 
   if (targetReq) {
+    const updatedCopy = targetReq;
+    void mutateAppStateDoc('doc_requests', (current) => {
+      const cloudItems = Array.isArray(current.items) ? (current.items as DocChangeRequest[]) : [];
+      const foundInCloud = cloudItems.some((r) => r && r.id === requestId);
+      const nextCloud = foundInCloud
+        ? cloudItems.map((r) => (r && r.id === requestId ? updatedCopy : r))
+        : [updatedCopy, ...cloudItems];
+      return { items: sanitizeRequestsForCloud(nextCloud) };
+    });
+
     // If approved ("Atendida (concedida)") and it carries proposed data changes, apply them automatically!
     if (newStatus === 'Atendida (concedida)' && targetReq.proposedChanges) {
       const pc = targetReq.proposedChanges;
@@ -535,7 +601,7 @@ export function updateDocRequestStatus(
     );
   }
 
-  return updated;
+  return cleanLocal;
 }
 
 export function loadActivityLog(): ActivityLogEntry[] {
@@ -565,7 +631,10 @@ export function logActivity(
     };
     const next = [entry, ...existing].slice(0, 150);
     window.localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(next));
-    void saveAppStateDoc('activity_log', { items: next });
+    void mutateAppStateDoc('activity_log', (current) => {
+      const cloudItems = Array.isArray(current.items) ? (current.items as ActivityLogEntry[]) : [];
+      return { items: [entry, ...cloudItems.filter((a) => a && a.id !== entry.id)].slice(0, 150) };
+    });
   } catch {
     // Ignore storage quota errors
   }

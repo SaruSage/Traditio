@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { loadManagedUsers, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
-import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
+import {
+  applyGameBankDeltaInFirestore,
+  TRADITIO_CLOUD_SYNC_EVENT,
+} from '../services/traditioFirestore';
 
 export interface SnakePayoutDetail {
   silvias: number;
@@ -71,13 +74,14 @@ function creditSnakeSilviasToBank(detail: SnakePayoutDetail): void {
     type: 'received' as const,
     amount: safeAmount,
     counterparty: `${SNAKE_ENTITY_NAME} (${detail.apples} maçãs)`,
-    createdAt: new Date().toISOString(),
+    createdAt: new Date().toLocaleString('pt-BR'),
   };
 
   updateManagedUser(userId, {
     bankBalance: Math.round((currentBalance + safeAmount) * 100) / 100,
     bankTransactions: [entry, ...existingTx].slice(0, 100),
   });
+  void applyGameBankDeltaInFirestore({ citizenId: userId, delta: safeAmount, entry });
 }
 
 export function SnakeScreen({ onBack, onBalanceUpdated }: SnakeScreenProps) {

@@ -237,7 +237,7 @@ export function SlotMachineScreen({
       type: (sessionDelta > 0 ? 'received' : 'sent') as 'received' | 'sent',
       amount: Math.abs(sessionDelta),
       counterparty: CASINO_ENTITY_NAME,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date().toLocaleString('pt-BR'),
     };
 
     updateManagedUser(userId, {
@@ -246,9 +246,14 @@ export function SlotMachineScreen({
     onBalanceUpdated?.();
   };
 
-  // Cleanup timers and flush consolidated bank statement when exiting the game
+  // Cleanup timers and flush consolidated bank statement when exiting or closing the app
   useEffect(() => {
+    const handleBeforeLeave = () => flushSessionStatement();
+    window.addEventListener('pagehide', handleBeforeLeave);
+    window.addEventListener('beforeunload', handleBeforeLeave);
     return () => {
+      window.removeEventListener('pagehide', handleBeforeLeave);
+      window.removeEventListener('beforeunload', handleBeforeLeave);
       if (idleResetTimerRef.current !== null) window.clearTimeout(idleResetTimerRef.current);
       spinIntervalsRef.current.forEach((id) => window.clearInterval(id));
       spinTimeoutsRef.current.forEach((id) => window.clearTimeout(id));

@@ -5,6 +5,7 @@ import { TetrisScreen } from './TetrisScreen';
 import { SnakeScreen } from './SnakeScreen';
 import { MemoryScreen } from './MemoryScreen';
 import { QuizScreen } from './QuizScreen';
+import { CompleteWordScreen } from './CompleteWordScreen';
 import { useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface GamesScreenProps {
@@ -15,7 +16,16 @@ interface GamesScreenProps {
 }
 
 type ChaseDirection = 'ltr' | 'rtl';
-type GamesView = 'hub' | 'solo' | 'slot' | 'pong' | 'tetris' | 'cobrinha' | 'memoria' | 'quiz';
+type GamesView =
+  | 'hub'
+  | 'solo'
+  | 'slot'
+  | 'pong'
+  | 'tetris'
+  | 'cobrinha'
+  | 'memoria'
+  | 'quiz'
+  | 'complete-a-palavra';
 
 interface ChaseRun {
   id: number;
@@ -330,9 +340,11 @@ export function GamesScreen({
             ? '#070b18'
             : view === 'quiz'
               ? '#111318'
-              : view === 'slot'
-                ? '#0b0a14'
-                : '#060914',
+              : view === 'complete-a-palavra'
+                ? '#0d0a1a'
+                : view === 'slot'
+                  ? '#0b0a14'
+                  : '#060914',
   );
 
   // Trigger dramatic LED short-circuit flicker + intense sparks burst periodically
@@ -455,6 +467,18 @@ export function GamesScreen({
   if (view === 'quiz') {
     return (
       <QuizScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'complete-a-palavra') {
+    return (
+      <CompleteWordScreen
         onBack={() => {
           setSelectedModeNotice(null);
           setView('solo');
@@ -627,6 +651,9 @@ export function GamesScreen({
                   } else if (game.id === 'quiz') {
                     setSelectedModeNotice(null);
                     setView('quiz');
+                  } else if (game.id === 'complete-a-palavra') {
+                    setSelectedModeNotice(null);
+                    setView('complete-a-palavra');
                   } else {
                     setSelectedModeNotice(`${game.label} em desenvolvimento!`);
                   }

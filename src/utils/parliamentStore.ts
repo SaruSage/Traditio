@@ -1,5 +1,5 @@
 import { normalizeNameToken } from './sessionStorage';
-import { saveAppStateDoc } from '../services/traditioFirestore';
+import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
 
 export type ParliamentAvatarId = 'm1' | 'm2' | 'm3' | 'm4' | 'w1' | 'w2' | 'w3' | 'w4';
 
@@ -107,7 +107,15 @@ export function createParliamentBill(input: {
     votes: {},
     createdAt: Date.now(),
   };
-  saveParliamentBills([bill, ...existing]);
+  try {
+    window.localStorage.setItem(BILLS_STORAGE_KEY, JSON.stringify([bill, ...existing]));
+  } catch {
+    // Ignore storage quota errors
+  }
+  void mutateAppStateDoc('parliament', (current) => {
+    const cloudBills = Array.isArray(current.bills) ? (current.bills as ParliamentBill[]) : [];
+    return { bills: [bill, ...cloudBills.filter((b) => b && b.id !== bill.id)] };
+  });
   return bill;
 }
 
@@ -117,14 +125,27 @@ export function updateParliamentBill(
 ): ParliamentBill[] {
   const all = loadParliamentBills();
   const next = all.map((b) => (b.id === billId ? updater(b) : b));
-  saveParliamentBills(next);
+  try {
+    window.localStorage.setItem(BILLS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  void mutateAppStateDoc('parliament', (current) => {
+    const cloudBills = Array.isArray(current.bills) ? (current.bills as ParliamentBill[]) : [];
+    const found = cloudBills.some((b) => b && b.id === billId);
+    if (!found) {
+      const localTarget = next.find((b) => b.id === billId);
+      return { bills: localTarget ? [localTarget, ...cloudBills] : cloudBills };
+    }
+    return { bills: cloudBills.map((b) => (b && b.id === billId ? updater(b) : b)) };
+  });
   return next;
 }
 
 export function deleteParliamentBill(billId: string): ParliamentBill[] {
   const next = loadParliamentBills().filter((b) => b.id !== billId);
-  saveParliamentBills(next);
   try {
+    window.localStorage.setItem(BILLS_STORAGE_KEY, JSON.stringify(next));
     const priorities = loadAllParliamentPriorities();
     let changed = false;
     for (const key of Object.keys(priorities)) {
@@ -136,11 +157,26 @@ export function deleteParliamentBill(billId: string): ParliamentBill[] {
     }
     if (changed) {
       window.localStorage.setItem(PRIORITIES_STORAGE_KEY, JSON.stringify(priorities));
-      syncParliamentToCloud();
     }
   } catch {
     // Ignore storage errors
   }
+  void mutateAppStateDoc('parliament', (current) => {
+    const cloudBills = Array.isArray(current.bills) ? (current.bills as ParliamentBill[]) : [];
+    const cloudPriorities =
+      current.priorities && typeof current.priorities === 'object'
+        ? { ...(current.priorities as Record<string, string[]>) }
+        : {};
+    for (const key of Object.keys(cloudPriorities)) {
+      if (Array.isArray(cloudPriorities[key])) {
+        cloudPriorities[key] = cloudPriorities[key].filter((id) => id !== billId);
+      }
+    }
+    return {
+      bills: cloudBills.filter((b) => b && b.id !== billId),
+      priorities: cloudPriorities,
+    };
+  });
   return next;
 }
 
@@ -160,7 +196,14 @@ export function saveParliamentAvatar(userId: string, avatarId: ParliamentAvatarI
     const current = loadParliamentAvatars();
     current[userId] = avatarId;
     window.localStorage.setItem(AVATARS_STORAGE_KEY, JSON.stringify(current));
-    syncParliamentToCloud();
+    void mutateAppStateDoc('parliament', (docData) => {
+      const cloudAvatars =
+        docData.avatars && typeof docData.avatars === 'object'
+          ? { ...(docData.avatars as Record<string, ParliamentAvatarId>) }
+          : {};
+      cloudAvatars[userId] = avatarId;
+      return { avatars: cloudAvatars };
+    });
   } catch {
     // Ignore storage quota errors
   }
@@ -187,7 +230,14 @@ export function saveUserPriorityBillIds(userId: string, billIds: string[]): void
     const all = loadAllParliamentPriorities();
     all[userId] = billIds;
     window.localStorage.setItem(PRIORITIES_STORAGE_KEY, JSON.stringify(all));
-    syncParliamentToCloud();
+    void mutateAppStateDoc('parliament', (docData) => {
+      const cloudPriorities =
+        docData.priorities && typeof docData.priorities === 'object'
+          ? { ...(docData.priorities as Record<string, string[]>) }
+          : {};
+      cloudPriorities[userId] = billIds;
+      return { priorities: cloudPriorities };
+    });
   } catch {
     // Ignore storage quota errors
   }

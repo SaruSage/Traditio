@@ -1,7 +1,9 @@
 import {
   collection,
+  deleteField,
   doc,
   onSnapshot,
+  runTransaction,
   setDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -28,6 +30,8 @@ const AVATARS_STORAGE_KEY = 'traditio_parliament_avatars_v1';
 const PRIORITIES_STORAGE_KEY = 'traditio_parliament_priorities_v1';
 const MEMORIAL_CLOSED_KEY = 'traditio_memorial_closed_v1';
 const MEMORIAL_EXCLUDED_KEY = 'traditio_memorial_excluded_ids_v1';
+const DELETED_POSTS_STORAGE_KEY = 'traditio_nutium_deleted_posts_v1';
+const NUTIUM_POSTS_STORAGE_KEY = 'traditio_nutium_posts_v1';
 export const QUIZ_REPORTED_QUESTIONS_KEY = 'traditio_quiz_reported_questions_v1';
 
 const MAX_PHOTO_DATA_URL_LEN = 450_000;
@@ -173,7 +177,18 @@ export async function saveCitizenToFirestore(citizen: CitizenCloudRecord): Promi
           : undefined,
       updatedAt: Date.now(),
     };
-    const payload = stripUndefined(sanitized);
+    const payload: Record<string, unknown> = {
+      ...stripUndefined(sanitized),
+      registrationNumber: citizen.registrationNumber?.trim()
+        ? citizen.registrationNumber.trim()
+        : deleteField(),
+      citizenshipYear: citizen.citizenshipYear?.trim()
+        ? citizen.citizenshipYear.trim()
+        : deleteField(),
+      phoneNumber: citizen.phoneNumber?.trim()
+        ? citizen.phoneNumber.trim()
+        : deleteField(),
+    };
     await setDoc(doc(db, 'citizens', citizen.id), payload, { merge: true });
     setSyncStatus('connected');
     return true;
@@ -207,6 +222,159 @@ export async function saveAppStateDoc(
   }
 }
 
+/**
+ * Atomically reads and updates a shared `app_state/{docId}` document inside a Firestore transaction,
+ * preventing concurrent writes from different users from overwriting each other's data.
+ */
+export async function mutateAppStateDoc(
+  docId: string,
+  mutator: (current: Record<string, unknown>) => Record<string, unknown>,
+): Promise<boolean> {
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  const ref = doc(db, 'app_state', docId);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const current = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+      const next = stripUndefined({
+        ...mutator(current),
+        updatedAt: Date.now(),
+      });
+      tx.set(ref, next, { merge: true });
+    });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`app_state/${docId} (tx)`, err);
+    return false;
+  }
+}
+
+/**
+ * Atomically applies a bank transfer between two citizens in Cloud Firestore so neither
+ * sender nor recipient balances/statements can be overwritten by stale local caches.
+ */
+export async function applyBankTransferInFirestore(params: {
+  senderId: string;
+  targetId: string;
+  amount: number;
+  sentEntry: {
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  };
+  receivedEntry: {
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  };
+}): Promise<boolean> {
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  const senderRef = doc(db, 'citizens', params.senderId);
+  const targetRef = doc(db, 'citizens', params.targetId);
+  const roundedAmount = Math.round(params.amount * 100) / 100;
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const senderSnap = await tx.get(senderRef);
+      const targetSnap = await tx.get(targetRef);
+      const now = Date.now();
+
+      if (senderSnap.exists()) {
+        const sData = senderSnap.data() as Partial<CitizenCloudRecord>;
+        const prevBal = typeof sData.bankBalance === 'number' ? sData.bankBalance : 0;
+        const prevTxs = Array.isArray(sData.bankTransactions) ? sData.bankTransactions : [];
+        const hasEntry = prevTxs.some((t) => t.id === params.sentEntry.id);
+        const nextBal = Math.max(0, Math.round((prevBal - roundedAmount) * 100) / 100);
+        const nextTxs = hasEntry ? prevTxs : [params.sentEntry, ...prevTxs].slice(0, 200);
+        tx.set(
+          senderRef,
+          stripUndefined({ bankBalance: nextBal, bankTransactions: nextTxs, updatedAt: now }),
+          { merge: true },
+        );
+      }
+
+      if (targetSnap.exists()) {
+        const tData = targetSnap.data() as Partial<CitizenCloudRecord>;
+        const prevBal = typeof tData.bankBalance === 'number' ? tData.bankBalance : 0;
+        const prevTxs = Array.isArray(tData.bankTransactions) ? tData.bankTransactions : [];
+        const hasEntry = prevTxs.some((t) => t.id === params.receivedEntry.id);
+        const nextBal = Math.round((prevBal + roundedAmount) * 100) / 100;
+        const nextTxs = hasEntry ? prevTxs : [params.receivedEntry, ...prevTxs].slice(0, 200);
+        tx.set(
+          targetRef,
+          stripUndefined({ bankBalance: nextBal, bankTransactions: nextTxs, updatedAt: now }),
+          { merge: true },
+        );
+      }
+    });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`citizens/transfer`, err);
+    return false;
+  }
+}
+
+/**
+ * Atomically credits or debits a citizen's bank balance from a game (and appends the statement entry)
+ * directly inside a Firestore transaction so concurrent transfers or stale local caches never lose it.
+ */
+export async function applyGameBankDeltaInFirestore(params: {
+  citizenId: string;
+  delta: number;
+  entry?: {
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  };
+}): Promise<boolean> {
+  if (!params.citizenId) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  const ref = doc(db, 'citizens', params.citizenId);
+  const roundedDelta = Math.round(params.delta * 100) / 100;
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists() ? (snap.data() as Partial<CitizenCloudRecord>) : {};
+      const prevBal = typeof data.bankBalance === 'number' ? data.bankBalance : 0;
+      const prevTxs = Array.isArray(data.bankTransactions) ? data.bankTransactions : [];
+      const nextBal = Math.max(0, Math.round((prevBal + roundedDelta) * 100) / 100);
+      const nextTxs =
+        params.entry && !prevTxs.some((t) => t.id === params.entry!.id)
+          ? [params.entry, ...prevTxs].slice(0, 200)
+          : prevTxs;
+      tx.set(
+        ref,
+        stripUndefined({
+          bankBalance: nextBal,
+          bankTransactions: nextTxs,
+          updatedAt: Date.now(),
+        }),
+        { merge: true },
+      );
+    });
+    setSyncStatus('connected');
+    return true;
+  } catch (err) {
+    handleFirestoreError(`citizens/${params.citizenId} (game-bank)`, err);
+    return false;
+  }
+}
+
 function mergeCitizenLists(
   localUsers: CitizenCloudRecord[],
   cloudUsers: CitizenCloudRecord[],
@@ -233,10 +401,13 @@ function mergeCitizenLists(
         byId.set(lu.id, lu);
         toPushUp.push(lu);
       } else {
-        // Cloud wins, but preserve local photo/data only if cloud lacks it
+        // Cloud wins: respect revoked/cleared fields from cloud, preserve local photo only if cloud lacks it
         byId.set(lu.id, {
           ...lu,
           ...cloudMatch,
+          registrationNumber: cloudMatch.registrationNumber,
+          citizenshipYear: cloudMatch.citizenshipYear,
+          phoneNumber: cloudMatch.phoneNumber,
           photoUrl: cloudMatch.photoUrl || lu.photoUrl,
           nutiumPhotoUrl: cloudMatch.nutiumPhotoUrl || lu.nutiumPhotoUrl,
         });
@@ -284,9 +455,9 @@ function reconcileActiveSessionWithCitizens(citizens: CitizenCloudRecord[]): boo
     firstTraditionYear: matched.firstTraditionYear ?? session.firstTraditionYear ?? '',
     pin: matched.pin ?? session.pin,
     photoUrl: matched.photoUrl ?? session.photoUrl,
-    phoneNumber: matched.phoneNumber ?? session.phoneNumber,
-    registrationNumber: matched.registrationNumber ?? session.registrationNumber,
-    citizenshipYear: matched.citizenshipYear ?? session.citizenshipYear,
+    phoneNumber: matched.phoneNumber,
+    registrationNumber: matched.registrationNumber,
+    citizenshipYear: matched.citizenshipYear,
     politicalPermission:
       matched.politicalPermission !== undefined
         ? matched.politicalPermission
@@ -506,6 +677,28 @@ export function startTraditioFirestoreSync(onCloudUpdated: () => void): () => vo
               closed: localClosed,
               excludedIds: localExcluded,
             });
+          }
+        }
+
+        // nutium_deleted_posts (global tombstones so permanently deleted posts never reappear)
+        const deletedPostsDoc = cloudDocs.get('nutium_deleted_posts');
+        if (deletedPostsDoc && Array.isArray(deletedPostsDoc.ids)) {
+          const cloudDeleted = deletedPostsDoc.ids.filter(
+            (id): id is string => typeof id === 'string',
+          );
+          const localDeleted = safeReadLocalJson<string[]>(DELETED_POSTS_STORAGE_KEY, []);
+          const mergedDeleted = Array.from(new Set([...cloudDeleted, ...localDeleted])).slice(-300);
+          safeWriteLocalStorage(DELETED_POSTS_STORAGE_KEY, JSON.stringify(mergedDeleted));
+          const deletedSet = new Set(mergedDeleted);
+          const cachedPosts = safeReadLocalJson<Array<{ id?: string }>>(
+            NUTIUM_POSTS_STORAGE_KEY,
+            [],
+          );
+          const cleanedPosts = cachedPosts.filter((p) => p?.id && !deletedSet.has(p.id));
+          if (cleanedPosts.length !== cachedPosts.length) {
+            safeWriteLocalStorage(NUTIUM_POSTS_STORAGE_KEY, JSON.stringify(cleanedPosts));
+            window.dispatchEvent(new Event('traditio-nutium-updated'));
+            window.dispatchEvent(new Event('traditio-memorial-updated'));
           }
         }
 

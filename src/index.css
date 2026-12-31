@@ -12556,32 +12556,32 @@ button {
 }
 
 .memorial-tile {
-  background-color: #ffffff;
-  border-radius: 20px;
-  padding: 14px 11px;
+  background:
+    linear-gradient(125deg, #2b699e 0%, #16448f 52%, #0a2775 100%) padding-box,
+    linear-gradient(135deg, #6ce3e8 0%, #3e9fd4 48%, #1c55b5 100%) border-box;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  padding: 14px 13px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   text-align: left;
-  box-shadow: 0 8px 20px rgba(0, 14, 48, 0.28);
+  box-shadow: 0 10px 24px rgba(4, 18, 58, 0.34);
   transition: transform 120ms ease, filter 140ms ease;
 }
 
 .memorial-tile:hover {
-  filter: brightness(0.98);
+  filter: brightness(1.07);
 }
 
 .memorial-tile:active {
   transform: scale(0.97);
 }
 
-.memorial-tile--camera {
-  border: 2.8px solid #7ab9b3;
-}
-
+.memorial-tile--camera,
 .memorial-tile--upload {
-  border: 2.8px solid #f6be28;
+  border-color: transparent;
 }
 
 .memorial-tile-label {
@@ -12589,9 +12589,9 @@ button {
   min-width: 0;
   font-family: 'Quicksand', 'Kodchasan', sans-serif;
   font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.16;
-  color: #162b55;
+  font-size: 1.02rem;
+  line-height: 1.15;
+  color: #ffffff;
   letter-spacing: -0.01em;
 }
 
@@ -16038,4 +16038,73 @@ button {
   border: 2px solid #c9a462;
   background: linear-gradient(180deg, #5d4323 0%, #3a2915 100%);
   color: #fff2d1;
+}
+
+
+/* Reported / Hidden post placeholder (Ban symbol + Remostrar button) */
+.nutium-reported-box {
+  min-height: 220px;
+  padding: 24px 16px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-carousel-reported-box {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.42);
+  color: #ffffff;
+}
+
+.nutium-reported-icon {
+  color: #ff6b6b;
+  flex-shrink: 0;
+}
+
+.nutium-reported-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.38;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 260px;
+}
+
+.nutium-reported-show-btn {
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nutium-reported-show-btn:hover,
+.nutium-reported-show-btn:active {
+  background: #ffffff;
+  color: #000000;
+}
+
+.nutium-reported-show-btn--sm {
+  padding: 6px 15px;
+  font-size: 0.78rem;
 }

@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>COMPLETE A PALAVRA — Traditio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0d0a1a;
+      --bg-hud: #141028;
+      --surface: #1b1535;
+      --surface-tile: #17122d;
+      --purple-dark: #3a1d63;
+      --purple-dark-border: #5c3496;
+      --purple-light: #b57bff;
+      --purple-glow: rgba(181, 123, 255, 0.48);
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.22);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.22);
+      --green: #34d399;
+      --gray-done: #3f3d52;
+      --text: #f5f3ff;
+      --muted: rgba(221, 214, 254, 0.66);
+      --border-subtle: rgba(181, 123, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(181, 123, 255, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 86%, rgba(99, 102, 241, 0.14), transparent 42%);
+      color: var(--text);
+      font-family: 'Josefin Sans', 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* TOP HUD */
+    .hud-top {
+      width: 100%;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
+      background: var(--bg-hud);
+      border-bottom: 1.5px solid rgba(181, 123, 255, 0.26);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-stats-row {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-col {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .stat-col--left { justify-content: flex-start; }
+    .stat-col--right { justify-content: flex-end; }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.42rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .stat-value--gold {
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+    }
+
+    .stat-value--hit {
+      color: var(--green);
+      text-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+    }
+
+    .stat-value--miss {
+      color: var(--red);
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+    }
+
+    .logo-btn {
+      background: transparent;
+      border: none;
+      padding: 2px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s ease, opacity 0.14s ease;
+    }
+
+    .logo-btn:active {
+      transform: scale(0.95);
+      opacity: 0.85;
+    }
+
+    .logo-title {
+      font-size: clamp(1.38rem, 6.2vw, 1.78rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--purple-light);
+      text-shadow: 0 0 18px var(--purple-glow);
+      white-space: nowrap;
+    }
+
+    /* MENU STAGE */
+    .stage {
+      width: 100%;
+      max-width: 460px;
+      flex: 1;
+      min-height: 0;
+      padding: 14px 16px calc(max(env(safe-area-inset-bottom, 0px), 16px) + 6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .stage.hidden {
+      display: none;
+    }
+
+    .menu-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .menu-heading {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .menu-sub {
+      font-size: 0.84rem;
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .length-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .length-btn {
+      font-family: inherit;
+      padding: 16px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--surface-tile);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .length-btn.selected {
+      border-color: var(--purple-light);
+      background: rgba(181, 123, 255, 0.16);
+      box-shadow: 0 0 18px rgba(181, 123, 255, 0.25);
+    }
+
+    .length-btn:active {
+      transform: scale(0.97);
+    }
+
+    .length-btn-num {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--purple-light);
+    }
+
+    .length-btn-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.16em;
+      color: #0d0a1a;
+      background: linear-gradient(90deg, #c084fc 0%, #a855f7 100%);
+      border: none;
+      border-radius: 14px;
+      padding: 15px 18px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(168, 85, 247, 0.36);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      background: rgba(181, 123, 255, 0.12);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
+
+    /* Padrão do projeto: botão SAIR em texto branco puro sem fundo nem borda */
+    .btn-exit-clean {
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      background: transparent;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+    }
+
+    .btn-exit-clean:active {
+      opacity: 0.7;
+    }
+
+    /* PLAY STAGE */
+    #playStage {
+      justify-content: space-between;
+      padding: 10px 10px calc(max(env(safe-area-inset-bottom, 0px), 14px) + 4px);
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    /* HINT BANNER */
+    .hint-card {
+      width: 100%;
+      min-height: 66px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid rgba(181, 123, 255, 0.36);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hint-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--purple-light);
+    }
+
+    .hint-cat {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(181, 123, 255, 0.16);
+      border: 1px solid rgba(181, 123, 255, 0.34);
+      color: #e9d5ff;
+    }
+
+    .hint-text {
+      font-size: clamp(0.88rem, 3.6vw, 1rem);
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    /* 4-WORD BOARD */
+    .board-wrap {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(8px, 1.5dvh, 14px);
+      padding: 2px 2px;
+    }
+
+    .word-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.6vw, 8px);
+      transition: transform 0.15s ease;
+    }
+
+    .word-row.is-shake {
+      animation: rowShake 0.32s ease;
+    }
+
+    @keyframes rowShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .letters-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.5vw, 9px);
+      flex: 1;
+      max-width: calc(100% - 60px);
+    }
+
+    .letter-tile {
+      flex: 1;
+      max-width: 66px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 2px solid rgba(181, 123, 255, 0.3);
+      background: var(--surface-tile);
+      color: #ffffff;
+      font-size: clamp(1.25rem, 5.5vw, 1.72rem);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .word-row.is-selected .letter-tile {
+      border-color: rgba(181, 123, 255, 0.72);
+      background: rgba(181, 123, 255, 0.1);
+    }
+
+    .letter-tile.is-filled {
+      border-color: var(--purple-light);
+      background: rgba(181, 123, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .letter-tile.is-pop {
+      animation: tilePop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.76); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .word-row.is-solved .letter-tile {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.18);
+      color: #d1fae5;
+    }
+
+    /* Quadrado roxo à direita de cada linha */
+    .row-selector-btn {
+      width: clamp(44px, 12.2vw, 56px);
+      height: clamp(44px, 12.2vw, 56px);
+      border-radius: 12px;
+      border: 2px solid var(--purple-dark-border);
+      background: var(--purple-dark);
+      color: rgba(233, 213, 255, 0.78);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .row-selector-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Linha selecionada: quadrado roxo claro */
+    .word-row.is-selected .row-selector-btn {
+      background: var(--purple-light);
+      border-color: #e9d5ff;
+      color: #160929;
+      box-shadow: 0 0 16px var(--purple-glow);
+    }
+
+    /* Linha completa */
+    .word-row.is-solved .row-selector-btn {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: none;
+    }
+
+    /* 26-LETTER KEYBOARD */
+    .keyboard {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .kb-row {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .kb-key {
+      flex: 1;
+      max-width: 40px;
+      height: clamp(42px, 6.4dvh, 52px);
+      border-radius: 9px;
+      border: 1.5px solid rgba(181, 123, 255, 0.34);
+      background: var(--surface);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(0.95rem, 3.9vw, 1.12rem);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .kb-key:active:not(:disabled) {
+      transform: scale(0.9);
+      border-color: var(--purple-light);
+    }
+
+    /* Amarela: não está na linha selecionada, mas existe em outra palavra */
+    .kb-key.state-yellow {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+    }
+
+    /* Vermelha e menor: nenhuma das 4 palavras tem esta letra */
+    .kb-key.state-red {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: #fca5a5;
+      transform: scale(0.84);
+      opacity: 0.78;
+      cursor: not-allowed;
+    }
+
+    /* Cinza e menor: todas as palavras que tinham esta letra já a receberam */
+    .kb-key.state-gray {
+      background: var(--gray-done);
+      border-color: rgba(148, 163, 184, 0.3);
+      color: rgba(203, 213, 225, 0.45);
+      transform: scale(0.84);
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(8, 6, 18, 0.86);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1.5px solid var(--purple-light);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      text-align: center;
+      font-size: 1.26rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--purple-light);
+    }
+
+    .result-box {
+      background: var(--surface-tile);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .result-pts {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .result-silvias {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HUD -->
+    <header class="hud-top">
+      <button class="logo-btn" id="btnLogoMenu" type="button" aria-label="Opções do jogo">
+        <span class="logo-title">COMPLETE A PALAVRA</span>
+      </button>
+
+      <div class="hud-stats-row">
+        <div class="stat-col stat-col--left">
+          <span class="stat-label">PONTOS</span>
+          <span class="stat-value stat-value--gold" id="scoreText">0</span>
+        </div>
+
+        <div class="stat-col stat-col--right">
+          <span class="stat-label">SEQUÊNCIA</span>
+          <span class="stat-value" id="streakText">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- TELA INICIAL: ESCOLHA DO TAMANHO DAS PALAVRAS -->
+    <section class="stage" id="menuStage">
+      <div class="menu-card">
+        <h1 class="menu-heading">Escolha o tamanho das palavras</h1>
+        <p class="menu-sub" id="bankInfoText">Carregando banco de palavras...</p>
+
+        <div class="length-grid" id="lengthGrid"></div>
+
+        <button class="btn-primary" id="btnStartMatch" type="button" disabled>COMEÇAR</button>
+      </div>
+
+      <button class="btn-exit-clean" id="btnMenuExit" type="button">SAIR DO JOGO</button>
+    </section>
+
+    <!-- TELA DA PARTIDA -->
+    <section class="stage hidden" id="playStage">
+      <div class="hint-card">
+        <div class="hint-meta">
+          <span id="hintLineLabel">PALAVRA 1</span>
+          <span class="hint-cat" id="hintCategory">...</span>
+        </div>
+        <div class="hint-text" id="hintText">...</div>
+      </div>
+
+      <div class="board-wrap" id="boardWrap" aria-label="Grade de 4 palavras"></div>
+
+      <div class="keyboard" id="keyboard" aria-label="Teclado de letras"></div>
+    </section>
+  </div>
+
+  <!-- MODAL DE MENU / REGRAS -->
+  <div class="modal-backdrop hidden" id="menuModal" role="dialog" aria-modal="true" aria-label="Opções do jogo">
+    <div class="modal-card">
+      <h2 class="modal-title">COMPLETE A PALAVRA</h2>
+      <div class="result-box" style="text-align:left;">
+        <div><strong>Como jogar:</strong></div>
+        <div>&bull; 4 palavras aleatórias com o mesmo número de letras.</div>
+        <div>&bull; Toque no <strong>quadrado roxo</strong> à direita para selecionar qual linha responder e ver sua dica.</div>
+        <div>&bull; <span style="color:#facc15;font-weight:700;">Amarelo</span>: outra palavra tem essa letra, mas a selecionada não.</div>
+        <div>&bull; <span style="color:#f87171;font-weight:700;">Vermelho</span>: nenhuma das 4 palavras tem essa letra.</div>
+        <div>&bull; <span style="color:#94a3b8;font-weight:700;">Cinza</span>: todas as palavras que tinham essa letra já a receberam.</div>
+        <div style="margin-top:4px;"><strong>Pontuação:</strong></div>
+        <div>&bull; Acertos seguidos aumentam a pontuação progressivamente: <strong>1ª letra = +10 pts</strong>, <strong>2ª = +20 pts</strong>, <strong>3ª = +30 pts</strong> e assim por diante (ex.: 4 acertos seguidos = <strong>100 pts</strong>).</div>
+        <div>&bull; Cada erro tira sempre <strong>-10 pts</strong> (independente da sequência de erros) e zera a sequência. Ao voltar a acertar, a pontuação progressiva recomeça do +10.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnResumeGame" type="button">CONTINUAR NO JOGO ATUAL</button>
+        <button class="btn-secondary" id="btnChangeLength" type="button">MUDAR QUANTIDADE DE LETRAS</button>
+        <button class="btn-exit-clean" id="btnPauseExit" type="button">SAIR DO JOGO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE VITÓRIA -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-label="Resultado da partida">
+    <div class="modal-card">
+      <h2 class="modal-title">PARABÉNS!</h2>
+      <div class="result-box">
+        <div class="result-pts" id="resultPtsText">0 PTS</div>
+        <div id="resultDescText"></div>
+        <div class="result-silvias" id="resultSilviasText"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnReplay" type="button">JOGAR NOVAMENTE</button>
+        <button class="btn-secondary" id="btnResultMenu" type="button">ESCOLHER OUTRO TAMANHO</button>
+        <button class="btn-exit-clean" id="btnResultExit" type="button">SAIR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const WORDS_PER_MATCH = 4;
+      const KB_ROWS = [
+        ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+        ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
+      ];
+
+      // DOM
+      const scoreText = document.getElementById('scoreText');
+      const streakText = document.getElementById('streakText');
+      const btnLogoMenu = document.getElementById('btnLogoMenu');
+
+      const menuStage = document.getElementById('menuStage');
+      const playStage = document.getElementById('playStage');
+      const bankInfoText = document.getElementById('bankInfoText');
+      const lengthGrid = document.getElementById('lengthGrid');
+      const btnStartMatch = document.getElementById('btnStartMatch');
+      const btnMenuExit = document.getElementById('btnMenuExit');
+
+      const hintLineLabel = document.getElementById('hintLineLabel');
+      const hintCategory = document.getElementById('hintCategory');
+      const hintText = document.getElementById('hintText');
+      const boardWrap = document.getElementById('boardWrap');
+      const keyboardEl = document.getElementById('keyboard');
+
+      const menuModal = document.getElementById('menuModal');
+      const btnResumeGame = document.getElementById('btnResumeGame');
+      const btnChangeLength = document.getElementById('btnChangeLength');
+      const btnPauseExit = document.getElementById('btnPauseExit');
+
+      const resultModal = document.getElementById('resultModal');
+      const resultPtsText = document.getElementById('resultPtsText');
+      const resultDescText = document.getElementById('resultDescText');
+      const resultSilviasText = document.getElementById('resultSilviasText');
+      const btnReplay = document.getElementById('btnReplay');
+      const btnResultMenu = document.getElementById('btnResultMenu');
+      const btnResultExit = document.getElementById('btnResultExit');
+
+      // Estado
+      let allWords = [];
+      let wordsByLength = new Map();
+      let selectedLength = 4;
+      let inMatch = false;
+      let payoutSent = false;
+
+      // Estado da partida atual
+      let matchWords = []; // [{ id, palavra, dica, categoria, revealed: Set<string>, solved: boolean }]
+      let selectedRow = 0;
+      let score = 0;
+      let hitStreak = 0;
+      let missStreak = 0;
+      let misses = 0;
+      let clickedLetters = new Set(); // letras já clicadas na partida
+      let yellowLetters = new Set();  // letras que erraram na linha selecionada mas existem em outra palavra
+      let lastPopKey = '';            // `${rowIdx}-${letter}` para animar tiles recém-revelados
+
+      function emitEvent(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: name, detail }, '*');
+          }
+        } catch (_) {}
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function getPrevIdsKey(len) {
+        return `traditio_completeword_prev_v1_${len}`;
+      }
+
+      function loadPrevIds(len) {
+        try {
+          const raw = window.localStorage.getItem(getPrevIdsKey(len));
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? new Set(parsed) : new Set();
+        } catch {
+          return new Set();
+        }
+      }
+
+      function savePrevIds(len, ids) {
+        try {
+          window.localStorage.setItem(getPrevIdsKey(len), JSON.stringify(ids));
+        } catch {}
+      }
+
+      function decodeCsvBuffer(buffer) {
+        const bytes = new Uint8Array(buffer);
+        // UTF-16 LE BOM (0xFF 0xFE) — formato padrão do Excel Unicode
+        if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+          return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+        }
+        // UTF-16 BE BOM (0xFE 0xFF)
+        if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+          return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+        }
+        // UTF-8 BOM (0xEF 0xBB 0xBF)
+        if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+          return new TextDecoder('utf-8').decode(bytes.subarray(3));
+        }
+        // Tenta UTF-8 estrito; se houver bytes inválidos (Windows-1252 / Latin-1), faz fallback sem perder acentos
+        try {
+          return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch {
+          return new TextDecoder('windows-1252').decode(bytes);
+        }
+      }
+
+      function parseDelimitedRows(text) {
+        const cleanText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const firstLine = cleanText.split('\n')[0] || '';
+        const tabCount = (firstLine.match(/\t/g) || []).length;
+        const semiCount = (firstLine.match(/;/g) || []).length;
+        const commaCount = (firstLine.match(/,/g) || []).length;
+        const delimiter =
+          tabCount >= semiCount && tabCount >= commaCount && tabCount > 0
+            ? '\t'
+            : semiCount >= commaCount && semiCount > 0
+              ? ';'
+              : ',';
+
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < cleanText.length; i++) {
+          const ch = cleanText[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (cleanText[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\n') {
+            row.push(field.trim());
+            if (row.some((cell) => cell.length > 0)) {
+              rows.push(row);
+            }
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+        row.push(field.trim());
+        if (row.some((cell) => cell.length > 0)) {
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function normalizeWordLetters(raw) {
+        return String(raw || '')
+          .trim()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^A-Za-z]/g, '')
+          .toUpperCase();
+      }
+
+      async function loadWordBank() {
+        try {
+          const res = await fetch(`/jogos/banco_palavras_jogo_1440_dicas_melhoradas.csv?t=${Date.now()}`, {
+            cache: 'no-store',
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const buffer = await res.arrayBuffer();
+          const decodedText = decodeCsvBuffer(buffer);
+          const rows = parseDelimitedRows(decodedText);
+
+          allWords = [];
+          for (let i = 1; i < rows.length; i++) {
+            const cols = rows[i];
+            if (!cols || cols.length < 2) continue;
+            const idNum = Number.parseInt(cols[0], 10);
+            const palavra = normalizeWordLetters(cols[1]);
+            const dica = (cols[3] || '').trim();
+            const categoria = (cols[4] || 'Geral').trim() || 'Geral';
+            if (palavra.length < 3) continue;
+            allWords.push({
+              id: Number.isNaN(idNum) ? i : idNum,
+              palavra,
+              dica,
+              categoria,
+            });
+          }
+
+          wordsByLength = new Map();
+          for (const item of allWords) {
+            const len = item.palavra.length;
+            if (!wordsByLength.has(len)) wordsByLength.set(len, []);
+            wordsByLength.get(len).push(item);
+          }
+
+          const availableLengths = Array.from(wordsByLength.entries())
+            .filter(([, arr]) => arr.length >= WORDS_PER_MATCH)
+            .sort((a, b) => a[0] - b[0]);
+
+          bankInfoText.textContent = `${allWords.length} palavras disponíveis no banco`;
+          lengthGrid.innerHTML = '';
+
+          if (availableLengths.length === 0) {
+            bankInfoText.textContent = 'Nenhuma categoria com 4+ palavras disponível.';
+            return;
+          }
+
+          if (!availableLengths.some(([len]) => len === selectedLength)) {
+            selectedLength = availableLengths[0][0];
+          }
+
+          availableLengths.forEach(([len, arr]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'length-btn' + (len === selectedLength ? ' selected' : '');
+            btn.dataset.len = String(len);
+            btn.innerHTML = `
+              <span class="length-btn-num">${len} LETRAS</span>
+              <span class="length-btn-label">${arr.length} palavras</span>
+            `;
+            btn.onclick = () => {
+              selectedLength = len;
+              lengthGrid.querySelectorAll('.length-btn').forEach((b) => {
+                b.classList.toggle('selected', Number(b.dataset.len) === selectedLength);
+              });
+            };
+            lengthGrid.appendChild(btn);
+          });
+
+          btnStartMatch.disabled = false;
+        } catch {
+          bankInfoText.textContent = 'Erro ao carregar o banco de palavras.';
+        }
+      }
+
+      function drawFourWords(len) {
+        const pool = wordsByLength.get(len) || [];
+        const prevIds = loadPrevIds(len);
+        const fresh = shuffle(pool.filter((w) => !prevIds.has(w.id)));
+        const recycled = shuffle(pool.filter((w) => prevIds.has(w.id)));
+        const picked = fresh.concat(recycled).slice(0, WORDS_PER_MATCH);
+        savePrevIds(len, picked.map((w) => w.id));
+        return picked.map((w) => ({
+          id: w.id,
+          palavra: w.palavra.toUpperCase(),
+          dica: w.dica,
+          categoria: w.categoria || 'Geral',
+          revealed: new Set(),
+          solved: false,
+        }));
+      }
+
+      function isWordSolved(wordObj) {
+        for (const ch of wordObj.palavra) {
+          if (!wordObj.revealed.has(ch)) return false;
+        }
+        return true;
+      }
+
+      function getKeyState(letter) {
+        const wordsWithLetter = matchWords.filter((w) => w.palavra.includes(letter));
+
+        if (wordsWithLetter.length === 0) {
+          return clickedLetters.has(letter) ? 'red' : 'default';
+        }
+
+        // Todas as palavras que deveriam receber esta letra já a receberam -> cinza e menor
+        const allReceived = wordsWithLetter.every((w) => w.revealed.has(letter));
+        if (allReceived) {
+          return 'gray';
+        }
+
+        // Outra palavra tem, mas a selecionada não tinha quando foi clicada -> amarela
+        if (yellowLetters.has(letter)) {
+          return 'yellow';
+        }
+
+        return 'default';
+      }
+
+      function renderHint() {
+        const cur = matchWords[selectedRow];
+        if (!cur) return;
+        hintLineLabel.textContent = `PALAVRA ${selectedRow + 1}`;
+        hintCategory.textContent = cur.categoria;
+        hintText.textContent = cur.dica || `Categoria: ${cur.categoria}`;
+      }
+
+      function renderBoard() {
+        boardWrap.innerHTML = '';
+        matchWords.forEach((w, rowIdx) => {
+          const rowEl = document.createElement('div');
+          rowEl.className =
+            'word-row' +
+            (rowIdx === selectedRow ? ' is-selected' : '') +
+            (w.solved ? ' is-solved' : '');
+          rowEl.dataset.row = String(rowIdx);
+
+          const lettersGroup = document.createElement('div');
+          lettersGroup.className = 'letters-group';
+          lettersGroup.onclick = () => selectRow(rowIdx);
+
+          for (let i = 0; i < w.palavra.length; i++) {
+            const ch = w.palavra[i];
+            const isShown = w.revealed.has(ch);
+            const tile = document.createElement('div');
+            tile.className =
+              'letter-tile' +
+              (isShown ? ' is-filled' : '') +
+              (isShown && lastPopKey === `${rowIdx}-${ch}` ? ' is-pop' : '');
+            tile.textContent = isShown ? ch : '';
+            lettersGroup.appendChild(tile);
+          }
+
+          const selectorBtn = document.createElement('button');
+          selectorBtn.type = 'button';
+          selectorBtn.className = 'row-selector-btn';
+          selectorBtn.setAttribute('aria-label', `Selecionar palavra ${rowIdx + 1}`);
+          selectorBtn.textContent = w.solved ? '✓' : String(rowIdx + 1);
+          selectorBtn.onclick = () => selectRow(rowIdx);
+
+          rowEl.appendChild(lettersGroup);
+          rowEl.appendChild(selectorBtn);
+          boardWrap.appendChild(rowEl);
+        });
+      }
+
+      function renderKeyboard() {
+        keyboardEl.innerHTML = '';
+        KB_ROWS.forEach((rowLetters) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'kb-row';
+          rowLetters.forEach((letter) => {
+            const st = getKeyState(letter);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'kb-key' + (st !== 'default' ? ` state-${st}` : '');
+            btn.textContent = letter;
+            btn.disabled = st === 'red' || st === 'gray';
+            btn.onclick = () => handleLetterPress(letter);
+            rowEl.appendChild(btn);
+          });
+          keyboardEl.appendChild(rowEl);
+        });
+      }
+
+      function updateHud() {
+        scoreText.textContent = String(score);
+        if (hitStreak > 0) {
+          streakText.textContent = String(hitStreak);
+          streakText.className = 'stat-value stat-value--hit';
+        } else if (missStreak > 0) {
+          streakText.textContent = String(missStreak);
+          streakText.className = 'stat-value stat-value--miss';
+        } else {
+          streakText.textContent = '0';
+          streakText.className = 'stat-value';
+        }
+      }
+
+      function selectRow(rowIdx) {
+        if (!inMatch) return;
+        selectedRow = rowIdx;
+        lastPopKey = '';
+        renderHint();
+        renderBoard();
+      }
+
+      function handleLetterPress(letter) {
+        if (!inMatch) return;
+        const st = getKeyState(letter);
+        if (st === 'red' || st === 'gray') return;
+
+        clickedLetters.add(letter);
+        const cur = matchWords[selectedRow];
+        if (!cur) return;
+
+        // Se a linha atual já estiver resolvida, avança para a próxima pendente
+        if (cur.solved) {
+          const nextOpen = matchWords.findIndex((w) => !w.solved);
+          if (nextOpen >= 0) {
+            selectedRow = nextOpen;
+          } else {
+            return;
+          }
+        }
+
+        const activeWord = matchWords[selectedRow];
+        const inSelected = activeWord.palavra.includes(letter);
+        const inAnyWord = matchWords.some((w) => w.palavra.includes(letter));
+
+        if (inSelected) {
+          if (activeWord.revealed.has(letter)) {
+            return;
+          }
+
+          activeWord.revealed.add(letter);
+          lastPopKey = `${selectedRow}-${letter}`;
+          hitStreak += 1;
+          missStreak = 0;
+          score += hitStreak * 10;
+
+          if (isWordSolved(activeWord)) {
+            activeWord.solved = true;
+
+            const allSolved = matchWords.every((w) => w.solved);
+            if (!allSolved) {
+              const nextOpen = matchWords.findIndex((w) => !w.solved);
+              if (nextOpen >= 0) selectedRow = nextOpen;
+            }
+          }
+        } else if (inAnyWord) {
+          // Outra palavra tem essa letra, mas a selecionada não -> amarela no teclado
+          yellowLetters.add(letter);
+          misses += 1;
+          hitStreak = 0;
+          missStreak += 1;
+          score = Math.max(0, score - 10);
+          lastPopKey = '';
+          triggerRowShake(selectedRow);
+        } else {
+          // Nenhuma das 4 palavras tem essa letra -> vermelha e menor no teclado
+          misses += 1;
+          hitStreak = 0;
+          missStreak += 1;
+          score = Math.max(0, score - 10);
+          lastPopKey = '';
+          triggerRowShake(selectedRow);
+        }
+
+        updateHud();
+        renderHint();
+        renderBoard();
+        renderKeyboard();
+
+        if (matchWords.every((w) => w.solved)) {
+          window.setTimeout(finishMatch, 480);
+        }
+      }
+
+      function triggerRowShake(rowIdx) {
+        window.requestAnimationFrame(() => {
+          const rowEl = boardWrap.querySelector(`.word-row[data-row="${rowIdx}"]`);
+          if (!rowEl) return;
+          rowEl.classList.remove('is-shake');
+          void rowEl.offsetWidth;
+          rowEl.classList.add('is-shake');
+        });
+      }
+
+      function finishMatch() {
+        if (payoutSent) return;
+        payoutSent = true;
+        inMatch = false;
+
+        const pts = Math.max(0, score);
+        resultPtsText.textContent = `${pts} PTS`;
+        resultDescText.textContent = `Você completou as 4 palavras de ${selectedLength} letras com ${misses} ${misses === 1 ? 'erro' : 'erros'}.`;
+        resultSilviasText.textContent =
+          pts > 0
+            ? `+S$ ${pts.toLocaleString('pt-BR')} enviadas para o Banco!`
+            : 'Nenhuma Sílvia acumulada nesta partida.';
+
+        if (pts > 0) {
+          emitEvent('completeword:payout', {
+            silvias: pts,
+            wordLength: selectedLength,
+            misses,
+            score: pts,
+          });
+        }
+
+        resultModal.classList.remove('hidden');
+      }
+
+      function startMatch() {
+        matchWords = drawFourWords(selectedLength);
+        if (matchWords.length < WORDS_PER_MATCH) return;
+
+        selectedRow = 0; // Primeira linha inicia selecionada (quadrado roxo claro)
+        score = 0;
+        hitStreak = 0;
+        missStreak = 0;
+        misses = 0;
+        clickedLetters = new Set();
+        yellowLetters = new Set();
+        lastPopKey = '';
+        inMatch = true;
+        payoutSent = false;
+
+        menuModal.classList.add('hidden');
+        resultModal.classList.add('hidden');
+        menuStage.classList.add('hidden');
+        playStage.classList.remove('hidden');
+
+        updateHud();
+        renderHint();
+        renderBoard();
+        renderKeyboard();
+      }
+
+      function showLengthMenu() {
+        inMatch = false;
+        menuModal.classList.add('hidden');
+        resultModal.classList.add('hidden');
+        playStage.classList.add('hidden');
+        menuStage.classList.remove('hidden');
+        score = 0;
+        hitStreak = 0;
+        missStreak = 0;
+        scoreText.textContent = '0';
+        streakText.textContent = '0';
+        streakText.className = 'stat-value';
+      }
+
+      function exitGame() {
+        emitEvent('completeword:exit', {});
+      }
+
+      // Teclado físico (apoio ao testar no PC)
+      window.addEventListener('keydown', (e) => {
+        if (!inMatch || !menuModal.classList.contains('hidden') || !resultModal.classList.contains('hidden')) return;
+        const key = e.key.toUpperCase();
+        if (/^[A-Z]$/.test(key)) {
+          handleLetterPress(key);
+        } else if (key === 'ARROWUP') {
+          e.preventDefault();
+          selectRow((selectedRow + WORDS_PER_MATCH - 1) % WORDS_PER_MATCH);
+        } else if (key === 'ARROWDOWN') {
+          e.preventDefault();
+          selectRow((selectedRow + 1) % WORDS_PER_MATCH);
+        }
+      });
+
+      btnStartMatch.onclick = startMatch;
+      btnMenuExit.onclick = exitGame;
+      btnLogoMenu.onclick = () => {
+        btnResumeGame.style.display = inMatch ? 'block' : 'none';
+        menuModal.classList.remove('hidden');
+      };
+      btnResumeGame.onclick = () => menuModal.classList.add('hidden');
+      btnChangeLength.onclick = showLengthMenu;
+      btnPauseExit.onclick = exitGame;
+
+      btnReplay.onclick = startMatch;
+      btnResultMenu.onclick = showLengthMenu;
+      btnResultExit.onclick = exitGame;
+
+      void loadWordBank();
+    })();
+  </script>
+</body>
+</html>

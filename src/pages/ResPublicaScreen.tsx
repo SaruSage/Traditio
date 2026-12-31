@@ -12,8 +12,10 @@ import {
   hasUserVotedInElections,
   isElectionsClosedByAdmin,
   resetElections,
+  setElectionsClosedByAdmin,
 } from '../utils/electionsStore';
 import { isElectionsActive, setElectionsActive } from '../utils/partiesStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import { ElectionResultsScreen } from './ElectionResultsScreen';
 import { ElectionsScreen } from './ElectionsScreen';
 import { ParliamentPlenaryScreen } from './ParliamentPlenaryScreen';
@@ -25,6 +27,7 @@ interface ResPublicaScreenProps {
     fullName: string;
     role?: string;
     registrationNumber?: string;
+    politicalPermission?: boolean;
   };
   isAdmin?: boolean;
   onClose: () => void;
@@ -367,7 +370,13 @@ export function ResPublicaScreen({
   const lastHistoryTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
 
   useEffect(() => {
+    const handleCloudSync = () => {
+      setElectionsStarted(isElectionsActive());
+      setBills(loadParliamentBills());
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
     return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -390,6 +399,12 @@ export function ResPublicaScreen({
     const closed = isElectionsClosedByAdmin();
 
     if (id === 'eleicoes') {
+      if (!isAdmin && currentUser?.politicalPermission === false) {
+        showResPublicaToast(
+          'Sua Permissão Política está bloqueada. Você não pode votar nas eleições.',
+        );
+        return;
+      }
       if (!started && !isAdmin) {
         showResPublicaToast('As eleições ainda não foram iniciadas pelo ADM.');
         return;
@@ -415,6 +430,7 @@ export function ResPublicaScreen({
 
   function handleStartElections() {
     if (!isAdmin) return;
+    setElectionsClosedByAdmin(false);
     setElectionsActive(true);
     setElectionsStarted(true);
     logActivity(

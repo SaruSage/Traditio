@@ -1,7 +1,7 @@
 import { loadManagedUsers, logActivity, updateManagedUser } from './adminStore';
 import { loadParliamentAvatars, type ParliamentAvatarId } from './parliamentStore';
 import { loadParties, normalizeNR } from './partiesStore';
-import { saveAppStateDoc } from '../services/traditioFirestore';
+import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
 
 export interface ElectionSurveyAnswers {
   gender: 'masculino' | 'feminino';
@@ -157,7 +157,8 @@ export function setElectionsClosedByAdmin(closed: boolean): void {
   } catch {
     // Ignore storage errors
   }
-  syncElectionsToCloud();
+  // Only update `closed` so we never overwrite concurrent votes in cloud
+  void saveAppStateDoc('elections', { closed });
 }
 
 export function loadElectionSurveys(): ElectionSurveyRecord[] {
@@ -183,7 +184,14 @@ export function saveElectionSurvey(answers: ElectionSurveyAnswers): ElectionSurv
   } catch {
     // Ignore storage quota errors
   }
-  syncElectionsToCloud();
+  void mutateAppStateDoc('elections', (current) => {
+    const cloudSurveys = Array.isArray(current.surveys)
+      ? (current.surveys as ElectionSurveyRecord[])
+      : [];
+    return {
+      surveys: [record, ...cloudSurveys.filter((s) => s && s.id !== record.id)],
+    };
+  });
   return record;
 }
 
@@ -224,7 +232,14 @@ export function saveParliamentVoteBallot(input: {
   } catch {
     // Ignore storage quota errors
   }
-  syncElectionsToCloud();
+  void mutateAppStateDoc('elections', (current) => {
+    const cloudBallots = Array.isArray(current.parliamentVotes)
+      ? (current.parliamentVotes as ParliamentVoteBallot[])
+      : [];
+    return {
+      parliamentVotes: [ballot, ...cloudBallots.filter((b) => b && b.voterId !== ballot.voterId)],
+    };
+  });
   syncElectedRolesFromCurrentResults();
   return ballot;
 }
@@ -266,7 +281,14 @@ export function savePresidentVoteBallot(input: {
   } catch {
     // Ignore storage quota errors
   }
-  syncElectionsToCloud();
+  void mutateAppStateDoc('elections', (current) => {
+    const cloudBallots = Array.isArray(current.presidentVotes)
+      ? (current.presidentVotes as PresidentVoteBallot[])
+      : [];
+    return {
+      presidentVotes: [ballot, ...cloudBallots.filter((b) => b && b.voterId !== ballot.voterId)],
+    };
+  });
   syncElectedRolesFromCurrentResults();
   return ballot;
 }
@@ -305,8 +327,10 @@ export function computeElectionResults(): ComputedElectionResults {
       .map((u) => [normalizeNR(u.registrationNumber!), u]),
   );
 
-  // Citizens with Traditio citizenship (NR)
-  const eligibleCitizensCount = users.filter((u) => Boolean(u.registrationNumber?.trim())).length;
+  // Citizens with Traditio citizenship (NR) and active political permission
+  const eligibleCitizensCount = users.filter(
+    (u) => Boolean(u.registrationNumber?.trim()) && u.politicalPermission !== false,
+  ).length;
 
   const presMap = new Map<string, CandidateResultEntry>();
   const parlMap = new Map<string, CandidateResultEntry>();

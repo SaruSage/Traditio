@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NutiumUserAvatar } from './NutiumIcons';
 import {
+  getDeletedPostIds,
   subscribeToPosts,
   subscribeToStories,
   updatePostInFirestore,
 } from '../services/nutiumFirestore';
+import { syncMemorialFromNutiumStorage } from '../utils/memorialStore';
+import { loadSession } from '../utils/sessionStorage';
 import { ensureFirebaseAuth } from '../lib/firebase';
 
 export interface HomeCarouselItem {
@@ -17,6 +20,7 @@ export interface HomeCarouselItem {
   caption: string;
   likesCount: number;
   favorited: boolean;
+  reported?: boolean;
   createdAt: number;
 }
 
@@ -53,12 +57,21 @@ interface RawStory {
   deletedByGov?: boolean;
 }
 
+function getReportedPostsKey(): string {
+  const session = loadSession();
+  const cid = session ? (session.userId || `user-${session.createdAt}`).trim() : '';
+  return cid ? `${REPORTED_POSTS_STORAGE_KEY}_${cid}` : REPORTED_POSTS_STORAGE_KEY;
+}
+
 function loadCarouselItems(): HomeCarouselItem[] {
   const items: HomeCarouselItem[] = [];
+  const deletedIds = getDeletedPostIds();
   let reportedIds = new Set<string>();
 
   try {
-    const rawReported = window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
+    const rawReported =
+      window.localStorage.getItem(getReportedPostsKey()) ??
+      window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
     if (rawReported) {
       const parsed = JSON.parse(rawReported);
       if (Array.isArray(parsed)) {
@@ -75,7 +88,23 @@ function loadCarouselItems(): HomeCarouselItem[] {
       const parsed = JSON.parse(rawPosts) as RawPost[];
       if (Array.isArray(parsed)) {
         for (const p of parsed) {
-          if (!p?.id || p.deletedByGov || reportedIds.has(p.id)) continue;
+          if (!p?.id || p.deletedByGov || deletedIds.has(p.id)) continue;
+          if (reportedIds.has(p.id)) {
+            items.push({
+              kind: 'post',
+              id: p.id,
+              imageIndex: 0,
+              authorName: p.authorName || 'Usuário',
+              authorPhotoUrl: p.authorPhotoUrl,
+              image: undefined,
+              caption: p.caption || '',
+              likesCount: typeof p.likesCount === 'number' ? p.likesCount : 0,
+              favorited: Boolean(p.favorited),
+              reported: true,
+              createdAt: typeof p.createdAt === 'number' ? p.createdAt : 0,
+            });
+            continue;
+          }
           const validImages = (p.images ?? []).filter((img) => Boolean(img && img.trim()));
           if (validImages.length === 0) {
             items.push({
@@ -202,16 +231,26 @@ export function HomeFeedCarousel({
           const favMap = new Map(existing.map((p) => [p.id, Boolean(p.favorited)]));
           const remoteIds = new Set(remotePosts.map((rp) => rp.id));
 
+          const deletedSet = getDeletedPostIds();
           const merged = [
-            ...existing.filter((lp) => lp && !remoteIds.has(lp.id) && (lp as { syncStatus?: string }).syncStatus === 'local'),
-            ...remotePosts.map((rp) => ({
-              ...rp,
-              favorited: favMap.get(rp.id) ?? false,
-              syncStatus: 'synced',
-            })),
+            ...existing.filter(
+              (lp) =>
+                lp &&
+                !remoteIds.has(lp.id) &&
+                !deletedSet.has(lp.id) &&
+                (lp as { syncStatus?: string }).syncStatus === 'local',
+            ),
+            ...remotePosts
+              .filter((rp) => !deletedSet.has(rp.id))
+              .map((rp) => ({
+                ...rp,
+                favorited: favMap.get(rp.id) ?? false,
+                syncStatus: 'synced',
+              })),
           ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
           window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(merged));
+          void syncMemorialFromNutiumStorage();
         } catch {
           // Ignore storage quota errors
         }
@@ -281,6 +320,24 @@ export function HomeFeedCarousel({
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
   }, [autoPlay, items.length, clampedSpeedSec]);
+
+  function handleUnreportItem(postId: string) {
+    try {
+      const key = getReportedPostsKey();
+      const raw =
+        window.localStorage.getItem(key) ??
+        window.localStorage.getItem(REPORTED_POSTS_STORAGE_KEY);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      const next = Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === 'string' && id !== postId)
+        : [];
+      window.localStorage.setItem(key, JSON.stringify(next));
+      window.dispatchEvent(new Event('traditio-nutium-updated'));
+    } catch {
+      // Ignore storage error
+    }
+    setItems(loadCarouselItems());
+  }
 
   function handleToggleLike(item: HomeCarouselItem) {
     if (!isLoggedIn) return;
@@ -468,7 +525,39 @@ export function HomeFeedCarousel({
 
             {/* Preview image / text body */}
             <div className="home-carousel-media">
-              {item.image ? (
+              {item.reported ? (
+                <div className="home-carousel-reported-box">
+                  <svg
+                    className="nutium-reported-icon"
+                    width="38"
+                    height="38"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="2.1" />
+                    <line
+                      x1="5.6"
+                      y1="5.6"
+                      x2="18.4"
+                      y2="18.4"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <button
+                    type="button"
+                    className="nutium-reported-show-btn nutium-reported-show-btn--sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleUnreportItem(item.id);
+                    }}
+                  >
+                    Remostrar
+                  </button>
+                </div>
+              ) : item.image ? (
                 <img
                   src={item.image}
                   alt={item.caption || `Publicado de ${item.authorName}`}
@@ -482,7 +571,7 @@ export function HomeFeedCarousel({
               )}
             </div>
 
-            {item.image && item.caption && (
+            {!item.reported && item.image && item.caption && (
               <p className="home-carousel-caption">{item.caption}</p>
             )}
           </article>

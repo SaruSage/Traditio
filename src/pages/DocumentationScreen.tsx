@@ -19,10 +19,11 @@ import {
 import {
   loadAllDocRequests,
   logActivity,
-  saveAllDocRequests,
+  submitDocRequest,
   type DocChangeRequest,
   type DocRequestStatus,
 } from '../utils/adminStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import type { ProfileData } from './ProfileScreen';
 
 const DOC_REQUEST_MAX_CHARS = 600;
@@ -163,6 +164,16 @@ export function DocumentationScreen({
   }
 
   useEffect(() => {
+    const handleCloudSync = () => {
+      setRequests(loadAllDocRequests());
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
@@ -240,13 +251,13 @@ export function DocumentationScreen({
     const sy = (video.videoHeight - size) / 2;
 
     const canvas = document.createElement('canvas');
-    const outSize = 480;
+    const outSize = step === 'official-edit' ? 240 : 480;
     canvas.width = outSize;
     canvas.height = outSize;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.drawImage(video, sx, sy, size, size, 0, 0, outSize, outSize);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const dataUrl = canvas.toDataURL('image/jpeg', step === 'official-edit' ? 0.72 : 0.82);
       if (step === 'official-edit') {
         setEditDraftPhoto(dataUrl);
         setEditSubmitError(null);
@@ -263,7 +274,7 @@ export function DocumentationScreen({
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    void compressImageToDataUrl(file, 480).then((dataUrl) => {
+    void compressImageToDataUrl(file, step === 'official-edit' ? 240 : 480).then((dataUrl) => {
       if (dataUrl) {
         if (step === 'official-edit') {
           setEditDraftPhoto(dataUrl);
@@ -395,9 +406,8 @@ export function DocumentationScreen({
           : {}),
       },
     };
-    const next = [newReq, ...requests];
+    const next = submitDocRequest(newReq);
     setRequests(next);
-    saveAllDocRequests(next);
     logActivity(
       newReq.userName,
       'docs',
@@ -423,9 +433,8 @@ export function DocumentationScreen({
       status: 'Em análise',
       createdAt: Date.now(),
     };
-    const next = [newReq, ...requests];
+    const next = submitDocRequest(newReq);
     setRequests(next);
-    saveAllDocRequests(next);
     logActivity(newReq.userName, 'docs', `Abriu solicitação (${newReq.protocol}).`);
     setCustomRequestText('');
     setCustomRequestError(null);

@@ -227,6 +227,7 @@
     .mem-card {
       position: relative;
       width: 100%;
+      height: 100%;
       aspect-ratio: 3 / 3.4;
       perspective: 700px;
       background: transparent;
@@ -722,7 +723,7 @@
     </div>
 
     <!-- ÁREA DAS CARTAS -->
-    <main class="board-stage">
+    <main class="board-stage" id="boardStage">
       <div class="cards-grid cards-grid--8" id="cardsGrid"></div>
       <div class="toast" id="toast"></div>
 
@@ -864,6 +865,7 @@
       const movesText = document.getElementById('movesText');
       const timeText = document.getElementById('timeText');
       const eventBanner = document.getElementById('eventBanner');
+      const boardStage = document.getElementById('boardStage');
       const cardsGrid = document.getElementById('cardsGrid');
       const toastEl = document.getElementById('toast');
 
@@ -1028,9 +1030,39 @@
       const LOCK_SVG_HTML =
         '<svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
+      function fitGridToStage() {
+        if (!boardStage || !cardsGrid) return;
+        const rect = boardStage.getBoundingClientRect();
+        const padX = 24;
+        const padY = 20;
+        const availW = Math.max(120, Math.min(rect.width - padX, 430));
+        const availH = Math.max(140, rect.height - padY);
+
+        const cols = pairsCount === 4 ? 2 : 4;
+        const rows = pairsCount === 12 ? 6 : 4;
+        const gap = pairsCount === 4 ? 10 : pairsCount === 8 ? 9 : 7;
+        const aspect = pairsCount === 12 ? 1 / 1.05 : 3 / 3.4; // width / height
+        const maxCapW = pairsCount === 4 ? 132 : 112;
+
+        const maxCardWByWidth = (availW - gap * (cols - 1)) / cols;
+        const maxCardHByHeight = (availH - gap * (rows - 1)) / rows;
+        const cardW = Math.max(36, Math.floor(Math.min(maxCardWByWidth, maxCardHByHeight * aspect, maxCapW)));
+        const cardH = Math.max(40, Math.floor(cardW / aspect));
+
+        cardsGrid.style.gap = `${gap}px`;
+        cardsGrid.style.gridTemplateColumns = `repeat(${cols}, ${cardW}px)`;
+        cardsGrid.style.gridTemplateRows = `repeat(${rows}, ${cardH}px)`;
+      }
+
+      if (typeof ResizeObserver !== 'undefined' && boardStage) {
+        new ResizeObserver(() => fitGridToStage()).observe(boardStage);
+      }
+      window.addEventListener('resize', fitGridToStage);
+
       function mountGridDOM() {
         cardsGrid.className = `cards-grid cards-grid--${pairsCount}`;
         cardsGrid.innerHTML = '';
+        fitGridToStage();
         cardNodes = cards.map((card, index) => {
           const sym = getSymbolDef(card.symbolId);
           const btn = document.createElement('button');

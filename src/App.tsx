@@ -21,24 +21,16 @@ import { setSystemThemeColor, TRADITIO_BLUE } from './utils/systemThemeColor';
 
 type Screen = 'welcome' | 'create-account' | 'login' | 'guest-home' | 'user-home';
 
-const GUEST_QUICK_APPS: AppId[] = ['perfil', 'consultatio', 'mapas', 'tradutor'];
+const GUEST_QUICK_APPS: AppId[] = ['perfil', 'documentacao', 'mapas'];
 const GUEST_AVAILABLE_APPS: AppId[] = [
   'perfil',
-  'consultatio',
   'mapas',
-  'tradutor',
   'documentacao',
 ];
 const USER_QUICK_APPS: AppId[] = ['perfil', 'banco', 'mapas', 'nutium'];
 
 export function App() {
-  const [session, setSession] = useState<TraditioSession | null>(() => {
-    const loaded = loadSession();
-    if (loaded) {
-      syncSessionToRegistry(loaded);
-    }
-    return loaded;
-  });
+  const [session, setSession] = useState<TraditioSession | null>(() => loadSession());
   const [screen, setScreen] = useState<Screen>(() => {
     const existing = loadSession();
     if (existing && isSessionUnlocked(existing)) {
@@ -198,17 +190,31 @@ export function App() {
       {screen === 'user-home' && (() => {
         const isAdm = isAdminSession(session);
         const hasFullDocs = Boolean(session?.registrationNumber?.trim());
-        const canAccessResPublica = hasFullDocs || isAdm;
-        const allowedApps = canAccessResPublica
-          ? ALL_APP_IDS
-          : ALL_APP_IDS.filter((id) => id !== 'respublica');
+        const canAccessResPublica =
+          hasFullDocs || Boolean(session?.politicalPermission) || isAdm;
+        const allowedApps = ALL_APP_IDS.filter((id) => {
+          if (id === 'respublica' && !canAccessResPublica) return false;
+          if ((id === 'consultatio' || id === 'tradutor') && !isAdm) return false;
+          return true;
+        });
+        const allowedSet = new Set(allowedApps);
         const rawQuick =
           session?.quickApps && session.quickApps.length === 4
             ? session.quickApps
             : USER_QUICK_APPS;
-        const safeQuick = canAccessResPublica
-          ? rawQuick
-          : rawQuick.map((id) => (id === 'respublica' ? 'documentacao' : id));
+        const usedQuick = new Set<AppId>();
+        const safeQuick = rawQuick.map((id) => {
+          if (allowedSet.has(id) && !usedQuick.has(id)) {
+            usedQuick.add(id);
+            return id;
+          }
+          const fallback =
+            allowedApps.find((cand) => !usedQuick.has(cand) && !rawQuick.includes(cand)) ??
+            allowedApps.find((cand) => !usedQuick.has(cand)) ??
+            'documentacao';
+          usedQuick.add(fallback);
+          return fallback;
+        });
         return (
         <GuestHomeScreen
           key="user"

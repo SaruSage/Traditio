@@ -63,41 +63,38 @@ function compressMemorialPhoto(
 
 function TakePhotoTileIcon() {
   return (
-    <svg width="42" height="36" viewBox="0 0 46 40" fill="none" aria-hidden="true">
+    <svg width="34" height="30" viewBox="0 0 40 34" fill="none" aria-hidden="true">
       <path
-        d="M15 4L12.5 8.5H6C3.8 8.5 2 10.3 2 12.5V33C2 35.2 3.8 37 6 37H40C42.2 37 44 35.2 44 33V12.5C44 10.3 42.2 8.5 40 8.5H33.5L31 4H15Z"
-        fill="#FDE8C8"
-        stroke="#13254A"
-        strokeWidth="2.4"
+        d="M13.5 3.5L11.2 7.5H6.5C4.01 7.5 2 9.51 2 12V27C2 29.49 4.01 31.5 6.5 31.5H33.5C35.99 31.5 38 29.49 38 27V12C38 9.51 35.99 7.5 33.5 7.5H28.8L26.5 3.5H13.5Z"
+        stroke="#FFFFFF"
+        strokeWidth="2.7"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <rect x="2" y="16" width="42" height="14" fill="#77B9B2" stroke="#13254A" strokeWidth="2.2" />
-      <circle cx="23" cy="23" r="8.2" fill="#FFFFFF" stroke="#13254A" strokeWidth="2.4" />
-      <circle cx="23" cy="23" r="4.5" fill="#77B9B2" stroke="#13254A" strokeWidth="2" />
-      <circle cx="36" cy="12.5" r="2" fill="#13254A" />
+      <circle cx="20" cy="19.2" r="6.3" stroke="#FFFFFF" strokeWidth="2.7" />
+      <circle cx="31.5" cy="13" r="1.5" fill="#FFFFFF" />
     </svg>
   );
 }
 
 function UploadPhotosTileIcon() {
   return (
-    <svg width="40" height="36" viewBox="0 0 44 40" fill="none" aria-hidden="true">
+    <svg width="32" height="30" viewBox="0 0 38 34" fill="none" aria-hidden="true">
       <rect
-        x="3"
-        y="4"
-        width="38"
-        height="32"
+        x="2.5"
+        y="2.5"
+        width="33"
+        height="29"
         rx="6"
-        fill="#FFF5DB"
-        stroke="#13254A"
-        strokeWidth="2.4"
+        stroke="#FFFFFF"
+        strokeWidth="2.7"
       />
-      <circle cx="13.5" cy="13.5" r="3.6" fill="#F8BE2C" stroke="#13254A" strokeWidth="2" />
+      <circle cx="11.5" cy="11.2" r="3" stroke="#FFFFFF" strokeWidth="2.4" />
       <path
-        d="M4.5 32.5L15 21.5L22.5 28L30.5 19L39.5 31.5V33C39.5 34.4 38.4 35.5 37 35.5H7C5.6 35.5 4.5 34.4 4.5 33V32.5Z"
-        fill="#F8BE2C"
-        stroke="#13254A"
-        strokeWidth="2.2"
+        d="M4.5 27.5L13.5 18.2L19.8 24.4L25.5 17.5L33.5 26.8"
+        stroke="#FFFFFF"
+        strokeWidth="2.7"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
@@ -107,17 +104,18 @@ function UploadPhotosTileIcon() {
 function CutePlusIcon() {
   return (
     <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
       fill="none"
       className="memorial-tile-plus-svg"
       aria-hidden="true"
     >
+      <circle cx="14" cy="14" r="13.5" fill="#8AECE6" />
       <path
-        d="M12 4.5V19.5M4.5 12H19.5"
-        stroke="#1B3261"
-        strokeWidth="3.4"
+        d="M14 8.2V19.8M8.2 14H19.8"
+        stroke="#102C72"
+        strokeWidth="2.7"
         strokeLinecap="round"
       />
     </svg>

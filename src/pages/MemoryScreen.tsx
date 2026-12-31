@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { loadManagedUsers, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
+import { applyGameBankDeltaInFirestore } from '../services/traditioFirestore';
 
 export interface MemoryPayoutDetail {
   silvias: number;
@@ -38,13 +39,14 @@ function creditMemorySilviasToBank(detail: MemoryPayoutDetail): void {
     type: 'received' as const,
     amount: safeAmount,
     counterparty: `${MEMORY_ENTITY_NAME} (${detail.pairs} pares • ${detail.moves} jogadas)`,
-    createdAt: new Date().toISOString(),
+    createdAt: new Date().toLocaleString('pt-BR'),
   };
 
   updateManagedUser(userId, {
     bankBalance: Math.round((currentBalance + safeAmount) * 100) / 100,
     bankTransactions: [entry, ...existingTx].slice(0, 100),
   });
+  void applyGameBankDeltaInFirestore({ citizenId: userId, delta: safeAmount, entry });
 }
 
 export function MemoryScreen({ onBack, onBalanceUpdated }: MemoryScreenProps) {
@@ -101,7 +103,7 @@ export function MemoryScreen({ onBack, onBalanceUpdated }: MemoryScreenProps) {
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/memoria.html?v=12"
+        src="/jogos/memoria.html?v=13"
         title="MEMÓRIA — Traditio Arcade"
         style={{
           width: '100%',

@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { loadManagedUsers, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
 import {
+  applyGameBankDeltaInFirestore,
+  mutateAppStateDoc,
   QUIZ_REPORTED_QUESTIONS_KEY,
-  saveAppStateDoc,
   TRADITIO_CLOUD_SYNC_EVENT,
 } from '../services/traditioFirestore';
 
@@ -77,7 +78,18 @@ function registerQuizReportGlobally(detail: QuizReportDetail): string[] {
     window.localStorage.setItem(QUIZ_REPORTED_QUESTIONS_KEY, JSON.stringify(payload));
   } catch {}
 
-  void saveAppStateDoc('quiz_reported_questions', { ids, reports });
+  void mutateAppStateDoc('quiz_reported_questions', (cloud) => {
+    const cloudIds = Array.isArray(cloud.ids)
+      ? (cloud.ids as string[]).filter((x): x is string => typeof x === 'string')
+      : [];
+    const cloudReports = Array.isArray(cloud.reports)
+      ? (cloud.reports as StoredQuizReports['reports'])
+      : [];
+    return {
+      ids: Array.from(new Set([...cloudIds, id])),
+      reports: [entry, ...cloudReports.filter((r) => r && r.id !== id)],
+    };
+  });
   return ids;
 }
 
@@ -111,13 +123,14 @@ function creditQuizSilviasToBank(detail: QuizPayoutDetail): void {
     type: 'received' as const,
     amount: safeAmount,
     counterparty: `${QUIZ_ENTITY_NAME} (${modeLabel} • ${detail.correct}/${detail.total})`,
-    createdAt: new Date().toISOString(),
+    createdAt: new Date().toLocaleString('pt-BR'),
   };
 
   updateManagedUser(userId, {
     bankBalance: Math.round((currentBalance + safeAmount) * 100) / 100,
     bankTransactions: [entry, ...existingTx].slice(0, 100),
   });
+  void applyGameBankDeltaInFirestore({ citizenId: userId, delta: safeAmount, entry });
 }
 
 export function QuizScreen({ onBack, onBalanceUpdated }: QuizScreenProps) {
@@ -199,7 +212,7 @@ export function QuizScreen({ onBack, onBalanceUpdated }: QuizScreenProps) {
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/quiz.html?v=11"
+        src="/jogos/quiz.html?v=12"
         title="QUIZ — Traditio"
         style={{
           width: '100%',

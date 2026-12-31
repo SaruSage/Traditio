@@ -9,6 +9,7 @@ import {
 } from '../utils/electionsStore';
 import { loadParliamentAvatars, type ParliamentAvatarId } from '../utils/parliamentStore';
 import { loadParties, normalizeNR } from '../utils/partiesStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 
 interface ElectionsScreenProps {
   currentUser?: {
@@ -187,6 +188,13 @@ function SecretLockIcon() {
 export function ElectionsScreen({ currentUser, onExit }: ElectionsScreenProps) {
   const [step, setStep] = useState<ElectionStep>('survey');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [syncVersion, setSyncVersion] = useState(0);
+
+  useEffect(() => {
+    const handleCloudSync = () => setSyncVersion((v) => v + 1);
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+  }, []);
 
   // Party detail modal opened via 1.5s long-press on any candidate card
   const [inspectedCandidate, setInspectedCandidate] = useState<EligibleCandidate | null>(null);
@@ -293,7 +301,7 @@ export function ElectionsScreen({ currentUser, onExit }: ElectionsScreenProps) {
     }
 
     return { parliamentCandidates: parlList, presidentCandidates: presList };
-  }, []);
+  }, [syncVersion]);
 
   // Track dynamic display order of president candidates for the swap prank
   const [presidentOrder, setPresidentOrder] = useState<string[]>(() =>

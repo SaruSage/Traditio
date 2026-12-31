@@ -4,6 +4,7 @@ import {
   ParliamentAvatarSvg,
 } from '../components/ParliamentAvatars';
 import { loadManagedUsers, logActivity, type ManagedUser } from '../utils/adminStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import {
   createParliamentBill,
   isParliamentMemberRole,
@@ -98,6 +99,28 @@ export function ParliamentPlenaryScreen({
   const [allPriorities, setAllPriorities] = useState<Record<string, string[]>>(() =>
     loadAllParliamentPriorities(),
   );
+  const [, setCloudTick] = useState(0);
+
+  // Keep plenary bills, votes, avatars, priorities and parliament roster live-synced with Cloud Firestore
+  useEffect(() => {
+    const handleCloudSync = () => {
+      const latestBills = loadParliamentBills();
+      setBills(latestBills);
+      setAvatars(loadParliamentAvatars());
+      setMyPriorities(loadUserPriorityBillIds(currentUserId));
+      setAllPriorities(loadAllParliamentPriorities());
+      setSelectedBillId((prev) => {
+        if (prev && latestBills.some((b) => b.id === prev)) return prev;
+        const activeVoting = latestBills.find((b) => b.status === 'voting');
+        return activeVoting?.id ?? prev;
+      });
+      setCloudTick((n) => n + 1);
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, [currentUserId]);
 
   // Modals & sheets
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
