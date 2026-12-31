@@ -51,7 +51,9 @@ button {
 /* Mobile-first app container that feels native on phones and centered cleanly on web/desktop */
 .app-shell {
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   background-color: var(--system-chrome-bg, var(--color-bg));
   display: flex;
   justify-content: center;
@@ -65,7 +67,9 @@ button {
 .welcome-screen {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -307,8 +311,8 @@ button {
 .guest-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: var(--color-bg);
   display: flex;
   flex-direction: column;
@@ -853,7 +857,9 @@ button {
 .signup-screen {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
   background-color: var(--color-bg);
   display: flex;
   flex-direction: column;
@@ -1256,7 +1262,9 @@ button {
 .translator-screen {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
   background-color: var(--color-white);
   display: flex;
   flex-direction: column;
@@ -1620,8 +1628,8 @@ button {
 .bank-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #f3f6f4;
   display: flex;
   flex-direction: column;
@@ -2404,8 +2412,8 @@ button {
 .nutium-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #000000;
   color: var(--color-white);
   display: flex;
@@ -5380,8 +5388,8 @@ button {
 .profile-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: var(--color-white);
   display: flex;
   flex-direction: column;
@@ -5682,8 +5690,8 @@ button {
 .profile-landscape-stage {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #ffffff;
   position: relative;
   overflow: hidden;
@@ -6104,8 +6112,8 @@ button {
 .docs-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -7048,8 +7056,8 @@ button {
 .adm-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #f4f6fc;
   display: flex;
   flex-direction: column;
@@ -7837,8 +7845,8 @@ button {
 .respublica-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #f5f7fb;
   display: flex;
   flex-direction: column;
@@ -8174,8 +8182,8 @@ button {
 .parlamento-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #f0f3f8;
   display: flex;
   flex-direction: column;
@@ -8584,8 +8592,8 @@ button {
 .plenary-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background: linear-gradient(180deg, #16264d 0%, #111e3d 55%, #0d1833 100%);
   display: flex;
   flex-direction: column;
@@ -9622,8 +9630,8 @@ button {
 .partidos-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background: linear-gradient(180deg, #f2f6fc 0%, #ebf1f9 100%);
   display: flex;
   flex-direction: column;
@@ -10574,8 +10582,8 @@ button {
 .elections-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -11546,8 +11554,8 @@ button {
 .results-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #eef6ff;
   color: #14264f;
   display: flex;
@@ -12599,8 +12607,8 @@ button {
 .memorial-adm-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #eef4ff;
   color: #14264f;
   display: flex;
@@ -13265,8 +13273,8 @@ button {
 .gru-map-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #f3f7fc;
   color: #16294f;
   display: flex;
@@ -14107,8 +14115,8 @@ button {
 .games-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #090b18;
   background-image: url('/jogos/bg-arcade.jpg');
   background-size: cover;
@@ -14563,7 +14571,7 @@ button {
   flex: 1;
   min-height: 70px;
   position: relative;
-  z-index: 1;
+  z-index: 30;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -14869,8 +14877,8 @@ button {
 .slot-screen {
   width: 100%;
   max-width: 440px;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   background-color: #090b18;
   background-image: url('/jogos/bg-arcade.jpg');
   background-size: cover;

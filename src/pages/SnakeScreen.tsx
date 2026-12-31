@@ -149,14 +149,14 @@ export function SnakeScreen({ onBack, onBalanceUpdated }: SnakeScreenProps) {
       style={{
         position: 'relative',
         width: '100%',
-        height: '100dvh',
+        height: '100%',
         overflow: 'hidden',
         backgroundColor: '#ebe4d5',
       }}
     >
       <iframe
         ref={iframeRef}
-        src="/jogos/cobrinha.html?v=14"
+        src="/jogos/cobrinha.html?v=15"
         title="COBRINHA — Xilogravura"
         style={{
           width: '100%',

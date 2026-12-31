@@ -94,7 +94,7 @@ export function MemoryScreen({ onBack, onBalanceUpdated }: MemoryScreenProps) {
       style={{
         position: 'relative',
         width: '100%',
-        height: '100dvh',
+        height: '100%',
         overflow: 'hidden',
         backgroundColor: '#070b18',
       }}

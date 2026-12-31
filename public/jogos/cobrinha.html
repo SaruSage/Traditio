@@ -223,17 +223,17 @@
 
     .board-frame {
       position: relative;
-      height: 100%;
-      max-height: 100%;
+      width: 280px;
+      height: 280px;
       max-width: 100%;
-      width: auto;
-      aspect-ratio: 1 / 1;
+      max-height: 100%;
       background: var(--paper-light);
       border: 4px solid var(--ink);
       outline: 2px solid var(--ink);
       outline-offset: -8px;
       box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px rgba(26, 24, 22, 0.32);
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     .hearts-row {
@@ -708,7 +708,7 @@
         <span class="board-score-delta-inline" id="scoreDeltaInline" aria-live="polite"></span>
       </div>
 
-      <div class="board-slot">
+      <div class="board-slot" id="boardSlot">
         <div class="board-frame" id="boardFrame">
           <canvas id="snakeCanvas"></canvas>
           <div class="toast" id="toast"></div>
@@ -834,6 +834,7 @@
       appleOutlineImg.src = '/jogos/apple-outline.png';
 
       // DOM
+      const boardSlot = document.getElementById('boardSlot');
       const boardFrame = document.getElementById('boardFrame');
       const canvas = document.getElementById('snakeCanvas');
       const ctx = canvas.getContext('2d');
@@ -965,6 +966,14 @@
       }
 
       function resizeCanvas() {
+        if (boardSlot) {
+          const slotRect = boardSlot.getBoundingClientRect();
+          const side = Math.floor(Math.min(slotRect.width, slotRect.height));
+          if (side > 40) {
+            boardFrame.style.width = `${side}px`;
+            boardFrame.style.height = `${side}px`;
+          }
+        }
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -1639,8 +1648,8 @@
         if (document.hidden && state === 'playing') openLogoMenu();
       });
 
-      if ('ResizeObserver' in window) {
-        new ResizeObserver(resizeCanvas).observe(boardFrame);
+      if ('ResizeObserver' in window && boardSlot) {
+        new ResizeObserver(resizeCanvas).observe(boardSlot);
       } else {
         window.addEventListener('resize', resizeCanvas);
       }

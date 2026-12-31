@@ -192,7 +192,7 @@ export function QuizScreen({ onBack, onBalanceUpdated }: QuizScreenProps) {
       style={{
         position: 'relative',
         width: '100%',
-        height: '100dvh',
+        height: '100%',
         overflow: 'hidden',
         backgroundColor: '#111318',
       }}
