@@ -14563,6 +14563,8 @@ button {
   flex: 1;
   min-height: 70px;
   position: relative;
+  z-index: 1;
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14793,6 +14795,9 @@ button {
 /* Darker Neon Red Exit Button with Alternating Blinking Icons */
 .games-footer {
   flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 14px);
 }
 
 .games-exit-btn {
@@ -14808,6 +14813,10 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
+  z-index: 21;
+  cursor: pointer;
+  touch-action: manipulation;
   transition: transform 120ms ease, filter 140ms ease;
 }
 

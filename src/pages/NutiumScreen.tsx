@@ -616,6 +616,7 @@ export function NutiumScreen({
   onOpenDocumentation,
   onUpdateModeration,
 }: NutiumScreenProps) {
+  const supervisedCitizenId = adminMode && targetUserId ? targetUserId : undefined;
   const [view, setView] = useState<NutiumView>('home');
   const [isCloseCardOpen, setIsCloseCardOpen] = useState(false);
 
@@ -666,7 +667,6 @@ export function NutiumScreen({
   const liveCameraStreamRef = useRef<MediaStream | null>(null);
 
   // Contacts & Chat state
-  const supervisedCitizenId = adminMode && targetUserId ? targetUserId : undefined;
   const [contacts, setContacts] = useState<NutiumContact[]>(() =>
     supervisedCitizenId ? [] : loadContacts(),
   );
