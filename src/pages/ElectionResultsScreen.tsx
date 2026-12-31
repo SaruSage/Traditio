@@ -3,6 +3,7 @@ import { ParliamentAvatarSvg } from '../components/ParliamentAvatars';
 import { logActivity } from '../utils/adminStore';
 import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import {
+  computeElectionResults,
   setElectionsClosedByAdmin,
   syncElectedRolesFromCurrentResults,
   type CandidateResultEntry,
@@ -345,18 +346,16 @@ export function ElectionResultsScreen({
   const [isPresDetailsOpen, setIsPresDetailsOpen] = useState(false);
   const [isParlDetailsOpen, setIsParlDetailsOpen] = useState(false);
 
-  // Live results polling + cross-tab storage + Cloud Firestore sync listener
+  // Live results via cross-tab storage + Cloud Firestore sync listener (read-only, no 3s polling loop)
   useEffect(() => {
     const refresh = () => {
-      setResults(syncElectedRolesFromCurrentResults());
+      setResults(computeElectionResults());
     };
     window.addEventListener('storage', refresh);
     window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, refresh);
-    const interval = window.setInterval(refresh, 3000);
     return () => {
       window.removeEventListener('storage', refresh);
       window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, refresh);
-      window.clearInterval(interval);
     };
   }, []);
 

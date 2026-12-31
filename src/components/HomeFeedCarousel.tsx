@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NutiumUserAvatar } from './NutiumIcons';
 import {
+  fetchPostsOnce,
+  fetchStoriesOnce,
   getDeletedPostIds,
   getDeletedStoryIds,
-  subscribeToPosts,
-  subscribeToStories,
-  updatePostInFirestore,
+  schedulePostLikeInFirestore,
 } from '../services/nutiumFirestore';
 import { syncMemorialFromNutiumStorage } from '../utils/memorialStore';
 import { loadSession } from '../utils/sessionStorage';
@@ -219,60 +219,69 @@ export function HomeFeedCarousel({
     window.addEventListener('traditio-nutium-updated', refresh);
 
     let active = true;
-    let unsubPosts: (() => void) | null = null;
-    let unsubStories: (() => void) | null = null;
 
-    void ensureFirebaseAuth().then((user) => {
+    // One-shot cached read (limit 30) instead of permanent `onSnapshot` listeners on Home screen
+    void ensureFirebaseAuth().then(async (user) => {
       if (!active || !user) return;
+      const [remotePosts, remoteStories] = await Promise.all([
+        fetchPostsOnce(false),
+        fetchStoriesOnce(false),
+      ]);
+      if (!active) return;
 
-      unsubPosts = subscribeToPosts((remotePosts) => {
-        if (!active) return;
+      try {
+        const existingRaw = window.localStorage.getItem(POSTS_STORAGE_KEY);
+        const existing = existingRaw ? (JSON.parse(existingRaw) as RawPost[]) : [];
+        const favMap = new Map(existing.map((p) => [p.id, Boolean(p.favorited)]));
+        const deletedSet = getDeletedPostIds();
+        const mergedPosts = remotePosts
+          .filter((rp) => !deletedSet.has(rp.id))
+          .map((rp) => ({
+            ...rp,
+            favorited: favMap.get(rp.id) ?? false,
+            syncStatus: 'synced',
+          }))
+          .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+          .slice(0, 15);
         try {
-          const existingRaw = window.localStorage.getItem(POSTS_STORAGE_KEY);
-          const existing = existingRaw ? (JSON.parse(existingRaw) as RawPost[]) : [];
-          const favMap = new Map(existing.map((p) => [p.id, Boolean(p.favorited)]));
-          const deletedSet = getDeletedPostIds();
-          // Cloud Firestore is authoritative for posts — never retain deleted posts from cache
-          const merged = remotePosts
-            .filter((rp) => !deletedSet.has(rp.id))
-            .map((rp) => ({
-              ...rp,
-              favorited: favMap.get(rp.id) ?? false,
-              syncStatus: 'synced',
-            }))
-            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-
-          window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(merged));
-          void syncMemorialFromNutiumStorage();
+          window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(mergedPosts));
         } catch {
-          // Ignore storage quota errors
+          try {
+            window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(mergedPosts.slice(0, 5)));
+          } catch {
+            // Ignore quota errors
+          }
         }
-        refresh();
-      });
 
-      unsubStories = subscribeToStories((remoteStories) => {
-        if (!active) return;
+        const deletedStories = getDeletedStoryIds();
+        const mergedStories = remoteStories
+          .filter((rs) => rs && rs.id && !deletedStories.has(rs.id))
+          .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+          .slice(0, 12);
         try {
-          const deletedStories = getDeletedStoryIds();
-          // Cloud Firestore is authoritative for stories — never retain deleted stories from cache
-          const merged = remoteStories
-            .filter((rs) => rs && rs.id && !deletedStories.has(rs.id))
-            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-          window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(merged));
-          void syncMemorialFromNutiumStorage();
+          window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(mergedStories));
         } catch {
-          // Ignore storage quota errors
+          try {
+            window.localStorage.setItem(
+              STORIES_STORAGE_KEY,
+              JSON.stringify(mergedStories.slice(0, 4)),
+            );
+          } catch {
+            // Ignore quota errors
+          }
         }
-        refresh();
-      });
+
+        void syncMemorialFromNutiumStorage();
+      } catch {
+        // Ignore storage quota errors
+      }
+      refresh();
     });
 
     return () => {
       active = false;
       window.removeEventListener('storage', refresh);
       window.removeEventListener('traditio-nutium-updated', refresh);
-      if (unsubPosts) unsubPosts();
-      if (unsubStories) unsubStories();
     };
   }, []);
 
@@ -339,7 +348,8 @@ export function HomeFeedCarousel({
     }
 
     const nextFav = !item.favorited;
-    const nextLikes = Math.max(0, item.likesCount + (nextFav ? 1 : -1));
+    const delta: 1 | -1 = nextFav ? 1 : -1;
+    const nextLikes = Math.max(0, item.likesCount + delta);
 
     setItems((prev) =>
       prev.map((it) =>
@@ -365,7 +375,7 @@ export function HomeFeedCarousel({
       // Ignore storage error
     }
 
-    void updatePostInFirestore(item.id, { likesCount: nextLikes });
+    schedulePostLikeInFirestore(item.id, delta);
   }
 
   function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {

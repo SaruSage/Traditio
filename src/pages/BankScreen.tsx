@@ -24,7 +24,10 @@ interface BankScreenProps {
   isFrozen?: boolean;
   adminMode?: boolean;
   onToggleFreeze?: (frozen: boolean) => void;
-  onAdjustBalance?: (newBalance: number, entry?: BankTransaction) => void;
+  onAdjustBalance?: (
+    newBalance: number,
+    entry?: BankTransaction,
+  ) => void | Promise<{ ok: boolean; error?: string } | void>;
 }
 
 type BankTab = 'mandar' | 'receber' | 'extrato' | null;
@@ -356,6 +359,8 @@ export function BankScreen({
   const [sendAmountRaw, setSendAmountRaw] = useState('');
   const [pin, setPin] = useState('');
   const [sendFeedback, setSendFeedback] = useState<string | null>(null);
+  const [isSendingTransfer, setIsSendingTransfer] = useState(false);
+  const isSendingRef = useRef(false);
 
   // QR Scanner modal state
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -583,7 +588,7 @@ export function BankScreen({
     setSendFeedback(null);
   }
 
-  function handleAdmApplyBalance() {
+  async function handleAdmApplyBalance() {
     const normalized = admBalanceInput.replace(',', '.').replace(/[^0-9.]/g, '');
     const parsed = Number.parseFloat(normalized);
     if (Number.isNaN(parsed) || parsed < 0) return;
@@ -604,13 +609,20 @@ export function BankScreen({
 
     setBalance(rounded);
     setAdmBalanceInput(rounded.toFixed(2));
-    onAdjustBalance?.(rounded, entry);
+    setSendFeedback('Salvando saldo na nuvem...');
+    const result = await onAdjustBalance?.(rounded, entry);
+    if (result && !result.ok) {
+      setSendFeedback(
+        `Atenção: não foi possível salvar na nuvem (${result.error || 'erro de conexão'}).`,
+      );
+      return;
+    }
     setSendFeedback(
       entry
-        ? `Saldo atualizado para S$ ${formatCurrency(rounded)} (${
+        ? `Saldo salvo na nuvem: S$ ${formatCurrency(rounded)} (${
             entry.type === 'received' ? 'entrada' : 'saída'
-          } de S$ ${formatCurrency(entry.amount)} registrada no extrato).`
-        : `Saldo mantido em S$ ${formatCurrency(rounded)}.`,
+          } de S$ ${formatCurrency(entry.amount)}).`
+        : `Saldo confirmado na nuvem: S$ ${formatCurrency(rounded)}.`,
     );
   }
 
@@ -619,8 +631,9 @@ export function BankScreen({
     setIsProfileOpen((prev) => !prev);
   }
 
-  function handleSendSubmit(event: FormEvent) {
+  async function handleSendSubmit(event: FormEvent) {
     event.preventDefault();
+    if (isSendingRef.current) return;
     if (adminMode) {
       setSendFeedback('No modo ADM Nacional não é permitido realizar transferências.');
       return;
@@ -708,36 +721,45 @@ export function BankScreen({
       createdAt: nowLabel,
     };
 
-    updateManagedUser(sender.id, {
-      bankBalance: nextSenderBalance,
-      bankTransactions: [sentEntry, ...(sender.bankTransactions ?? [])],
-    });
-    updateManagedUser(targetUser.id, {
-      bankBalance: nextTargetBalance,
-      bankTransactions: [receivedEntry, ...(targetUser.bankTransactions ?? [])],
-    });
-    void applyBankTransferInFirestore({
-      senderId: sender.id,
-      targetId: targetUser.id,
-      amount: roundedAmount,
-      sentEntry,
-      receivedEntry,
-    });
-    logActivity(
-      sender.fullName,
-      'banco',
-      `Transferiu S$ ${formatCurrency(roundedAmount)} para ${targetUser.fullName}.`,
-    );
+    isSendingRef.current = true;
+    setIsSendingTransfer(true);
+    try {
+      updateManagedUser(sender.id, {
+        bankBalance: nextSenderBalance,
+        bankTransactions: [sentEntry, ...(sender.bankTransactions ?? [])],
+        skipCloudPatch: true,
+      });
+      updateManagedUser(targetUser.id, {
+        bankBalance: nextTargetBalance,
+        bankTransactions: [receivedEntry, ...(targetUser.bankTransactions ?? [])],
+        skipCloudPatch: true,
+      });
+      await applyBankTransferInFirestore({
+        senderId: sender.id,
+        targetId: targetUser.id,
+        amount: roundedAmount,
+        sentEntry,
+        receivedEntry,
+      });
+      logActivity(
+        sender.fullName,
+        'banco',
+        `Transferiu S$ ${formatCurrency(roundedAmount)} para ${targetUser.fullName}.`,
+      );
 
-    setBalance(nextSenderBalance);
-    setTransactions((prev) => [sentEntry, ...prev]);
-    onAdjustBalance?.(nextSenderBalance, sentEntry);
-    setRecipient('');
-    setSendAmountRaw('');
-    setPin('');
-    setSendFeedback(
-      `Transferência de S$ ${formatCurrency(roundedAmount)} enviada para ${targetUser.fullName}!`,
-    );
+      setBalance(nextSenderBalance);
+      setTransactions((prev) => [sentEntry, ...prev]);
+      onAdjustBalance?.(nextSenderBalance, sentEntry);
+      setRecipient('');
+      setSendAmountRaw('');
+      setPin('');
+      setSendFeedback(
+        `Transferência de S$ ${formatCurrency(roundedAmount)} enviada para ${targetUser.fullName}!`,
+      );
+    } finally {
+      isSendingRef.current = false;
+      setIsSendingTransfer(false);
+    }
   }
 
   const filteredTransactions = transactions.filter((tx) => {
@@ -1132,8 +1154,12 @@ export function BankScreen({
                     </p>
                   )}
 
-                  <button type="submit" className="bank-submit-btn">
-                    ENVIAR
+                  <button
+                    type="submit"
+                    className="bank-submit-btn"
+                    disabled={isSendingTransfer}
+                  >
+                    {isSendingTransfer ? 'ENVIANDO...' : 'ENVIAR'}
                   </button>
                 </form>
               </section>

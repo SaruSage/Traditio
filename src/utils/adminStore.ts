@@ -7,6 +7,8 @@ import {
   type TraditioSession,
 } from './sessionStorage';
 import {
+  deleteCitizenFromFirestore,
+  getDeletedCitizenIds,
   mutateAppStateDoc,
   patchCitizenInFirestore,
   saveAppStateDoc,
@@ -169,10 +171,19 @@ export function loadManagedUsers(): ManagedUser[] {
     users = [];
   }
 
+  // Filter out permanently deleted citizens (tombstones)
+  const deletedSet = getDeletedCitizenIds();
+  if (deletedSet.size > 0) {
+    users = users.filter((u) => u && !deletedSet.has(u.id));
+  }
+
   // Ensure the active Traditio session user exists in the registry without clobbering newer cloud fields
   const activeSession = loadSession();
   if (activeSession) {
     const id = activeSession.userId || `user-${activeSession.createdAt}`;
+    if (deletedSet.has(id)) {
+      return users;
+    }
     const idx = users.findIndex((u) => u.id === id);
     if (idx < 0) {
       const syncedUser: ManagedUser = {
@@ -294,14 +305,18 @@ export function syncSessionToRegistry(session: TraditioSession): ManagedUser {
 
 export function updateManagedUser(
   userId: string,
-  updates: Partial<ManagedUser> & { revokeCitizenship?: boolean; grantCitizenship?: boolean },
+  updates: Partial<ManagedUser> & {
+    revokeCitizenship?: boolean;
+    grantCitizenship?: boolean;
+    skipCloudPatch?: boolean;
+  },
 ): ManagedUser[] {
   const users = loadManagedUsers();
   const activeSession = loadSession();
   const nextUsers = users.map((user) => {
     if (user.id !== userId) return user;
 
-    const { revokeCitizenship, grantCitizenship, ...cleanUpdates } = updates;
+    const { revokeCitizenship, grantCitizenship, skipCloudPatch, ...cleanUpdates } = updates;
 
     let nextNR = user.registrationNumber;
     let nextCitYear = user.citizenshipYear;
@@ -338,6 +353,15 @@ export function updateManagedUser(
         ? cleanUpdates.bankTransactions
         : (Array.isArray(user.bankTransactions) ? user.bankTransactions : []);
 
+    const isSelfTarget = Boolean(
+      activeSession &&
+        (activeSession.userId === user.id || `user-${activeSession.createdAt}` === user.id),
+    );
+    // An ADM cannot revoke their own ADM privileges
+    if (isSelfTarget && user.isAdmin && cleanUpdates.isAdmin === false) {
+      cleanUpdates.isAdmin = true;
+    }
+
     const updated: ManagedUser = {
       ...user,
       ...cleanUpdates,
@@ -373,7 +397,9 @@ export function updateManagedUser(
           ? { phoneNumber: nextPhone }
           : {}),
     };
-    void patchCitizenInFirestore(user.id, cloudPatch);
+    if (!skipCloudPatch) {
+      void patchCitizenInFirestore(user.id, cloudPatch);
+    }
 
     // If this user is the currently logged-in Traditio session, sync back immediately!
     if (activeSession && (activeSession.userId === user.id || `user-${activeSession.createdAt}` === user.id)) {
@@ -412,6 +438,68 @@ export function updateManagedUser(
 
   saveManagedUsers(nextUsers);
   return nextUsers;
+}
+
+/**
+ * Permanently deletes a citizen locally and in Cloud Firestore (with global tombstone),
+ * forcing them to redo the entire registration process to access Traditio again.
+ */
+export function deleteManagedUserPermanently(userId: string): {
+  users: ManagedUser[];
+  cloudPromise: Promise<{ ok: boolean; error?: string }>;
+} {
+  const users = loadManagedUsers();
+  const nextUsers = users.filter((u) => u.id !== userId);
+  saveManagedUsers(nextUsers);
+
+  const activeSession = loadSession();
+  if (
+    activeSession &&
+    (activeSession.userId === userId || `user-${activeSession.createdAt}` === userId)
+  ) {
+    try {
+      window.localStorage.removeItem('traditio_active_session_v1');
+      window.localStorage.removeItem(BANK_BALANCE_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+
+  // Clean up orphaned doc requests belonging to the deleted citizen locally and in Firestore
+  const allReqs = loadAllDocRequests();
+  const remainingReqs = allReqs.filter((r) => r.userId !== userId);
+  if (remainingReqs.length !== allReqs.length) {
+    try {
+      window.localStorage.setItem(DOC_REQUESTS_STORAGE_KEY, JSON.stringify(remainingReqs));
+    } catch {
+      // Ignore
+    }
+    void mutateAppStateDoc('doc_requests', (current) => {
+      const cloudItems = Array.isArray(current.items) ? (current.items as DocChangeRequest[]) : [];
+      return { items: cloudItems.filter((r) => r?.userId !== userId) };
+    });
+  }
+
+  // Clean up deleted user from global Nutium follow graph
+  void mutateAppStateDoc('nutium_follows', (current) => {
+    const rawMap =
+      current.map && typeof current.map === 'object'
+        ? (current.map as Record<string, unknown>)
+        : {};
+    const nextMap: Record<string, string[]> = {};
+    for (const [followerId, list] of Object.entries(rawMap)) {
+      if (followerId === userId) continue;
+      if (Array.isArray(list)) {
+        nextMap[followerId] = list.filter(
+          (id): id is string => typeof id === 'string' && id !== userId,
+        );
+      }
+    }
+    return { map: nextMap };
+  });
+
+  const cloudPromise = deleteCitizenFromFirestore(userId);
+  return { users: nextUsers, cloudPromise };
 }
 
 export function createManagedUser(input: {

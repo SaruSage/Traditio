@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
+  fetchCitizensFromFirestore,
+  getCloudSyncStatus,
+  getLastCloudSyncError,
   setCitizenBankBalanceInFirestore,
+  subscribeCloudSyncStatus,
   TRADITIO_CLOUD_SYNC_EVENT,
+  type CloudSyncStatus,
 } from '../services/traditioFirestore';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
 import { formatBirthDateDisplay } from '../utils/formHelpers';
 import {
   createManagedUser,
+  deleteManagedUserPermanently,
   loadActivityLog,
   loadAllDocRequests,
   loadManagedUsers,
@@ -21,6 +27,7 @@ import {
   type ManagedUser,
   type ProposedChangeField,
 } from '../utils/adminStore';
+import { isMasterAdminCredentials, loadSession } from '../utils/sessionStorage';
 import { BankScreen } from './BankScreen';
 import { NutiumScreen } from './NutiumScreen';
 
@@ -61,6 +68,11 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [inspectApp, setInspectApp] = useState<InspectApp>(null);
   const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
+  const [cloudError, setCloudError] = useState<string | null>(() => getLastCloudSyncError());
+  const [isManualSyncing, setIsManualSyncing] = useState(false);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [reqFieldSelections, setReqFieldSelections] = useState<
     Record<string, ProposedChangeField[]>
   >({});
@@ -94,12 +106,34 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
       setUsers(loadManagedUsers());
       setRequests(loadAllDocRequests());
       setActivities(loadActivityLog());
+      setCloudError(getLastCloudSyncError());
     };
     window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+    const unsubStatus = subscribeCloudSyncStatus((st) => {
+      setCloudStatus(st);
+      setCloudError(getLastCloudSyncError());
+    });
     return () => {
       window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleCloudSync);
+      unsubStatus();
     };
   }, []);
+
+  async function handleForceCloudSync() {
+    if (isManualSyncing) return;
+    setIsManualSyncing(true);
+    const res = await fetchCitizensFromFirestore(true);
+    setIsManualSyncing(false);
+    setCloudError(getLastCloudSyncError());
+    if (res) {
+      refreshAll();
+      showToast(`Nuvem sincronizada (${res.length} contas).`);
+    } else {
+      showToast(
+        `Falha ao conectar na nuvem: ${getLastCloudSyncError() || 'verifique a internet/Firebase'}.`,
+      );
+    }
+  }
 
   function showToast(msg: string) {
     setSaveToast(msg);
@@ -108,6 +142,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
 
   function openUserDetail(user: ManagedUser) {
     setSelectedUserId(user.id);
+    setConfirmDeleteUserId(null);
     setDraftName(user.fullName);
     setDraftHandle(user.nutiumUsername);
     setDraftBirthDate(user.birthDate);
@@ -119,6 +154,13 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
   }
 
   const selectedUser = users.find((u) => u.id === selectedUserId) ?? null;
+  const activeAdmSession = loadSession();
+  const isViewingSelf = Boolean(
+    selectedUser &&
+      activeAdmSession &&
+      (activeAdmSession.userId === selectedUser.id ||
+        `user-${activeAdmSession.createdAt}` === selectedUser.id),
+  );
 
   function applyUserUpdate(
     userId: string,
@@ -150,6 +192,32 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
       `Editou dados oficiais/cargo de ${draftName.trim()}.`,
     );
     showToast('Dados do usuário atualizados.');
+  }
+
+  async function handleConfirmPermanentDelete(user: ManagedUser) {
+    if (isDeletingUser) return;
+    setIsDeletingUser(true);
+    const { users: nextUsers, cloudPromise } = deleteManagedUserPermanently(user.id);
+    setUsers(nextUsers);
+    logActivity(
+      'ADM Nacional',
+      'adm',
+      `Deletou permanentemente a conta de ${user.fullName}.`,
+    );
+    setActivities(loadActivityLog());
+    const result = await cloudPromise;
+    setIsDeletingUser(false);
+    setConfirmDeleteUserId(null);
+    setSelectedUserId(null);
+    setView('users');
+    onSessionSynced();
+    if (result.ok) {
+      showToast(`Conta de ${user.fullName} deletada permanentemente.`);
+    } else {
+      showToast(
+        `Removido localmente, mas houve erro na nuvem: ${result.error || 'verifique a conexão'}.`,
+      );
+    }
   }
 
   function handleToggleRestrictedApp(appId: AppId) {
@@ -238,21 +306,24 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
               : `Descongelou a conta bancária de ${selectedUser.fullName}.`,
           );
         }}
-        onAdjustBalance={(newBalance, entry) => {
+        onAdjustBalance={async (newBalance, entry) => {
           const prevTxs = selectedUser.bankTransactions ?? [];
           const nextTxs = entry ? [entry, ...prevTxs] : prevTxs;
           applyUserUpdate(
             selectedUser.id,
-            { bankBalance: newBalance, bankTransactions: nextTxs },
+            { bankBalance: newBalance, bankTransactions: nextTxs, skipCloudPatch: true },
             entry
               ? `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)} (${entry.type === 'received' ? 'entrada' : 'saída'} de S$ ${entry.amount.toFixed(2)}).`
               : `Ajustou saldo bancário de ${selectedUser.fullName} para S$ ${newBalance.toFixed(2)}.`,
           );
-          void setCitizenBankBalanceInFirestore({
+          const result = await setCitizenBankBalanceInFirestore({
             citizenId: selectedUser.id,
             newBalance,
             entry,
+            fallbackTransactions: nextTxs,
           });
+          setCloudError(getLastCloudSyncError());
+          return result;
         }}
         onClose={() => {
           setInspectApp(null);
@@ -442,6 +513,53 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
           {saveToast}
         </div>
       )}
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          padding: '6px 14px',
+          fontSize: '11.5px',
+          background:
+            cloudStatus === 'connected'
+              ? 'rgba(16, 185, 129, 0.14)'
+              : cloudStatus === 'permission-denied' || cloudStatus === 'error'
+                ? 'rgba(239, 68, 68, 0.18)'
+                : 'rgba(255, 255, 255, 0.1)',
+          color: '#FFFFFF',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {cloudStatus === 'connected'
+            ? '● Nuvem conectada (ao vivo)'
+            : cloudStatus === 'permission-denied'
+              ? `● Permissão negada no Firestore${cloudError ? `: ${cloudError}` : ''}`
+              : cloudStatus === 'error'
+                ? `● Erro na nuvem${cloudError ? `: ${cloudError}` : ''}`
+                : '● Conectando à nuvem...'}
+        </span>
+        <button
+          type="button"
+          onClick={() => void handleForceCloudSync()}
+          disabled={isManualSyncing}
+          style={{
+            flexShrink: 0,
+            padding: '3px 9px',
+            borderRadius: '999px',
+            border: '1px solid rgba(255,255,255,0.35)',
+            background: 'rgba(255,255,255,0.12)',
+            color: '#FFFFFF',
+            fontSize: '11px',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          {isManualSyncing ? 'Sincronizando...' : 'Sincronizar'}
+        </button>
+      </div>
 
       <div className="adm-body">
         {/* VIEW: Users Cards List */}
@@ -879,17 +997,31 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
                 <button
                   type="button"
                   className={`adm-toggle-btn ${selectedUser.isAdmin ? 'adm-toggle-btn--ok' : ''}`}
-                  onClick={() =>
+                  disabled={isViewingSelf && selectedUser.isAdmin}
+                  title={
+                    isViewingSelf && selectedUser.isAdmin
+                      ? 'Um ADM não pode remover suas próprias permissões de ADM.'
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (isViewingSelf && selectedUser.isAdmin) {
+                      showToast('Você não pode remover suas próprias permissões de ADM.');
+                      return;
+                    }
                     applyUserUpdate(
                       selectedUser.id,
                       { isAdmin: !selectedUser.isAdmin },
                       selectedUser.isAdmin
                         ? `Removeu privilégio ADM Nacional de ${selectedUser.fullName}.`
                         : `Concedeu privilégio ADM Nacional a ${selectedUser.fullName}.`,
-                    )
-                  }
+                    );
+                  }}
                 >
-                  {selectedUser.isAdmin ? 'Remover ADM Nacional' : 'Tornar ADM Nacional'}
+                  {isViewingSelf && selectedUser.isAdmin
+                    ? 'ADM Nacional (sua conta)'
+                    : selectedUser.isAdmin
+                      ? 'Remover ADM Nacional'
+                      : 'Tornar ADM Nacional'}
                 </button>
               </div>
             </div>
@@ -915,6 +1047,67 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
                 })}
               </div>
             </div>
+
+            {/* Permanent Account Deletion */}
+            {!isViewingSelf &&
+              !isMasterAdminCredentials(selectedUser.fullName, selectedUser.pin || '') && (
+              <div
+                className="adm-detail-card"
+                style={{ borderColor: 'rgba(239, 68, 68, 0.45)' }}
+              >
+                <h2 className="adm-section-title" style={{ color: '#FCA5A5' }}>
+                  Exclusão Permanente
+                </h2>
+                <p className="adm-hint">
+                  Remove definitivamente a conta, saldo e cadastro deste usuário do banco de dados.
+                  Ele será desconectado imediatamente e precisará refazer todo o cadastro para
+                  acessar o Traditio novamente.
+                </p>
+
+                {confirmDeleteUserId === selectedUser.id ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        color: '#FECACA',
+                      }}
+                    >
+                      Confirmar exclusão permanente de &ldquo;{selectedUser.fullName}&rdquo;? Esta
+                      ação não pode ser desfeita.
+                    </p>
+                    <div className="adm-toggle-grid">
+                      <button
+                        type="button"
+                        className="adm-toggle-btn adm-toggle-btn--danger"
+                        disabled={isDeletingUser}
+                        onClick={() => void handleConfirmPermanentDelete(selectedUser)}
+                      >
+                        {isDeletingUser ? 'Deletando...' : 'Sim, deletar permanentemente'}
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-toggle-btn"
+                        disabled={isDeletingUser}
+                        onClick={() => setConfirmDeleteUserId(null)}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="adm-toggle-btn adm-toggle-btn--danger"
+                    style={{ width: '100%', marginTop: '10px' }}
+                    onClick={() => setConfirmDeleteUserId(selectedUser.id)}
+                  >
+                    Deletar usuário permanentemente
+                  </button>
+                )}
+              </div>
+            )}
           </section>
         )}
       </div>

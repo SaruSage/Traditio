@@ -14,7 +14,8 @@ import {
   saveSession,
   type TraditioSession,
 } from '../utils/sessionStorage';
-import { logActivity, syncSessionToRegistry } from '../utils/adminStore';
+import { loadManagedUsers, logActivity, syncSessionToRegistry } from '../utils/adminStore';
+import { fetchCitizensFromFirestore } from '../services/traditioFirestore';
 
 interface CreateAccountScreenProps {
   onBackToWelcome: () => void;
@@ -63,6 +64,8 @@ export function CreateAccountScreen({
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null,
   );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const fallbackCameraInputRef = useRef<HTMLInputElement>(null);
@@ -173,8 +176,9 @@ export function CreateAccountScreen({
     if (feedback) setFeedback(null);
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (isSubmittingRef.current) return;
 
     if (!fullName.trim()) {
       setFeedback({ type: 'error', text: 'Preencha seu nome completo.' });
@@ -204,25 +208,55 @@ export function CreateAccountScreen({
       return;
     }
 
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
     setFeedback(null);
-    const now = Date.now();
-    const isAdm = isMasterAdminCredentials(fullName, pin);
-    const newSession: TraditioSession = {
-      userId: `user-${now}`,
-      fullName: fullName.trim(),
-      birthDate: `${birthYear}-${birthMonth}-${birthDay}`,
-      firstTraditionYear,
-      pin,
-      photoUrl,
-      isAdmin: isAdm,
-      role: isAdm ? 'Primeiro Ministro' : 'Nenhum declarado',
-      authExpiresAt: now + AUTH_DURATION_MS,
-      createdAt: now,
-    };
-    saveSession(newSession);
-    syncSessionToRegistry(newSession);
-    logActivity(newSession.fullName, 'auth', 'Criou conta no Traditio.');
-    onAccountCreated(newSession);
+
+    try {
+      await fetchCitizensFromFirestore(false);
+      const normalize = (v: string) =>
+        v
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+      const enteredNorm = normalize(fullName);
+      const enteredBirth = `${birthYear}-${birthMonth}-${birthDay}`;
+      const existingDuplicate = loadManagedUsers().find(
+        (u) =>
+          normalize(u.fullName) === enteredNorm &&
+          (u.birthDate === enteredBirth || (u.pin && u.pin === pin)),
+      );
+      if (existingDuplicate) {
+        setFeedback({
+          type: 'error',
+          text: 'Já existe uma conta cadastrada com estes dados. Use a tela de login para entrar.',
+        });
+        return;
+      }
+
+      const now = Date.now();
+      const isAdm = isMasterAdminCredentials(fullName, pin);
+      const newSession: TraditioSession = {
+        userId: `user-${now}`,
+        fullName: fullName.trim(),
+        birthDate: enteredBirth,
+        firstTraditionYear,
+        pin,
+        photoUrl,
+        isAdmin: isAdm,
+        role: isAdm ? 'Primeiro Ministro' : 'Nenhum declarado',
+        authExpiresAt: now + AUTH_DURATION_MS,
+        createdAt: now,
+      };
+      saveSession(newSession);
+      syncSessionToRegistry(newSession);
+      logActivity(newSession.fullName, 'auth', 'Criou conta no Traditio.');
+      onAccountCreated(newSession);
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -560,8 +594,8 @@ export function CreateAccountScreen({
               <span>PERFIL</span>
             </button>
 
-            <button type="submit" className="signup-submit-btn">
-              CADASTRAR E ENTRAR
+            <button type="submit" className="signup-submit-btn" disabled={isSubmitting}>
+              {isSubmitting ? 'CADASTRANDO...' : 'CADASTRAR E ENTRAR'}
             </button>
           </div>
         </form>

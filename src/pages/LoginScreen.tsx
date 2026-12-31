@@ -65,8 +65,8 @@ export function LoginScreen({
 
     setIsSubmitting(true);
     try {
-      // Pull the latest authoritative citizen records directly from Cloud Firestore before logging in
-      await fetchCitizensFromFirestore();
+      // Pull the latest authoritative citizen records from Cloud Firestore (reuses fresh <30s snapshot)
+      await fetchCitizensFromFirestore(false);
     } finally {
       setIsSubmitting(false);
     }

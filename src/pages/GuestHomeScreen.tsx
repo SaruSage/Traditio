@@ -1,19 +1,42 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { HomeFeedCarousel, type HomeCarouselItem } from '../components/HomeFeedCarousel';
 import { MemorialHub } from '../components/MemorialHub';
-import { MemorialAdminScreen } from './MemorialAdminScreen';
 import { NavUpTriangle } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
-import { TranslatorScreen } from './TranslatorScreen';
-import { BankScreen } from './BankScreen';
-import { NutiumScreen, type NutiumInitialTarget } from './NutiumScreen';
-import { ProfileScreen, type ProfileData } from './ProfileScreen';
-import { DocumentationScreen } from './DocumentationScreen';
-import { GamesScreen } from './GamesScreen';
-import { MapScreen } from './MapScreen';
-import { AdminPanelScreen } from './AdminPanelScreen';
-import { ResPublicaScreen } from './ResPublicaScreen';
+import type { NutiumInitialTarget } from './NutiumScreen';
+import type { ProfileData } from './ProfileScreen';
 import { loadManagedUsers } from '../utils/adminStore';
+
+const MemorialAdminScreen = lazy(() =>
+  import('./MemorialAdminScreen').then((m) => ({ default: m.MemorialAdminScreen })),
+);
+const TranslatorScreen = lazy(() =>
+  import('./TranslatorScreen').then((m) => ({ default: m.TranslatorScreen })),
+);
+const BankScreen = lazy(() =>
+  import('./BankScreen').then((m) => ({ default: m.BankScreen })),
+);
+const NutiumScreen = lazy(() =>
+  import('./NutiumScreen').then((m) => ({ default: m.NutiumScreen })),
+);
+const ProfileScreen = lazy(() =>
+  import('./ProfileScreen').then((m) => ({ default: m.ProfileScreen })),
+);
+const DocumentationScreen = lazy(() =>
+  import('./DocumentationScreen').then((m) => ({ default: m.DocumentationScreen })),
+);
+const GamesScreen = lazy(() =>
+  import('./GamesScreen').then((m) => ({ default: m.GamesScreen })),
+);
+const MapScreen = lazy(() =>
+  import('./MapScreen').then((m) => ({ default: m.MapScreen })),
+);
+const AdminPanelScreen = lazy(() =>
+  import('./AdminPanelScreen').then((m) => ({ default: m.AdminPanelScreen })),
+);
+const ResPublicaScreen = lazy(() =>
+  import('./ResPublicaScreen').then((m) => ({ default: m.ResPublicaScreen })),
+);
 import { isPrimeMinisterRole } from '../utils/parliamentStore';
 import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
 import { TRADITIO_BLUE, useSystemThemeColor } from '../utils/systemThemeColor';
@@ -643,8 +666,24 @@ export function GuestHomeScreen({
         </div>
       )}
 
-      {/* Opened full-screen apps (Translator, Banco Nacional, Nutium, Perfil, Documentação & ADM) */}
-      {openApp === 'adm' ? (
+      {/* Opened full-screen apps (lazy-loaded on demand to keep initial bundle fast) */}
+      {openApp ? (
+        <Suspense
+          fallback={
+            <div
+              style={{
+                minHeight: '100dvh',
+                background:
+                  openApp === 'nutium'
+                    ? '#000000'
+                    : openApp === 'jogos'
+                      ? '#060914'
+                      : TRADITIO_BLUE,
+              }}
+            />
+          }
+        >
+          {openApp === 'adm' ? (
         <AdminPanelScreen
           onClose={() => setOpenApp(null)}
           onSessionSynced={() => onSessionSynced?.()}
@@ -753,6 +792,8 @@ export function GuestHomeScreen({
           isAdmin={isAdmin}
           onClose={() => setOpenApp(null)}
         />
+      ) : null}
+        </Suspense>
       ) : (
         <>
           {/* Top Header — para visitantes sem login, tocar em toda a faixa azul superior volta ao login */}
@@ -1048,7 +1089,11 @@ export function GuestHomeScreen({
                     <button
                       key={slotIdx}
                       type="button"
-                      className="guest-nav-circle"
+                      className={`guest-nav-circle${
+                        appId === 'consultatio' || appId === 'tradutor'
+                          ? ' guest-nav-circle--muted'
+                          : ''
+                      }`}
                       aria-label={appId ? ALL_APPS[appId].label.replace('\n', ' ') : 'Espaço vazio'}
                       onClick={() => {
                         if (appId) handleLaunchApp(appId);
@@ -1088,7 +1133,11 @@ export function GuestHomeScreen({
                     <button
                       key={slotIdx}
                       type="button"
-                      className="guest-nav-circle"
+                      className={`guest-nav-circle${
+                        appId === 'consultatio' || appId === 'tradutor'
+                          ? ' guest-nav-circle--muted'
+                          : ''
+                      }`}
                       aria-label={appId ? ALL_APPS[appId].label.replace('\n', ' ') : 'Espaço vazio'}
                       onClick={() => {
                         if (appId) handleLaunchApp(appId);
@@ -1139,11 +1188,12 @@ export function GuestHomeScreen({
                       }
 
                       const app = ALL_APPS[appId];
+                      const isMutedApp = appId === 'consultatio' || appId === 'tradutor';
                       return (
                         <div key={appId} className="app-card-wrapper">
                           <button
                             type="button"
-                            className="app-card"
+                            className={`app-card${isMutedApp ? ' app-card--muted' : ''}`}
                             onClick={() => {
                               if (!isEditing) handleLaunchApp(appId);
                             }}
@@ -1208,11 +1258,12 @@ export function GuestHomeScreen({
                     {otherApps.map((appId) => {
                       const app = ALL_APPS[appId];
                       const canAdd = isEditing && hasEmptySlot;
+                      const isMutedApp = appId === 'consultatio' || appId === 'tradutor';
                       return (
                         <div key={appId} className="app-card-wrapper">
                           <button
                             type="button"
-                            className="app-card"
+                            className={`app-card${isMutedApp ? ' app-card--muted' : ''}`}
                             onClick={() => {
                               if (canAdd) {
                                 handleAddQuickApp(appId);

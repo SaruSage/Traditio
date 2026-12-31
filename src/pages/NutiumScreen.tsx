@@ -45,6 +45,7 @@ import {
   subscribeToPosts,
   subscribeToStories,
   subscribeToUserDms,
+  schedulePostLikeInFirestore,
   syncUserProfileToFirestore,
   updatePostInFirestore,
   type FollowGraph,
@@ -346,10 +347,20 @@ function loadPosts(): NutiumPost[] {
 }
 
 function savePosts(posts: NutiumPost[]): void {
+  const capped = posts.slice(0, 15);
   try {
-    window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
-  } catch (err) {
-    console.warn('[Nutium] Erro ao salvar publicados no localStorage:', err);
+    window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(capped));
+  } catch {
+    // Fallback to a smaller cache slice so heavy base64 images never fill the 5MB localStorage quota
+    try {
+      window.localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(capped.slice(0, 5)));
+    } catch {
+      try {
+        window.localStorage.removeItem(POSTS_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+    }
   }
 }
 
@@ -554,10 +565,19 @@ function loadFreshStories(): NutiumStory[] {
 }
 
 function saveStories(stories: NutiumStory[]): void {
+  const capped = stories.slice(-12);
   try {
-    window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(stories));
+    window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(capped));
   } catch {
-    // Ignore quota errors silently
+    try {
+      window.localStorage.setItem(STORIES_STORAGE_KEY, JSON.stringify(capped.slice(-4)));
+    } catch {
+      try {
+        window.localStorage.removeItem(STORIES_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+    }
   }
 }
 
@@ -1158,6 +1178,10 @@ export function NutiumScreen({
     };
   }, [resolvedMyCitizenId]);
 
+  const lastMarkedReadTsRef = useRef<Map<string, number>>(new Map());
+  const retriedLocalPostIdsRef = useRef<Set<string>>(new Set());
+  const followInFlightRef = useRef<Set<string>>(new Set());
+
   // Live mark incoming DM messages as read whenever viewing an open 1-on-1 chat (silent in ADM mode)
   useEffect(() => {
     if (adminMode || view !== 'chat' || !activeContactId) return;
@@ -1166,23 +1190,31 @@ export function NutiumScreen({
     const myId = resolvedMyCitizenId.trim();
     if (!myId) return;
 
-    const hasUnreadIncoming = current.messages.some((m) => m.sender === 'other' && !m.read);
-    if (hasUnreadIncoming) {
-      setContacts((prev) =>
-        prev.map((c) =>
-          c.id === activeContactId
-            ? {
-                ...c,
-                messages: c.messages.map((m) =>
-                  m.sender === 'other' && !m.read ? { ...m, read: true } : m,
-                ),
-              }
-            : c,
-        ),
-      );
-      void markDmThreadReadInFirestore(myId, activeContactId);
-    }
-  }, [adminMode, view, activeContactId, contacts]);
+    const unreadIncoming = current.messages.filter((m) => m.sender === 'other' && !m.read);
+    if (unreadIncoming.length === 0) return;
+
+    const latestUnreadTs = unreadIncoming.reduce(
+      (max, m) => (m.createdAt > max ? m.createdAt : max),
+      0,
+    );
+    const prevMarkedTs = lastMarkedReadTsRef.current.get(activeContactId) ?? 0;
+    if (latestUnreadTs <= prevMarkedTs) return;
+    lastMarkedReadTsRef.current.set(activeContactId, latestUnreadTs);
+
+    setContacts((prev) =>
+      prev.map((c) =>
+        c.id === activeContactId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.sender === 'other' && !m.read ? { ...m, read: true } : m,
+              ),
+            }
+          : c,
+      ),
+    );
+    void markDmThreadReadInFirestore(myId, activeContactId);
+  }, [adminMode, view, activeContactId, contacts, resolvedMyCitizenId]);
 
   // Connect to Firebase Auth + real-time Cloud Firestore (`posts`, `nutium_stories`, `nutium_dm__*`)
   useEffect(() => {
@@ -1289,15 +1321,17 @@ export function NutiumScreen({
 
       // DM sync is handled in the dedicated `useEffect([resolvedMyCitizenId])` above.
 
-      // Retry syncing any locally-saved posts that failed previously (skip permanently deleted ones)
+      // Retry syncing any locally-saved posts that failed previously (at most once per post per mount)
       const deletedSetForRetry = getDeletedPostIds();
       const pendingLocalPosts = loadPosts().filter(
         (p) =>
           p.authorId === 'me' &&
           p.syncStatus === 'local' &&
-          !deletedSetForRetry.has(p.id),
+          !deletedSetForRetry.has(p.id) &&
+          !retriedLocalPostIdsRef.current.has(p.id),
       );
       pendingLocalPosts.forEach((p) => {
+        retriedLocalPostIdsRef.current.add(p.id);
         void createPostInFirestore({
           id: p.id,
           authorCitizenId: myCitizenId || undefined,
@@ -2215,19 +2249,25 @@ export function NutiumScreen({
   }
 
   function handleToggleFavorite(postId: string) {
+    const target = posts.find((p) => p.id === postId);
+    if (!target) return;
+
+    const nextFav = !target.favorited;
+    const delta: 1 | -1 = nextFav ? 1 : -1;
+    const nextLikes = Math.max(0, target.likesCount + delta);
+
     setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        const nextFav = !post.favorited;
-        const nextLikes = Math.max(0, post.likesCount + (nextFav ? 1 : -1));
-        void updatePostInFirestore(postId, { likesCount: nextLikes });
-        return {
-          ...post,
-          favorited: nextFav,
-          likesCount: nextLikes,
-        };
-      }),
+      prev.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              favorited: nextFav,
+              likesCount: nextLikes,
+            }
+          : post,
+      ),
     );
+    schedulePostLikeInFirestore(postId, delta);
   }
 
   function handleToggleFavoritesView() {
@@ -2251,30 +2291,40 @@ export function NutiumScreen({
   }
 
   function handleToggleFollowUser(userId: string) {
-    setDirectoryUsers((prev) => {
-      const next = prev.map((u) => {
-        if (u.id !== userId) return u;
-        const nextFollow = !u.isFollowing;
-        setProfile((p) => ({
-          ...p,
-          followingCount: Math.max(0, p.followingCount + (nextFollow ? 1 : -1)),
-        }));
-        return {
-          ...u,
-          isFollowing: nextFollow,
-          followersCount: Math.max(0, u.followersCount + (nextFollow ? 1 : -1)),
-        };
+    if (followInFlightRef.current.has(userId)) return;
+    const target = directoryUsers.find((u) => u.id === userId);
+    if (!target) return;
+    followInFlightRef.current.add(userId);
+
+    const nextFollow = !target.isFollowing;
+    const nextDirectory = directoryUsers.map((u) =>
+      u.id === userId
+        ? {
+            ...u,
+            isFollowing: nextFollow,
+            followersCount: Math.max(0, u.followersCount + (nextFollow ? 1 : -1)),
+          }
+        : u,
+    );
+
+    setDirectoryUsers(nextDirectory);
+    setProfile((p) => ({
+      ...p,
+      followingCount: Math.max(0, p.followingCount + (nextFollow ? 1 : -1)),
+    }));
+
+    const session = loadSession();
+    if (session) {
+      const myId = session.userId || `user-${session.createdAt}`;
+      const followingIds = nextDirectory.filter((u) => u.isFollowing).map((u) => u.id);
+      followGraphRef.current = { ...followGraphRef.current, [myId]: followingIds };
+      updateManagedUser(myId, { nutiumFollowingIds: followingIds });
+      void saveUserFollowingToFirestore(myId, followingIds).finally(() => {
+        followInFlightRef.current.delete(userId);
       });
-      const session = loadSession();
-      if (session) {
-        const myId = session.userId || `user-${session.createdAt}`;
-        const followingIds = next.filter((u) => u.isFollowing).map((u) => u.id);
-        followGraphRef.current = { ...followGraphRef.current, [myId]: followingIds };
-        updateManagedUser(myId, { nutiumFollowingIds: followingIds });
-        void saveUserFollowingToFirestore(myId, followingIds);
-      }
-      return next;
-    });
+    } else {
+      followInFlightRef.current.delete(userId);
+    }
   }
 
   function handleOpenChatWithUser(user: DirectoryUser) {

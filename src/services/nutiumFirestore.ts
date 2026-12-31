@@ -2,6 +2,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
+  increment,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -13,6 +16,87 @@ import {
 } from 'firebase/firestore';
 import { db, ensureFirebaseAuth } from '../lib/firebase';
 import { mutateAppStateDoc } from './traditioFirestore';
+import {
+  logFirestoreRead,
+  logFirestoreWrite,
+  stableSerialize,
+} from './firestoreGuard';
+
+const POSTS_QUERY_LIMIT = 30;
+const STORIES_QUERY_LIMIT = 30;
+const DMS_QUERY_LIMIT = 30;
+const FEED_CACHE_TTL_MS = 45_000;
+const LIKE_DEBOUNCE_MS = 600;
+const MAX_STORY_PHOTOS_TOTAL_LEN = 650_000;
+
+/**
+ * Resizes and compresses a data URL image onto a canvas before writing a story document,
+ * ensuring every individual story document stays well below Firestore's 1 MB limit.
+ */
+async function compressStoryPhotoDataUrl(
+  dataUrl: string,
+  maxDimension: number,
+  quality: number,
+): Promise<string> {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(dataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxDimension / Math.max(w, h));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function mapStoryDoc(id: string, data: Partial<FirestoreStory>): FirestoreStory {
+  return {
+    id,
+    authorId: typeof data.authorId === 'string' ? data.authorId : 'unknown',
+    authorCitizenId:
+      typeof data.authorCitizenId === 'string' ? data.authorCitizenId : undefined,
+    authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuário',
+    photos: Array.isArray(data.photos)
+      ? data.photos.filter((p): p is string => typeof p === 'string')
+      : [],
+    captions: Array.isArray(data.captions) ? data.captions : [],
+    createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
+  };
+}
+
+let cachedPostsData: FirestorePost[] | null = null;
+let cachedPostsAt = 0;
+let inFlightPostsFetch: Promise<FirestorePost[]> | null = null;
+let cachedStoriesData: FirestoreStory[] | null = null;
+let cachedStoriesAt = 0;
+let inFlightStoriesFetch: Promise<FirestoreStory[]> | null = null;
+const pendingLikeDelta = new Map<string, number>();
+const pendingLikeTimers = new Map<string, number>();
+const lastUserProfileSig = new Map<string, string>();
+const lastFollowListSig = new Map<string, string>();
 
 const DELETED_POSTS_STORAGE_KEY = 'traditio_nutium_deleted_posts_v1';
 const DELETED_STORIES_STORAGE_KEY = 'traditio_nutium_deleted_stories_v1';
@@ -190,16 +274,21 @@ export function isDmMessageUnreadFor(
 }
 
 /**
- * Subscribes in real time to the `posts` collection in Cloud Firestore.
+ * Subscribes in real time to the `posts` collection in Cloud Firestore (bounded by limit).
  */
 export function subscribeToPosts(
   onPosts: (posts: FirestorePost[]) => void,
   onError?: (err: unknown) => void,
 ): Unsubscribe {
-  const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'));
+  const postsQuery = query(
+    collection(db, 'posts'),
+    orderBy('createdAt', 'desc'),
+    limit(POSTS_QUERY_LIMIT),
+  );
   return onSnapshot(
     postsQuery,
     (snapshot) => {
+      logFirestoreRead('posts (snapshot)', snapshot.docChanges().length || snapshot.size);
       const deletedSet = getDeletedPostIds();
       const items: FirestorePost[] = snapshot.docs
         .filter((d) => !deletedSet.has(d.id))
@@ -219,6 +308,8 @@ export function subscribeToPosts(
             createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
           };
         });
+      cachedPostsData = items;
+      cachedPostsAt = Date.now();
       onPosts(items);
     },
     (err) => {
@@ -226,6 +317,99 @@ export function subscribeToPosts(
       onError?.(err);
     },
   );
+}
+
+/**
+ * One-shot bounded read of recent posts with short in-memory cache (used by HomeFeedCarousel
+ * so the home screen does not hold a permanent real-time `onSnapshot` stream).
+ */
+export async function fetchPostsOnce(force = false): Promise<FirestorePost[]> {
+  if (!force && cachedPostsData && Date.now() - cachedPostsAt < FEED_CACHE_TTL_MS) {
+    return cachedPostsData;
+  }
+  if (inFlightPostsFetch) return inFlightPostsFetch;
+
+  inFlightPostsFetch = (async () => {
+    const user = await ensureFirebaseAuth();
+    if (!user) return cachedPostsData ?? [];
+    try {
+      const postsQuery = query(
+        collection(db, 'posts'),
+        orderBy('createdAt', 'desc'),
+        limit(POSTS_QUERY_LIMIT),
+      );
+      const snapshot = await getDocs(postsQuery);
+      logFirestoreRead('posts (getDocs)', snapshot.size);
+      const deletedSet = getDeletedPostIds();
+      const items: FirestorePost[] = snapshot.docs
+        .filter((d) => !deletedSet.has(d.id))
+        .map((d) => {
+          const data = d.data() as Partial<FirestorePost>;
+          return {
+            id: d.id,
+            authorId: typeof data.authorId === 'string' ? data.authorId : 'unknown',
+            authorCitizenId:
+              typeof data.authorCitizenId === 'string' ? data.authorCitizenId : undefined,
+            authorName: typeof data.authorName === 'string' ? data.authorName : 'Usuário',
+            authorPhotoUrl: typeof data.authorPhotoUrl === 'string' ? data.authorPhotoUrl : undefined,
+            caption: typeof data.caption === 'string' ? data.caption : '',
+            images: Array.isArray(data.images) ? data.images : [],
+            likesCount: typeof data.likesCount === 'number' ? data.likesCount : 0,
+            comments: Array.isArray(data.comments) ? data.comments : [],
+            createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
+          };
+        });
+      cachedPostsData = items;
+      cachedPostsAt = Date.now();
+      return items;
+    } catch (err) {
+      console.warn('[Traditio Firestore] Erro ao buscar publicados:', err);
+      return cachedPostsData ?? [];
+    }
+  })().finally(() => {
+    inFlightPostsFetch = null;
+  });
+
+  return inFlightPostsFetch;
+}
+
+/**
+ * One-shot bounded read of Destaques (Stories) from the dedicated `stories` collection
+ * (one document per story) with 45s in-memory cache and in-flight deduplication.
+ */
+export async function fetchStoriesOnce(force = false): Promise<FirestoreStory[]> {
+  if (!force && cachedStoriesData && Date.now() - cachedStoriesAt < FEED_CACHE_TTL_MS) {
+    return cachedStoriesData;
+  }
+  if (inFlightStoriesFetch) return inFlightStoriesFetch;
+
+  inFlightStoriesFetch = (async () => {
+    const user = await ensureFirebaseAuth();
+    if (!user) return cachedStoriesData ?? [];
+    try {
+      const storiesQuery = query(
+        collection(db, 'stories'),
+        orderBy('createdAt', 'desc'),
+        limit(STORIES_QUERY_LIMIT),
+      );
+      const snap = await getDocs(storiesQuery);
+      logFirestoreRead('stories (getDocs)', snap.size);
+      const deletedStories = getDeletedStoryIds();
+      const items: FirestoreStory[] = snap.docs
+        .filter((d) => !deletedStories.has(d.id))
+        .map((d) => mapStoryDoc(d.id, d.data() as Partial<FirestoreStory>));
+      cachedStoriesData = items;
+      cachedStoriesAt = Date.now();
+      return items;
+    } catch (err) {
+      console.warn('[Traditio Firestore] Erro ao buscar destaques:', err);
+      return cachedStoriesData ?? [];
+    }
+  })().finally(() => {
+    inFlightStoriesFetch = null;
+  });
+
+  return inFlightStoriesFetch;
 }
 
 const MAX_AUTHOR_PHOTO_LEN = 60_000;
@@ -261,7 +445,9 @@ export async function createPostInFirestore(
     if (post.authorPhotoUrl && post.authorPhotoUrl.length <= MAX_AUTHOR_PHOTO_LEN) {
       payload.authorPhotoUrl = post.authorPhotoUrl;
     }
+    logFirestoreWrite(`posts/${post.id} (create)`);
     await setDoc(doc(db, 'posts', post.id), payload);
+    cachedPostsAt = 0;
     console.info('[Traditio Firestore] Publicado salvo no banco de dados:', post.id);
     return true;
   } catch (err) {
@@ -283,7 +469,26 @@ export async function updatePostInFirestore(
     if (patch.images !== undefined && patch.images.length > 0) cleanPatch.images = patch.images;
     if (patch.likesCount !== undefined) cleanPatch.likesCount = patch.likesCount;
     if (patch.comments !== undefined) cleanPatch.comments = patch.comments;
+    if (Object.keys(cleanPatch).length === 0) return true;
+    logFirestoreWrite(`posts/${postId} (update)`);
     await updateDoc(doc(db, 'posts', postId), cleanPatch);
+    // Patch in-memory cache in place so returning to Home within 45s never triggers an extra getDocs
+    if (cachedPostsData) {
+      cachedPostsData = cachedPostsData.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              ...(patch.authorName !== undefined ? { authorName: patch.authorName } : {}),
+              ...(patch.caption !== undefined ? { caption: patch.caption.slice(0, 300) } : {}),
+              ...(patch.images !== undefined && patch.images.length > 0
+                ? { images: patch.images }
+                : {}),
+              ...(patch.likesCount !== undefined ? { likesCount: patch.likesCount } : {}),
+              ...(patch.comments !== undefined ? { comments: patch.comments } : {}),
+            }
+          : p,
+      );
+    }
     return true;
   } catch (err) {
     console.warn('[Traditio Firestore] Erro ao atualizar publicado:', err);
@@ -291,12 +496,74 @@ export async function updatePostInFirestore(
   }
 }
 
+/**
+ * Atomically increments or decrements `likesCount` on a post using Firestore `increment()`,
+ * updating the in-memory feed cache in place without invalidating its 45s TTL.
+ */
+export async function togglePostLikeInFirestore(
+  postId: string,
+  delta: 1 | -1,
+): Promise<boolean> {
+  if (!postId) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+  try {
+    logFirestoreWrite(`posts/${postId} (like ${delta > 0 ? '+1' : '-1'})`);
+    await updateDoc(doc(db, 'posts', postId), {
+      likesCount: increment(delta),
+    });
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao atualizar curtida:', err);
+    return false;
+  }
+}
+
+/**
+ * Debounced like writer (600ms): rapid clicks (+1, -1, +1, -1) update the UI and
+ * in-memory cache immediately, and only commit the net delta (1 or -1) once the user stops
+ * clicking — firing ZERO Firestore writes if the net delta cancels out to 0.
+ */
+export function schedulePostLikeInFirestore(postId: string, delta: 1 | -1): void {
+  if (!postId) return;
+
+  // Update in-memory feed cache in place right away without invalidating `cachedPostsAt`
+  if (cachedPostsData) {
+    cachedPostsData = cachedPostsData.map((p) =>
+      p.id === postId
+        ? { ...p, likesCount: Math.max(0, (p.likesCount ?? 0) + delta) }
+        : p,
+    );
+  }
+
+  const nextNet = (pendingLikeDelta.get(postId) ?? 0) + delta;
+  pendingLikeDelta.set(postId, nextNet);
+
+  const existingTimer = pendingLikeTimers.get(postId);
+  if (existingTimer !== undefined) {
+    window.clearTimeout(existingTimer);
+  }
+
+  const timer = window.setTimeout(() => {
+    pendingLikeTimers.delete(postId);
+    const finalNet = pendingLikeDelta.get(postId) ?? 0;
+    pendingLikeDelta.delete(postId);
+    if (finalNet === 0) return;
+    const clampedDelta: 1 | -1 = finalNet > 0 ? 1 : -1;
+    void togglePostLikeInFirestore(postId, clampedDelta);
+  }, LIKE_DEBOUNCE_MS);
+
+  pendingLikeTimers.set(postId, timer);
+}
+
 export async function deletePostInFirestore(postId: string): Promise<boolean> {
   recordDeletedPostId(postId);
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
+    logFirestoreWrite(`posts/${postId} (delete)`);
     await deleteDoc(doc(db, 'posts', postId));
+    cachedPostsAt = 0;
     void mutateAppStateDoc('nutium_deleted_posts', (current) => {
       const existing = Array.isArray(current.ids)
         ? (current.ids as string[]).filter((x): x is string => typeof x === 'string')
@@ -311,23 +578,27 @@ export async function deletePostInFirestore(postId: string): Promise<boolean> {
 }
 
 /**
- * Real-time sync for Nutium Destaques (Stories) stored under `app_state/nutium_stories`.
+ * Real-time sync for Nutium Destaques (Stories) stored in the dedicated `stories` collection
+ * (one document per story, bounded by `limit(30)` so it never hits Firestore's 1 MB doc limit).
  */
 export function subscribeToStories(
   onStories: (stories: FirestoreStory[]) => void,
 ): Unsubscribe {
+  const storiesQuery = query(
+    collection(db, 'stories'),
+    orderBy('createdAt', 'desc'),
+    limit(STORIES_QUERY_LIMIT),
+  );
   return onSnapshot(
-    doc(db, 'app_state', 'nutium_stories'),
-    (snap) => {
-      if (!snap.exists()) {
-        onStories([]);
-        return;
-      }
+    storiesQuery,
+    (snapshot) => {
+      logFirestoreRead('stories (snapshot)', snapshot.docChanges().length || snapshot.size);
       const deletedStories = getDeletedStoryIds();
-      const data = snap.data() as { items?: FirestoreStory[] };
-      const items = Array.isArray(data.items)
-        ? data.items.filter((s) => s && s.id && !deletedStories.has(s.id))
-        : [];
+      const items: FirestoreStory[] = snapshot.docs
+        .filter((d) => !deletedStories.has(d.id))
+        .map((d) => mapStoryDoc(d.id, d.data() as Partial<FirestoreStory>));
+      cachedStoriesData = items;
+      cachedStoriesAt = Date.now();
       onStories(items);
     },
     (err) => {
@@ -336,33 +607,91 @@ export function subscribeToStories(
   );
 }
 
+/**
+ * Compresses/resizes story images and writes ONE standalone document to `stories/{story.id}`.
+ */
 export async function createStoryInFirestore(story: FirestoreStory): Promise<boolean> {
   if (getDeletedStoryIds().has(story.id)) return false;
-  return mutateAppStateDoc('nutium_stories', (current) => {
-    const existing: FirestoreStory[] = Array.isArray(current.items)
-      ? (current.items as FirestoreStory[])
-      : [];
-    // Keep up to 12 most recent stories within Firestore 1MB doc limit
-    const next = [story, ...existing.filter((s) => s && s.id !== story.id)].slice(0, 12);
-    return { items: next };
-  });
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+
+  try {
+    const rawPhotos = Array.isArray(story.photos) ? story.photos : [];
+    const maxDim = rawPhotos.length > 1 ? 560 : 760;
+    const baseQuality = rawPhotos.length > 1 ? 0.62 : 0.68;
+
+    let compressedPhotos = await Promise.all(
+      rawPhotos.map((p) => compressStoryPhotoDataUrl(p, maxDim, baseQuality)),
+    );
+
+    // Extra safety pass if a multi-photo collage is still near the 1 MB Firestore doc limit
+    let totalLen = compressedPhotos.reduce((sum, p) => sum + p.length, 0);
+    if (totalLen > MAX_STORY_PHOTOS_TOTAL_LEN) {
+      compressedPhotos = await Promise.all(
+        compressedPhotos.map((p) => compressStoryPhotoDataUrl(p, 420, 0.5)),
+      );
+      totalLen = compressedPhotos.reduce((sum, p) => sum + p.length, 0);
+    }
+
+    if (totalLen > MAX_STORY_PHOTOS_TOTAL_LEN) {
+      console.warn(
+        '[Traditio Firestore] Fotos do destaque excedem o limite seguro do documento:',
+        totalLen,
+      );
+      return false;
+    }
+
+    const payload: Record<string, unknown> = {
+      id: story.id,
+      authorId: story.authorId || user.uid,
+      authorName: story.authorName || 'Usuário',
+      photos: compressedPhotos,
+      captions: Array.isArray(story.captions) ? story.captions : [],
+      createdAt: typeof story.createdAt === 'number' ? story.createdAt : Date.now(),
+    };
+    if (story.authorCitizenId) {
+      payload.authorCitizenId = story.authorCitizenId;
+    }
+
+    logFirestoreWrite(`stories/${story.id} (create)`);
+    await setDoc(doc(db, 'stories', story.id), payload);
+
+    // Update in-memory cache in place so returning to Home stays instant
+    const savedStory = mapStoryDoc(story.id, payload as Partial<FirestoreStory>);
+    if (cachedStoriesData) {
+      cachedStoriesData = [
+        savedStory,
+        ...cachedStoriesData.filter((s) => s.id !== story.id),
+      ].slice(0, STORIES_QUERY_LIMIT);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao salvar destaque:', err);
+    return false;
+  }
 }
 
 export async function deleteStoryInFirestore(storyId: string): Promise<boolean> {
   recordDeletedStoryId(storyId);
-  const ok = await mutateAppStateDoc('nutium_stories', (current) => {
-    const existing: FirestoreStory[] = Array.isArray(current.items)
-      ? (current.items as FirestoreStory[])
-      : [];
-    return { items: existing.filter((s) => s && s.id !== storyId) };
-  });
-  void mutateAppStateDoc('nutium_deleted_stories', (current) => {
-    const existing = Array.isArray(current.ids)
-      ? (current.ids as string[]).filter((x): x is string => typeof x === 'string')
-      : [];
-    return { ids: Array.from(new Set([...existing, storyId])).slice(-300) };
-  });
-  return ok;
+  if (cachedStoriesData) {
+    cachedStoriesData = cachedStoriesData.filter((s) => s.id !== storyId);
+  }
+  const user = await ensureFirebaseAuth();
+  if (!user) return false;
+  try {
+    logFirestoreWrite(`stories/${storyId} (delete)`);
+    await deleteDoc(doc(db, 'stories', storyId));
+    void mutateAppStateDoc('nutium_deleted_stories', (current) => {
+      const existing = Array.isArray(current.ids)
+        ? (current.ids as string[]).filter((x): x is string => typeof x === 'string')
+        : [];
+      return { ids: Array.from(new Set([...existing, storyId])).slice(-300) };
+    });
+    return true;
+  } catch (err) {
+    console.warn('[Traditio Firestore] Erro ao apagar destaque:', err);
+    return false;
+  }
 }
 
 export function buildDmDocId(citizenA: string, citizenB: string): string {
@@ -386,13 +715,9 @@ function sanitizeDmMessage(m: FirestoreDmMessage): FirestoreDmMessage {
 }
 
 /**
- * Real-time subscription to all 1-on-1 Nutium DM threads involving `myCitizenId`.
- * Stored inside `app_state/nutium_dm__*` so existing Firestore rules allow read/write immediately.
- */
-/**
  * Real-time subscription to ONLY the 1-on-1 Nutium DM threads involving `myCitizenId`.
  * Uses a single-field `array-contains` query (auto-indexed by Firestore, no composite index needed)
- * so we never download unrelated heavy `app_state` docs (stories, parties, other users' DMs).
+ * so we never download unrelated heavy `app_state` docs (parties, other users' DMs, etc.).
  */
 export function subscribeToUserDms(
   myCitizenId: string,
@@ -402,10 +727,12 @@ export function subscribeToUserDms(
   const dmQuery = query(
     collection(db, 'app_state'),
     where('participants', 'array-contains', cleanMe),
+    limit(DMS_QUERY_LIMIT),
   );
   return onSnapshot(
     dmQuery,
     (snapshot) => {
+      logFirestoreRead('app_state (dms snapshot)', snapshot.docChanges().length || snapshot.size);
       const threads: FirestoreDmThread[] = [];
       snapshot.docs.forEach((d) => {
         if (!d.id.startsWith('nutium_dm__')) return;
@@ -473,6 +800,8 @@ export async function sendDmMessagesToFirestore(
   const sanitizedNew = newMessages.map(sanitizeDmMessage);
 
   try {
+    logFirestoreRead(`app_state/${docId} (dm send tx)`);
+    logFirestoreWrite(`app_state/${docId} (dm send tx)`);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       const existing: FirestoreDmMessage[] =
@@ -544,6 +873,8 @@ export async function markDmThreadReadInFirestore(
   const docId = buildDmDocId(cleanMe, cleanOther);
   const ref = doc(db, 'app_state', docId);
   try {
+    logFirestoreRead(`app_state/${docId} (dm send tx)`);
+    logFirestoreWrite(`app_state/${docId} (dm send tx)`);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists()) return;
@@ -562,20 +893,22 @@ export async function markDmThreadReadInFirestore(
             : max,
         0,
       );
-      const nextWatermark = Math.max(
-        existingLastRead[cleanMe] ?? 0,
-        readTimestamp,
-        maxIncomingTs,
+      const prevWatermark = existingLastRead[cleanMe] ?? 0;
+      const hasUnreadIncomingFlag = existing.some(
+        (m) => String(m.senderCitizenId || '').trim() !== cleanMe && !m.read,
       );
-      let changed = nextWatermark > (existingLastRead[cleanMe] ?? 0);
+      // Guard: abort with ZERO writes if all incoming messages are already covered by watermark & read flag
+      if (!hasUnreadIncomingFlag && prevWatermark >= maxIncomingTs) {
+        return;
+      }
+      const nextWatermark = Math.max(prevWatermark, readTimestamp, maxIncomingTs);
       const updated = existing.map((m) => {
         if (String(m.senderCitizenId || '').trim() !== cleanMe && !m.read) {
-          changed = true;
           return sanitizeDmMessage({ ...m, read: true });
         }
         return sanitizeDmMessage(m);
       });
-      if (!changed) return;
+      logFirestoreWrite(`app_state/${docId} (markRead)`);
       tx.set(
         ref,
         {
@@ -615,6 +948,7 @@ export function subscribeToFollowGraph(
   return onSnapshot(
     doc(db, 'app_state', 'nutium_follows'),
     (snap) => {
+      logFirestoreRead('app_state/nutium_follows (snapshot)');
       if (!snap.exists()) {
         onGraph({});
         return;
@@ -640,19 +974,26 @@ export async function saveUserFollowingToFirestore(
   followingIds: string[],
 ): Promise<boolean> {
   if (!followerCitizenId) return false;
+  const deduped = Array.from(new Set(followingIds)).sort();
+  const sig = stableSerialize(deduped);
+  if (sig && lastFollowListSig.get(followerCitizenId) === sig) {
+    return true;
+  }
   const user = await ensureFirebaseAuth();
   if (!user) return false;
   try {
+    logFirestoreWrite(`app_state/nutium_follows (${followerCitizenId})`);
     await setDoc(
       doc(db, 'app_state', 'nutium_follows'),
       {
         map: {
-          [followerCitizenId]: Array.from(new Set(followingIds)),
+          [followerCitizenId]: deduped,
         },
         updatedAt: Date.now(),
       },
       { merge: true },
     );
+    if (sig) lastFollowListSig.set(followerCitizenId, sig);
     return true;
   } catch (err) {
     console.warn('[Traditio Firestore] Erro ao salvar seguidores:', err);
@@ -667,17 +1008,26 @@ export async function syncUserProfileToFirestore(profile: {
 }): Promise<void> {
   const user = await ensureFirebaseAuth();
   if (!user) return;
+  const payload = {
+    fullName: profile.fullName || profile.nutiumUsername || 'Usuário',
+    nutiumUsername: profile.nutiumUsername || '',
+    bio: profile.bio || '',
+  };
+  const sig = stableSerialize(payload);
+  if (sig && lastUserProfileSig.get(user.uid) === sig) {
+    return;
+  }
   try {
+    logFirestoreWrite(`users/${user.uid} (profile)`);
     await setDoc(
       doc(db, 'users', user.uid),
       {
-        fullName: profile.fullName || profile.nutiumUsername || 'Usuário',
-        nutiumUsername: profile.nutiumUsername || '',
-        bio: profile.bio || '',
+        ...payload,
         updatedAt: Date.now(),
       },
       { merge: true },
     );
+    if (sig) lastUserProfileSig.set(user.uid, sig);
   } catch (err) {
     console.warn('[Traditio Firestore] Erro ao sincronizar perfil:', err);
   }

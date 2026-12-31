@@ -16151,3 +16151,20 @@ button {
   background-color: #ebf3ff;
   box-shadow: 0 0 0 3px rgba(36, 99, 235, 0.22);
 }
+
+/* Muted / grayed-out apps in Apps Panel (Consultatio & Tradutor) */
+.app-card--muted {
+  background-color: #eceff4;
+  border-color: #cfd5df;
+  filter: grayscale(1);
+  opacity: 0.68;
+}
+
+.app-card--muted .app-card-label {
+  color: #6b7280;
+}
+
+.guest-nav-circle--muted {
+  filter: grayscale(1);
+  opacity: 0.68;
+}

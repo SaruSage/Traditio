@@ -16,7 +16,10 @@ import {
   type TraditioSession,
 } from './utils/sessionStorage';
 import { loadManagedUsers, syncSessionToRegistry, updateManagedUser } from './utils/adminStore';
-import { startTraditioFirestoreSync } from './services/traditioFirestore';
+import {
+  startTraditioFirestoreSync,
+  TRADITIO_CLOUD_SYNC_EVENT,
+} from './services/traditioFirestore';
 import { setSystemThemeColor, TRADITIO_BLUE } from './utils/systemThemeColor';
 
 type Screen = 'welcome' | 'create-account' | 'login' | 'guest-home' | 'user-home';
@@ -99,9 +102,20 @@ export function App() {
   }, [screen]);
 
   useEffect(() => {
-    return startTraditioFirestoreSync(() => {
-      setSession(loadSession());
-    });
+    const handleSync = () => {
+      const latest = loadSession();
+      setSession(latest);
+      // If the active user was permanently deleted by the ADM, kick them back to welcome immediately
+      if (!latest && screenRef.current === 'user-home') {
+        setScreen('welcome');
+      }
+    };
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleSync);
+    const stopSync = startTraditioFirestoreSync(handleSync);
+    return () => {
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, handleSync);
+      stopSync();
+    };
   }, []);
 
   function handleAccountCreated(newSession: TraditioSession) {
