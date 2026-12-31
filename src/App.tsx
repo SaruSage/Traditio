@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WelcomeScreen } from './pages/WelcomeScreen';
 import { CreateAccountScreen } from './pages/CreateAccountScreen';
 import { LoginScreen } from './pages/LoginScreen';
@@ -46,6 +46,59 @@ export function App() {
     }
     return 'welcome';
   });
+
+  const screenRef = useRef<Screen>(screen);
+  const guestBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const isPoppingHistoryRef = useRef(false);
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  // Bridge browser Back button / mobile swipe-back gesture to step back one screen inside Traditio
+  useEffect(() => {
+    try {
+      window.history.replaceState({ traditioScreen: screenRef.current }, '');
+    } catch {
+      // Ignore history API errors
+    }
+
+    const handlePopState = () => {
+      if (guestBackHandlerRef.current && guestBackHandlerRef.current()) {
+        return;
+      }
+
+      isPoppingHistoryRef.current = true;
+      const cur = screenRef.current;
+      if (cur === 'create-account') {
+        setScreen('login');
+      } else if (cur === 'login' || cur === 'guest-home') {
+        setScreen('welcome');
+      } else if (cur === 'user-home') {
+        // Stay safely inside user-home instead of exiting the site abruptly
+        try {
+          window.history.pushState({ traditioScreen: 'user-home' }, '');
+        } catch {}
+      }
+      window.setTimeout(() => {
+        isPoppingHistoryRef.current = false;
+      }, 60);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (isPoppingHistoryRef.current) return;
+    if (screen !== 'welcome') {
+      try {
+        window.history.pushState({ traditioScreen: screen }, '');
+      } catch {
+        // Ignore history API errors
+      }
+    }
+  }, [screen]);
 
   useEffect(() => {
     if (screen === 'welcome' || screen === 'create-account' || screen === 'login') {
@@ -136,7 +189,10 @@ export function App() {
           initialQuickApps={GUEST_QUICK_APPS}
           availableApps={GUEST_AVAILABLE_APPS}
           userProfile={undefined}
-          onBackToWelcome={() => setScreen('welcome')}
+          onBackToWelcome={() => setScreen('login')}
+          registerBackHandler={(fn) => {
+            guestBackHandlerRef.current = fn;
+          }}
         />
       )}
       {screen === 'user-home' && (() => {
@@ -186,6 +242,9 @@ export function App() {
           onQuickAppsSaved={handleQuickAppsSaved}
           onBackToWelcome={handleExitFromUserHome}
           onExitKeepLoggedIn={handleCloseAppKeepLoggedIn}
+          registerBackHandler={(fn) => {
+            guestBackHandlerRef.current = fn;
+          }}
         />
         );
       })()}

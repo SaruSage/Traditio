@@ -282,9 +282,6 @@ export function MemorialHub({
             onChange={handlePhotosPicked}
           />
           <h2 className="memorial-title">Vamos criar Memórias</h2>
-          <p className="memorial-desc">
-            Compartilhe fotos dos momentos da tradição com todos os participantes!
-          </p>
 
           <div className="memorial-tiles">
             <button

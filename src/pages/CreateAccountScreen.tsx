@@ -46,7 +46,6 @@ function ProfileCameraOutlineIcon() {
 
 export function CreateAccountScreen({
   onBackToWelcome,
-  onContinueWithoutLogin,
   onGoToLogin,
   onAccountCreated,
 }: CreateAccountScreenProps) {
@@ -69,6 +68,17 @@ export function CreateAccountScreen({
   const fallbackCameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const screenRef = useRef<HTMLElement | null>(null);
+  const sheetRef = useRef<HTMLElement | null>(null);
+
+  function scrollToTopPreview() {
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.documentElement.scrollTo?.({ top: 0, behavior: 'smooth' });
+      screenRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      sheetRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   function stopCameraStream() {
     if (streamRef.current) {
@@ -132,6 +142,7 @@ export function CreateAccountScreen({
       ctx.drawImage(video, sx, sy, size, size, 0, 0, outSize, outSize);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
       setPhotoUrl(dataUrl);
+      scrollToTopPreview();
     }
     stopCameraStream();
     setIsPhotoModalOpen(false);
@@ -146,6 +157,7 @@ export function CreateAccountScreen({
         setPhotoUrl(dataUrl);
         stopCameraStream();
         setIsPhotoModalOpen(false);
+        scrollToTopPreview();
       }
     });
   }
@@ -214,7 +226,7 @@ export function CreateAccountScreen({
   }
 
   return (
-    <main className="signup-screen">
+    <main ref={screenRef} className="signup-screen">
       <input
         ref={galleryInputRef}
         type="file"
@@ -317,16 +329,22 @@ export function CreateAccountScreen({
         </div>
       )}
 
-      {/* Top Header */}
-      <header className="guest-header signup-header">
-        <button
-          type="button"
-          className="guest-brand"
-          onClick={onBackToWelcome}
-          aria-label="Voltar para a tela inicial"
-        >
-          TRADITIO
-        </button>
+      {/* Top Header — clicar em qualquer ponto da faixa azul superior retorna para a tela de login */}
+      <header
+        className="guest-header signup-header"
+        onClick={onGoToLogin ?? onBackToWelcome}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            (onGoToLogin ?? onBackToWelcome)();
+          }
+        }}
+        aria-label="Voltar para a tela de login"
+        style={{ cursor: 'pointer' }}
+      >
+        <span className="guest-brand">TRADITIO</span>
 
         <div className="guest-sun-btn" aria-hidden="true">
           <svg
@@ -377,7 +395,7 @@ export function CreateAccountScreen({
       </header>
 
       {/* White Rounded Form Sheet */}
-      <section className="signup-sheet">
+      <section ref={sheetRef} className="signup-sheet">
         <div className="signup-title-row">
           <button
             type="button"
@@ -542,27 +560,8 @@ export function CreateAccountScreen({
               <span>PERFIL</span>
             </button>
 
-            {onGoToLogin && (
-              <button
-                type="button"
-                className="signup-skip-link"
-                style={{ fontWeight: 700, textDecoration: 'underline' }}
-                onClick={onGoToLogin}
-              >
-                Já tem uma conta? Fazer login
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="signup-skip-link"
-              onClick={onContinueWithoutLogin}
-            >
-              Seguir sem login
-            </button>
-
             <button type="submit" className="signup-submit-btn">
-              CRIAR CONTA
+              CADASTRAR E ENTRAR
             </button>
           </div>
         </form>

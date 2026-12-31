@@ -7,7 +7,7 @@
   --color-nav-accent: #6e7eda;
   --color-pill-bg: rgba(255, 255, 255, 0.16);
   --color-pill-bg-hover: rgba(255, 255, 255, 0.24);
-  --app-header-height: 100px;
+  --app-header-height: 76px;
   --font-title: 'Krona One', sans-serif;
   --font-body: 'Koulen', sans-serif;
   --font-notice: 'Kufam', sans-serif;
@@ -322,7 +322,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 22px 10px;
+  padding: 6px 20px 6px;
   position: relative;
   z-index: 10;
   flex-shrink: 0;
@@ -341,8 +341,8 @@ button {
 }
 
 .guest-sun-btn {
-  width: 78px;
-  height: 66px;
+  width: 66px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -378,19 +378,18 @@ button {
   animation: sunSpin1s 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Notice area */
+/* Notice area — fixed, non-scrollable home layout so carousel, controls & memorial never shift */
 .guest-content {
   flex: 1;
   min-height: 0;
-  padding: 2px 20px calc(106px + max(env(safe-area-inset-bottom, 0px), 14px));
+  padding: 8px 18px calc(102px + max(env(safe-area-inset-bottom, 0px), 24px));
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: space-evenly;
-  gap: 8px;
+  justify-content: center;
+  gap: clamp(10px, 1.8dvh, 18px);
   position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .guest-notice-wrapper {
@@ -489,7 +488,7 @@ button {
 
 /* Bottom White Sheet & Expandable Apps Drawer */
 .apps-sheet {
-  --dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), 14px);
+  --dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
   position: absolute;
   left: 0;
   right: 0;
@@ -502,8 +501,8 @@ button {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  /* Collapsed: slide down so the quick-access bar stays cleanly above Android 3-button & gesture bars */
-  transform: translateY(calc(100% - 90px - var(--dock-safe-bottom)));
+  /* Collapsed: slide down so the quick-access bar stays cleanly above Android 3-button, gesture bar & fullscreen edge */
+  transform: translateY(calc(100% - 88px - var(--dock-safe-bottom)));
   transition: transform 0.5s cubic-bezier(0.32, 0.72, 0.24, 1);
   overflow: hidden;
 }
@@ -515,9 +514,9 @@ button {
 
 .guest-bottom-bar {
   width: 100%;
-  min-height: calc(90px + var(--dock-safe-bottom));
+  min-height: calc(88px + var(--dock-safe-bottom));
   background-color: var(--color-white);
-  padding: 10px 14px calc(12px + var(--dock-safe-bottom));
+  padding: 10px 14px calc(10px + var(--dock-safe-bottom));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -592,7 +591,7 @@ button {
 .apps-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 19px calc(var(--app-header-height) + 20px + env(safe-area-inset-bottom));
+  padding: 12px 19px calc(var(--app-header-height) + 46px + max(env(safe-area-inset-bottom, 0px), 24px));
   display: flex;
   flex-direction: column;
   gap: 13px;
@@ -5358,7 +5357,7 @@ button {
 .profile-body {
   flex: 1;
   min-height: 0;
-  padding: clamp(6px, 1dvh, 12px) 20px calc(clamp(12px, 1.8dvh, 18px) + env(safe-area-inset-bottom));
+  padding: clamp(6px, 1dvh, 12px) 20px calc(24px + max(env(safe-area-inset-bottom, 0px), 20px));
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
@@ -6823,7 +6822,7 @@ button {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 6px 10px 16px;
+  padding: 6px 10px calc(36px + max(env(safe-area-inset-bottom, 0px), 24px));
 }
 
 .settings-section-title {
@@ -12165,9 +12164,11 @@ button {
 
 .guest-content {
   justify-content: center;
-  gap: 8px;
-  padding-top: 8px;
-  padding-bottom: calc(114px + env(safe-area-inset-bottom));
+  gap: clamp(10px, 1.8dvh, 16px);
+  padding-top: 10px;
+  padding-bottom: calc(106px + max(env(safe-area-inset-bottom, 0px), 24px));
+  overflow: hidden;
+  touch-action: none;
 }
 
 /* =========================================
@@ -12175,21 +12176,23 @@ button {
    ========================================= */
 
 .home-carousel-wrap {
-  width: calc(100% + 44px);
-  margin-left: -22px;
-  margin-right: -22px;
-  overflow: hidden;
+  width: calc(100% + 36px);
+  margin-left: -18px;
+  margin-right: -18px;
+  padding: 4px 0 2px;
+  overflow: visible;
   flex-shrink: 0;
 }
 
 .home-carousel-track {
   display: flex;
   gap: 14px;
-  padding: 4px 2.5%;
+  padding: 6px 2.5%;
   overflow-x: auto;
+  overflow-y: visible;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  touch-action: pan-y;
+  touch-action: pan-x;
   cursor: grab;
   user-select: none;
 }

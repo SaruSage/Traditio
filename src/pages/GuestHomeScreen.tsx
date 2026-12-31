@@ -35,6 +35,7 @@ interface GuestHomeScreenProps {
   onSessionSynced?: () => void;
   onProfileUpdated?: (updates: ProfileUpdates) => void;
   onQuickAppsSaved?: (apps: AppId[]) => void;
+  registerBackHandler?: (handler: (() => boolean) | null) => void;
 }
 
 type NoticeState = 'opening' | 'open' | 'closing' | 'closed';
@@ -106,6 +107,7 @@ export function GuestHomeScreen({
   onSessionSynced,
   onProfileUpdated,
   onQuickAppsSaved,
+  registerBackHandler,
 }: GuestHomeScreenProps) {
   const hasCitizenship = Boolean(userProfile?.registrationNumber?.trim());
   const useSunMenu = hasCitizenship || isAdmin;
@@ -160,6 +162,47 @@ export function GuestHomeScreen({
   useEffect(() => {
     setQuickSlots(initialQuickApps);
   }, [initialQuickApps]);
+
+  // Push a history entry when opening an internal app or expanding the apps drawer
+  const prevOpenAppRef = useRef(openApp);
+  const prevDrawerRef = useRef(isDrawerOpen);
+
+  useEffect(() => {
+    if (openApp && !prevOpenAppRef.current) {
+      try {
+        window.history.pushState({ traditioApp: openApp }, '');
+      } catch {}
+    }
+    prevOpenAppRef.current = openApp;
+  }, [openApp]);
+
+  useEffect(() => {
+    if (isDrawerOpen && !prevDrawerRef.current) {
+      try {
+        window.history.pushState({ traditioDrawer: true }, '');
+      } catch {}
+    }
+    prevDrawerRef.current = isDrawerOpen;
+  }, [isDrawerOpen]);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (openApp !== null) {
+        setNutiumTarget(null);
+        setNutiumDraftPhotos(null);
+        setOpenApp(null);
+        return true;
+      }
+      if (isDrawerOpen) {
+        setIsDrawerOpen(false);
+        setTriangleAngle((prev) => prev + 180);
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackHandler(null);
+  }, [registerBackHandler, openApp, isDrawerOpen]);
 
   // Dismiss welcome notice automatically once the user obtains citizenship (NR)
   useEffect(() => {
@@ -638,8 +681,12 @@ export function GuestHomeScreen({
         />
       ) : (
         <>
-          {/* Top Header */}
-      <header className="guest-header">
+          {/* Top Header — para visitantes sem login, tocar em toda a faixa azul superior volta ao login */}
+      <header
+        className="guest-header"
+        onClick={!userProfile && !userName && !isAdmin ? onBackToWelcome : undefined}
+        style={!userProfile && !userName && !isAdmin ? { cursor: 'pointer' } : undefined}
+      >
         {hasCitizenship ? (
           <span className="guest-brand">TRADITIO</span>
         ) : (
