@@ -21,9 +21,11 @@ import {
   getFeverMountedPiece,
   getFeverPieceAt,
   isFeverCheck,
+  isFeverPromotionSquare,
   type FeverPieceType,
   type FeverSquare,
 } from '../services/febrilChess';
+import { getChessMoveAnimationStyle, type ChessMoveAnimation } from '../utils/chessMoveAnimation';
 import { useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface ChessScreenProps {
@@ -112,6 +114,7 @@ function pieceName(piece: FeverPieceType): string {
 export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [room, setRoom] = useState<ChessRoom | null>(null);
+  const [moveAnimation, setMoveAnimation] = useState<ChessMoveAnimation | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState('');
   const [selectedMode, setSelectedMode] = useState<ChessMode>('classic');
@@ -132,6 +135,7 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
   const payoutAttemptRef = useRef<string | null>(null);
   const onBalanceUpdatedRef = useRef(onBalanceUpdated);
   const longPressTimerRef = useRef<number | null>(null);
+  const roomMoveCountRef = useRef<number | null>(null);
   const session = loadSession();
 
   useSystemThemeColor('#080d18');
@@ -142,9 +146,20 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
 
   useEffect(() => {
     if (!roomCode) return;
+    roomMoveCountRef.current = null;
+    setMoveAnimation(null);
     return subscribeToChessRoom(
       roomCode,
       (nextRoom) => {
+        if (
+          nextRoom &&
+          roomMoveCountRef.current !== null &&
+          nextRoom.moveCount > roomMoveCountRef.current &&
+          nextRoom.lastMove
+        ) {
+          setMoveAnimation({ id: nextRoom.moveCount, ...nextRoom.lastMove });
+        }
+        roomMoveCountRef.current = nextRoom?.moveCount ?? null;
         setRoom(nextRoom);
         if (!nextRoom) setError('Sala não encontrada. Confira o código e tente novamente.');
       },
@@ -394,7 +409,7 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
       const candidateMoves = feverLegalMoves.filter((move) => move.to === square);
       const move = candidateMoves.find((candidate) => !candidate.useFrenzy) ?? candidateMoves[0];
       if (!move || !selectedPiece.square) return;
-      if (selectedPiece.type === 'p' && (square.endsWith('14') || square.endsWith('1'))) {
+      if (isFeverPromotionSquare(selectedPiece, square)) {
         setFeverPromotion({
           pieceId: selectedPiece.id,
           from: selectedPiece.square,
@@ -571,7 +586,7 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
           <div className="chess-scoring-hint">
             <span>+5 por jogada • +20 por xeque • +120 por xeque-mate</span>
             <span>Capturas: peão +15 • torre +25 • cavalo +35 • bispo +45 • rainha +60</span>
-            <span>1 ponto = 1 S$, creditado ao fim da partida</span>
+            <span>Os pontos são creditados ao fim da partida.</span>
           </div>
 
           {room && (
@@ -633,11 +648,19 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
                           onClick={() => void handleFeverSquareClick(square)}
                           disabled={busy || room.status !== 'active' || !isMyTurn}
                         >
-                          {column === 0 && <span className="chess-rank-label">{rank}</span>}
-                          {row === 13 && <span className="chess-file-label">{FEVER_FILES[column]}</span>}
                           {redSquare && <span className="chess-red-marker" aria-hidden="true">✹</span>}
                           {piece && color && (
-                            <span className={`chess-piece chess-piece--${color}`}>
+                            <span
+                              key={moveAnimation?.to === square ? `move-${moveAnimation.id}` : 'piece'}
+                              className={[
+                                'chess-piece',
+                                `chess-piece--${color}`,
+                                moveAnimation?.to === square ? 'chess-piece--moving' : '',
+                              ].filter(Boolean).join(' ')}
+                              style={moveAnimation?.to === square
+                                ? getChessMoveAnimationStyle(moveAnimation.from, moveAnimation.to, FEVER_FILES)
+                                : undefined}
+                            >
                               {PIECES[color][piece.type]}
                             </span>
                           )}
@@ -711,10 +734,18 @@ export function ChessScreen({ onBack, onBalanceUpdated }: ChessScreenProps) {
                       onClick={() => handleSquareClick(square)}
                       disabled={busy || room.status !== 'active' || !isMyTurn}
                     >
-                      {column === 0 && <span className="chess-rank-label">{8 - row}</span>}
-                      {row === 7 && <span className="chess-file-label">{FILES[column]}</span>}
                       {piece && color && (
-                        <span className={`chess-piece chess-piece--${color}`}>
+                        <span
+                          key={moveAnimation?.to === square ? `move-${moveAnimation.id}` : 'piece'}
+                          className={[
+                            'chess-piece',
+                            `chess-piece--${color}`,
+                            moveAnimation?.to === square ? 'chess-piece--moving' : '',
+                          ].filter(Boolean).join(' ')}
+                          style={moveAnimation?.to === square
+                            ? getChessMoveAnimationStyle(moveAnimation.from, moveAnimation.to, FILES)
+                            : undefined}
+                        >
                           {PIECES[color][piece.type]}
                         </span>
                       )}

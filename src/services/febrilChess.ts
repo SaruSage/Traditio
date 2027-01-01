@@ -74,6 +74,13 @@ export function isFeverSquare(value: unknown): value is FeverSquare {
   return typeof value === 'string' && /^[a-j](?:1[0-4]|[1-9])$/.test(value);
 }
 
+export function isFeverPromotionSquare(
+  piece: Pick<FeverPiece, 'type' | 'color'>,
+  square: FeverSquare,
+): boolean {
+  return piece.type === 'p' && coordinates(square).rank === (piece.color === 'w' ? 14 : 1);
+}
+
 export function createFeverGame(): FeverGameState {
   const pieces: FeverPiece[] = [];
   const backRankFiles = Array.from({ length: 8 }, (_, index) => index + 1);
@@ -92,7 +99,7 @@ export function createFeverGame(): FeverGameState {
         mountedOn: null,
       });
     }
-    for (let file = 0; file < FILES.length; file += 1) {
+    for (const file of backRankFiles) {
       const square = makeSquare(file, pawnRank);
       if (!square) throw new Error('INVALID_FEBRIL_SETUP');
       pieces.push({
@@ -460,7 +467,7 @@ function applyMoveCore(
       piece.convertedPawnSquares = [...(piece.convertedPawnSquares ?? []), move.to];
     }
   }
-  if (piece.type === 'p' && (move.to.endsWith('14') || move.to.endsWith('1'))) {
+  if (isFeverPromotionSquare(piece, move.to)) {
     piece.type = promotion === 'k' ? 'q' : promotion;
   }
   return capturedTypes;
@@ -719,7 +726,7 @@ export function moveFeverPiece(
     (candidate) => candidate.to === to && candidate.useFrenzy === useFrenzy,
   );
   if (!move) throw new Error('ILLEGAL_MOVE');
-  const mustPromote = piece.type === 'p' && (to.endsWith('14') || to.endsWith('1'));
+  const mustPromote = isFeverPromotionSquare(piece, to);
   if (mustPromote && !['q', 'r', 'b', 'n'].includes(promotion)) {
     throw new Error('INVALID_PROMOTION');
   }

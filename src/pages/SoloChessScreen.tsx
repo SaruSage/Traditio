@@ -4,6 +4,7 @@ import { applyGameBankDeltaWithReceiptInFirestore } from '../services/traditioFi
 import { calculateChessMoveScore } from '../services/chessScoring';
 import { loadManagedUsers, updateManagedUser } from '../utils/adminStore';
 import { loadSession } from '../utils/sessionStorage';
+import { getChessMoveAnimationStyle, type ChessMoveAnimation } from '../utils/chessMoveAnimation';
 import { useSystemThemeColor } from '../utils/systemThemeColor';
 import {
   createFeverGame,
@@ -11,6 +12,7 @@ import {
   getFeverMountedPiece,
   getFeverPieceAt,
   isFeverCheck,
+  isFeverPromotionSquare,
   mountFeverPiece,
   moveFeverPiece,
   unmountFeverPiece,
@@ -179,9 +181,17 @@ function evaluateFeverState(state: FeverGameState, winner: FeverColor | null): n
   );
 }
 
-function chooseFeverTurn(state: FeverGameState): { state: FeverGameState; winner: FeverColor | null } | null {
+function chooseFeverTurn(state: FeverGameState): {
+  state: FeverGameState;
+  winner: FeverColor | null;
+  move: { from: FeverSquare; to: FeverSquare };
+} | null {
   let bestScore = -Infinity;
-  const bestChoices: Array<{ state: FeverGameState; winner: FeverColor | null }> = [];
+  const bestChoices: Array<{
+    state: FeverGameState;
+    winner: FeverColor | null;
+    move: { from: FeverSquare; to: FeverSquare };
+  }> = [];
   for (const actionState of getCpuActionStates(state)) {
     for (const piece of actionState.pieces) {
       if (piece.color !== 'b' || !piece.square || piece.mountedOn) continue;
@@ -200,9 +210,9 @@ function chooseFeverTurn(state: FeverGameState): { state: FeverGameState; winner
         if (score > bestScore) {
           bestScore = score;
           bestChoices.length = 0;
-          bestChoices.push({ state: result.state, winner: result.winner });
+          bestChoices.push({ state: result.state, winner: result.winner, move });
         } else if (score === bestScore) {
-          bestChoices.push({ state: result.state, winner: result.winner });
+          bestChoices.push({ state: result.state, winner: result.winner, move });
         }
       }
     }
@@ -233,6 +243,7 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
   const [payoutError, setPayoutError] = useState('');
   const [feverState, setFeverState] = useState<FeverGameState | null>(null);
   const [feverWinner, setFeverWinner] = useState<FeverColor | null>(null);
+  const [moveAnimation, setMoveAnimation] = useState<ChessMoveAnimation | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [selectedFeverId, setSelectedFeverId] = useState<string | null>(null);
   const [heldFeverId, setHeldFeverId] = useState<string | null>(null);
@@ -248,6 +259,7 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
   const [error, setError] = useState('');
   const longPressTimerRef = useRef<number | null>(null);
   const payoutAttemptRef = useRef<string | null>(null);
+  const moveAnimationIdRef = useRef(0);
   const game = useMemo(() => new Chess(fen), [fen]);
 
   useSystemThemeColor('#080d18');
@@ -264,6 +276,11 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
       const move = chooseClassicMove(cpuGame);
       if (move) {
         cpuGame.move(move);
+        setMoveAnimation({
+          id: ++moveAnimationIdRef.current,
+          from: move.from,
+          to: move.to,
+        });
         setFen(cpuGame.fen());
       }
       setCpuThinking(false);
@@ -286,6 +303,10 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
     const timer = window.setTimeout(() => {
       const choice = chooseFeverTurn(feverState);
       if (choice) {
+        setMoveAnimation({
+          id: ++moveAnimationIdRef.current,
+          ...choice.move,
+        });
         setFeverState(choice.state);
         setFeverWinner(choice.winner);
       } else {
@@ -409,6 +430,7 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
     payoutAttemptRef.current = null;
     setFeverState(mode === 'fever' ? createFeverGame() : null);
     setFeverWinner(null);
+    setMoveAnimation(null);
     setSelected(null);
     setSelectedFeverId(null);
     setHeldFeverId(null);
@@ -441,6 +463,11 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
     const nextGame = new Chess(fen);
     try {
       const move = nextGame.move({ from, to, promotion: promotionPiece });
+      setMoveAnimation({
+        id: ++moveAnimationIdRef.current,
+        from: move.from,
+        to: move.to,
+      });
       setSoloScore((score) => score + calculateChessMoveScore(
         move.captured ? [move.captured] : [],
         nextGame.isCheck(),
@@ -473,6 +500,11 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
         useFrenzy,
         'solo-local',
       );
+      setMoveAnimation({
+        id: ++moveAnimationIdRef.current,
+        from,
+        to,
+      });
       setSoloScore((score) => score + calculateChessMoveScore(
         result.capturedTypes,
         result.gaveCheck,
@@ -550,7 +582,7 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
       const availableMoves = feverLegalMoves.filter((move) => move.to === square);
       const move = availableMoves.find((candidate) => !candidate.useFrenzy) ?? availableMoves[0];
       if (!move) return;
-      if (piece.type === 'p' && (square.endsWith('14') || square.endsWith('1'))) {
+      if (isFeverPromotionSquare(piece, square)) {
         setFeverPromotion({
           pieceId: piece.id,
           from: piece.square,
@@ -651,10 +683,18 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
                       onClick={() => handleClassicSquareClick(square)}
                       disabled={!humanTurn || cpuThinking || gameFinished}
                     >
-                      {column === 0 && <span className="chess-rank-label">{8 - row}</span>}
-                      {row === 7 && <span className="chess-file-label">{FILES[column]}</span>}
                       {piece && (
-                        <span className={`chess-piece chess-piece--${piece.color}`}>
+                        <span
+                          key={moveAnimation?.to === square ? `move-${moveAnimation.id}` : 'piece'}
+                          className={[
+                            'chess-piece',
+                            `chess-piece--${piece.color}`,
+                            moveAnimation?.to === square ? 'chess-piece--moving' : '',
+                          ].filter(Boolean).join(' ')}
+                          style={moveAnimation?.to === square
+                            ? getChessMoveAnimationStyle(moveAnimation.from, moveAnimation.to, FILES)
+                            : undefined}
+                        >
                           {PIECES[piece.color][piece.type]}
                         </span>
                       )}
@@ -708,11 +748,19 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
                       onClick={() => handleFeverSquareClick(square)}
                       disabled={!humanTurn || cpuThinking || gameFinished}
                     >
-                      {column === 0 && <span className="chess-rank-label">{rank}</span>}
-                      {row === 13 && <span className="chess-file-label">{FEVER_FILES[column]}</span>}
                       {redSquare && <span className="chess-red-marker" aria-hidden="true">✹</span>}
                       {piece && (
-                        <span className={`chess-piece chess-piece--${piece.color}`}>
+                        <span
+                          key={moveAnimation?.to === square ? `move-${moveAnimation.id}` : 'piece'}
+                          className={[
+                            'chess-piece',
+                            `chess-piece--${piece.color}`,
+                            moveAnimation?.to === square ? 'chess-piece--moving' : '',
+                          ].filter(Boolean).join(' ')}
+                          style={moveAnimation?.to === square
+                            ? getChessMoveAnimationStyle(moveAnimation.from, moveAnimation.to, FEVER_FILES)
+                            : undefined}
+                        >
                           {PIECES[piece.color][piece.type]}
                         </span>
                       )}
@@ -775,7 +823,7 @@ export function SoloChessScreen({ onBack, onBalanceUpdated }: SoloChessScreenPro
           <SoloPlayerCard cpu={false} />
           <div className="chess-solo-score" aria-live="polite">
             <span>Sua pontuação</span>
-            <strong>{soloScore} pontos = S$ {soloScore.toFixed(2)}</strong>
+            <strong>{soloScore} pontos</strong>
           </div>
           {gameFinished && (
             <div
