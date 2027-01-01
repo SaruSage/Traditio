@@ -6,6 +6,8 @@ import { SnakeScreen } from './SnakeScreen';
 import { MemoryScreen } from './MemoryScreen';
 import { QuizScreen } from './QuizScreen';
 import { CompleteWordScreen } from './CompleteWordScreen';
+import { ChessScreen } from './ChessScreen';
+import { SoloChessScreen } from './SoloChessScreen';
 import { useSystemThemeColor } from '../utils/systemThemeColor';
 
 interface GamesScreenProps {
@@ -25,7 +27,10 @@ type GamesView =
   | 'cobrinha'
   | 'memoria'
   | 'quiz'
-  | 'complete-a-palavra';
+  | 'complete-a-palavra'
+  | 'solo-chess'
+  | 'friend-games'
+  | 'chess';
 
 interface ChaseRun {
   id: number;
@@ -342,6 +347,8 @@ export function GamesScreen({
               ? '#111318'
               : view === 'complete-a-palavra'
                 ? '#0d0a1a'
+                : view === 'solo-chess'
+                  ? '#080d18'
                 : view === 'slot'
                   ? '#0b0a14'
                   : '#060914',
@@ -488,6 +495,27 @@ export function GamesScreen({
     );
   }
 
+  if (view === 'chess') {
+    return (
+      <ChessScreen
+        onBack={() => setView('friend-games')}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
+  if (view === 'solo-chess') {
+    return (
+      <SoloChessScreen
+        onBack={() => {
+          setSelectedModeNotice(null);
+          setView('solo');
+        }}
+        onBalanceUpdated={onBalanceUpdated}
+      />
+    );
+  }
+
   return (
     <main className="games-screen" aria-label="Jogos — Arcade Traditio">
       {/* Neon LED Tube Header Sign "JOGOS" with dramatic short-circuit + intense sparks */}
@@ -564,7 +592,10 @@ export function GamesScreen({
             <button
               type="button"
               className="games-mode-btn games-mode-btn--pink"
-              onClick={() => setSelectedModeNotice('Modo Jogo com Amigo em desenvolvimento!')}
+              onClick={() => {
+                setSelectedModeNotice(null);
+                setView('friend-games');
+              }}
             >
               <span className="games-mode-corners" aria-hidden="true" />
               <span className="games-mode-icon">
@@ -619,7 +650,7 @@ export function GamesScreen({
             )}
           </div>
         </div>
-      ) : (
+      ) : view === 'solo' ? (
         <div className="games-content games-content--solo">
           <div className="games-solo-header-row">
             <span className="games-solo-badge">JOGO SOLO</span>
@@ -627,6 +658,22 @@ export function GamesScreen({
           </div>
 
           <nav className="games-solo-list" aria-label="Lista de jogos solo">
+            <button
+              type="button"
+              className="games-friend-chess-card games-solo-chess-card"
+              onClick={() => {
+                setSelectedModeNotice(null);
+                setView('solo-chess');
+              }}
+              aria-label="Jogar xadrez contra a CPU local"
+            >
+              <span className="games-friend-chess-icon" aria-hidden="true">♞</span>
+              <span className="games-friend-chess-copy">
+                <strong>XADREZ CONTRA CPU</strong>
+                <span>Clássico ou Sonho Febril • partida local</span>
+              </span>
+              <span className="games-friend-chess-arrow" aria-hidden="true">›</span>
+            </button>
             {SOLO_GAMES.map((game) => (
               <button
                 key={game.id}
@@ -676,6 +723,28 @@ export function GamesScreen({
             </div>
           )}
         </div>
+      ) : (
+        <div className="games-content games-content--solo">
+          <div className="games-solo-header-row">
+            <span className="games-solo-badge games-friend-badge">JOGO COM AMIGO</span>
+            <span className="games-solo-sub">2 PLAYERS • ESCOLHA UM JOGO</span>
+          </div>
+          <nav className="games-solo-list" aria-label="Lista de jogos com amigo">
+            <button
+              type="button"
+              className="games-friend-chess-card"
+              onClick={() => setView('chess')}
+              aria-label="Jogar xadrez com um amigo"
+            >
+              <span className="games-friend-chess-icon" aria-hidden="true">♞</span>
+              <span className="games-friend-chess-copy">
+                <strong>XADREZ</strong>
+                <span>Crie uma sala e convide seu amigo</span>
+              </span>
+              <span className="games-friend-chess-arrow" aria-hidden="true">›</span>
+            </button>
+          </nav>
+        </div>
       )}
 
       {/* Darker Neon Red Footer Button with Alternating Blinking Icons */}
@@ -684,17 +753,17 @@ export function GamesScreen({
           type="button"
           className="games-exit-btn"
           onClick={() => {
-            if (view === 'solo') {
+            if (view === 'solo' || view === 'friend-games') {
               setSelectedModeNotice(null);
               setView('hub');
             } else {
               onClose();
             }
           }}
-          aria-label={view === 'solo' ? 'Voltar para Jogos' : 'Sair de Jogos'}
+          aria-label={view === 'solo' || view === 'friend-games' ? 'Voltar para Jogos' : 'Sair de Jogos'}
         >
           <ExitDoorNeonIcon />
-          <span className="games-exit-label">{view === 'solo' ? 'VOLTAR' : 'SAIR'}</span>
+          <span className="games-exit-label">{view === 'solo' || view === 'friend-games' ? 'VOLTAR' : 'SAIR'}</span>
           <ExitDoorNeonIcon altPhase />
         </button>
       </footer>
