@@ -1,6 +1,11 @@
 import { jsPDF } from 'jspdf';
 import { mutateAppStateDoc, saveAppStateDoc } from '../services/traditioFirestore';
-import { getDeletedPostIds, getDeletedStoryIds } from '../services/nutiumFirestore';
+import {
+  fetchPostsOnce,
+  fetchStoriesOnce,
+  getDeletedPostIds,
+  getDeletedStoryIds,
+} from '../services/nutiumFirestore';
 
 export type MemorialPhotoSource = 'publicado' | 'destaque' | 'upload';
 
@@ -100,119 +105,136 @@ export async function loadMemorialPhotos(): Promise<MemorialPhoto[]> {
       };
       req.onerror = () => reject(req.error);
     });
-  } catch {
+  } catch (error) {
+    console.error('[Traditio Memorial] Falha ao carregar fotos:', error);
     return [];
   }
 }
 
 /**
- * Ensures EVERY photo from ALL users posted in Nutium `publicados` and `destaques`
- * is present in the Memorial DB unless the ADM explicitly excluded it, AND permanently
- * purges any Memorial photo whose source post or specific image was deleted.
+ * Imports Nutium public posts and stories into the Memorial without treating truncated
+ * local caches as evidence that an already archived photo was deleted.
  */
 export async function syncMemorialFromNutiumStorage(): Promise<void> {
   try {
     const excluded = loadExcludedIds();
     const deletedPosts = getDeletedPostIds();
+    const deletedStories = getDeletedStoryIds();
     const toUpsert: MemorialPhoto[] = [];
-    const validPostPhotoIds = new Set<string>();
-    const validStoryPhotoIds = new Set<string>();
-    let hasPostsCache = false;
-    let hasStoriesCache = false;
+    const [remotePosts, remoteStories] = await Promise.all([
+      fetchPostsOnce(),
+      fetchStoriesOnce(),
+    ]);
 
-    const rawPosts = window.localStorage.getItem(NUTIUM_POSTS_KEY);
-    if (rawPosts) {
-      const posts = JSON.parse(rawPosts) as {
-        id?: string;
-        authorName?: string;
-        images?: string[];
-        createdAt?: number;
-        deletedByGov?: boolean;
-      }[];
-      if (Array.isArray(posts)) {
-        hasPostsCache = true;
-        for (const p of posts) {
-          if (!p?.id || p.deletedByGov || deletedPosts.has(p.id) || !Array.isArray(p.images)) {
-            continue;
-          }
-          p.images.forEach((dataUrl, idx) => {
-            if (!dataUrl || !dataUrl.trim()) return;
-            const detId = `nutium-post-${p.id}-img-${idx}`;
-            if (excluded.has(detId)) return;
-            validPostPhotoIds.add(detId);
-            toUpsert.push({
-              id: detId,
-              dataUrl,
-              authorName: p.authorName?.trim() || 'Usuário',
-              source: 'publicado',
-              createdAt: (typeof p.createdAt === 'number' ? p.createdAt : Date.now()) + idx,
-            });
-          });
-        }
+    const localPosts = (() => {
+      try {
+        const raw = window.localStorage.getItem(NUTIUM_POSTS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed)
+          ? (parsed as {
+              id?: string;
+              authorName?: string;
+              images?: string[];
+              createdAt?: number;
+              deletedByGov?: boolean;
+            }[])
+          : [];
+      } catch (error) {
+        console.warn('[Traditio Memorial] Cache local de publicações inválido:', error);
+        return [];
       }
+    })();
+    const localStories = (() => {
+      try {
+        const raw = window.localStorage.getItem(NUTIUM_STORIES_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed)
+          ? (parsed as {
+              id?: string;
+              authorName?: string;
+              photos?: string[];
+              createdAt?: number;
+              deletedByGov?: boolean;
+            }[])
+          : [];
+      } catch (error) {
+        console.warn('[Traditio Memorial] Cache local de destaques inválido:', error);
+        return [];
+      }
+    })();
+
+    const postsById = new Map(
+      localPosts.filter((post) => post?.id).map((post) => [post.id!, post]),
+    );
+    remotePosts.forEach((post) => {
+      const localPost = postsById.get(post.id);
+      postsById.set(post.id, { ...post, deletedByGov: localPost?.deletedByGov });
+    });
+    for (const post of postsById.values()) {
+      if (
+        !post.id ||
+        post.deletedByGov ||
+        deletedPosts.has(post.id) ||
+        !Array.isArray(post.images)
+      ) {
+        continue;
+      }
+      post.images.forEach((dataUrl, idx) => {
+        if (!dataUrl || !dataUrl.trim()) return;
+        const id = `nutium-post-${post.id}-img-${idx}`;
+        if (excluded.has(id)) return;
+        toUpsert.push({
+          id,
+          dataUrl,
+          authorName: post.authorName?.trim() || 'Usuário',
+          source: 'publicado',
+          createdAt: (typeof post.createdAt === 'number' ? post.createdAt : Date.now()) + idx,
+        });
+      });
     }
 
-    const rawStories = window.localStorage.getItem(NUTIUM_STORIES_KEY);
-    if (rawStories) {
-      const deletedStories = getDeletedStoryIds();
-      const stories = JSON.parse(rawStories) as {
-        id?: string;
-        authorName?: string;
-        photos?: string[];
-        createdAt?: number;
-        deletedByGov?: boolean;
-      }[];
-      if (Array.isArray(stories)) {
-        hasStoriesCache = true;
-        for (const s of stories) {
-          if (!s?.id || s.deletedByGov || deletedStories.has(s.id) || !Array.isArray(s.photos)) {
-            continue;
-          }
-          s.photos.forEach((dataUrl, idx) => {
-            if (!dataUrl || !dataUrl.trim()) return;
-            const detId = `nutium-story-${s.id}-img-${idx}`;
-            if (excluded.has(detId)) return;
-            validStoryPhotoIds.add(detId);
-            toUpsert.push({
-              id: detId,
-              dataUrl,
-              authorName: s.authorName?.trim() || 'Usuário',
-              source: 'destaque',
-              createdAt: (typeof s.createdAt === 'number' ? s.createdAt : Date.now()) + idx,
-            });
-          });
-        }
+    const storiesById = new Map(
+      localStories.filter((story) => story?.id).map((story) => [story.id!, story]),
+    );
+    remoteStories.forEach((story) => {
+      const localStory = storiesById.get(story.id);
+      storiesById.set(story.id, { ...story, deletedByGov: localStory?.deletedByGov });
+    });
+    for (const story of storiesById.values()) {
+      if (
+        !story.id ||
+        story.deletedByGov ||
+        deletedStories.has(story.id) ||
+        !Array.isArray(story.photos)
+      ) {
+        continue;
       }
+      story.photos.forEach((dataUrl, idx) => {
+        if (!dataUrl || !dataUrl.trim()) return;
+        const id = `nutium-story-${story.id}-img-${idx}`;
+        if (excluded.has(id)) return;
+        toUpsert.push({
+          id,
+          dataUrl,
+          authorName: story.authorName?.trim() || 'Usuário',
+          source: 'destaque',
+          createdAt: (typeof story.createdAt === 'number' ? story.createdAt : Date.now()) + idx,
+        });
+      });
     }
 
     const db = await openMemorialDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const getAllReq = store.getAll();
-      getAllReq.onsuccess = () => {
-        const existing = (getAllReq.result as MemorialPhoto[]) ?? [];
-        for (const item of existing) {
-          if (!item?.id) continue;
-          if (hasPostsCache && item.id.startsWith('nutium-post-') && !validPostPhotoIds.has(item.id)) {
-            store.delete(item.id);
-          } else if (
-            hasStoriesCache &&
-            item.id.startsWith('nutium-story-') &&
-            !validStoryPhotoIds.has(item.id)
-          ) {
-            store.delete(item.id);
-          }
-        }
-        for (const item of toUpsert) {
-          store.put(item);
-        }
-      };
+      for (const item of toUpsert) store.put(item);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-  } catch {
-    // Ignore sync errors
+  } catch (error) {
+    console.error('[Traditio Memorial] Falha ao sincronizar mídias do Nutium:', error);
   }
 }
 

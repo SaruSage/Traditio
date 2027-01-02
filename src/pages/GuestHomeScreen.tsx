@@ -38,6 +38,8 @@ const ResPublicaScreen = lazy(() =>
   import('./ResPublicaScreen').then((m) => ({ default: m.ResPublicaScreen })),
 );
 import { isPrimeMinisterRole } from '../utils/parliamentStore';
+import { isMemorialClosed, MEMORIAL_UPDATED_EVENT } from '../utils/memorialStore';
+import { TRADITIO_CLOUD_SYNC_EVENT } from '../services/traditioFirestore';
 import { loadSession, type ProfileUpdates } from '../utils/sessionStorage';
 import { TRADITIO_BLUE, useSystemThemeColor } from '../utils/systemThemeColor';
 import { ensureFirebaseAuth } from '../lib/firebase';
@@ -166,6 +168,20 @@ export function GuestHomeScreen({
   const [nutiumDraftPhotos, setNutiumDraftPhotos] = useState<string[] | null>(null);
   const [unreadNutiumCount, setUnreadNutiumCount] = useState<number>(0);
   const [activeComingSoon, setActiveComingSoon] = useState<boolean>(false);
+  const [memorialClosed, setMemorialClosed] = useState<boolean>(() => isMemorialClosed());
+
+  useEffect(() => {
+    const refreshMemorial = () => setMemorialClosed(isMemorialClosed());
+    refreshMemorial();
+    window.addEventListener(MEMORIAL_UPDATED_EVENT, refreshMemorial);
+    window.addEventListener(TRADITIO_CLOUD_SYNC_EVENT, refreshMemorial);
+    window.addEventListener('storage', refreshMemorial);
+    return () => {
+      window.removeEventListener(MEMORIAL_UPDATED_EVENT, refreshMemorial);
+      window.removeEventListener(TRADITIO_CLOUD_SYNC_EVENT, refreshMemorial);
+      window.removeEventListener('storage', refreshMemorial);
+    };
+  }, []);
 
   // Live count of unread incoming Nutium DM messages for the logged-in citizen
   const activeSessionSnapshot = loadSession();
@@ -1013,34 +1029,36 @@ export function GuestHomeScreen({
           </div>
         )}
 
-        <HomeFeedCarousel
-          isLoggedIn={Boolean(userProfile || userName || isAdmin)}
-          speedSeconds={carouselSpeedSec}
-          autoPlay={carouselAutoPlay}
-          onToggleAutoPlay={() => {
-            setCarouselAutoPlay((prev) => {
-              const next = !prev;
-              try {
-                window.localStorage.setItem(
-                  CAROUSEL_AUTOPLAY_STORAGE_KEY,
-                  next ? 'true' : 'false',
-                );
-              } catch {
-                // Ignore storage errors
-              }
-              return next;
-            });
-          }}
-          onOpenItem={(item: HomeCarouselItem, action) => {
-            if (!userProfile && !userName && !isAdmin) return;
-            setNutiumTarget({
-              type: item.kind,
-              id: item.id,
-              action,
-            });
-            handleLaunchApp('nutium');
-          }}
-        />
+        {!(memorialClosed && Boolean(userProfile || userName || isAdmin)) && (
+          <HomeFeedCarousel
+            isLoggedIn={Boolean(userProfile || userName || isAdmin)}
+            speedSeconds={carouselSpeedSec}
+            autoPlay={carouselAutoPlay}
+            onToggleAutoPlay={() => {
+              setCarouselAutoPlay((prev) => {
+                const next = !prev;
+                try {
+                  window.localStorage.setItem(
+                    CAROUSEL_AUTOPLAY_STORAGE_KEY,
+                    next ? 'true' : 'false',
+                  );
+                } catch {
+                  // Ignore storage errors
+                }
+                return next;
+              });
+            }}
+            onOpenItem={(item: HomeCarouselItem, action) => {
+              if (!userProfile && !userName && !isAdmin) return;
+              setNutiumTarget({
+                type: item.kind,
+                id: item.id,
+                action,
+              });
+              handleLaunchApp('nutium');
+            }}
+          />
+        )}
 
         {Boolean(userProfile || userName || isAdmin) && (
           <MemorialHub

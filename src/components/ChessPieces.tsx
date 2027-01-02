@@ -71,7 +71,7 @@ export function ChessPieceSvg({ piece, className = '' }: ChessPieceSvgProps) {
       viewBox="0 0 45 45"
       className={`chess-piece-svg chess-piece-svg--${piece.color} ${className}`}
       aria-hidden="true"
-      draggable={false}
+      onDragStart={(event) => event.preventDefault()}
     >
       {piece.type === 'p' && (
         <g fill={fill} stroke={stroke} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
