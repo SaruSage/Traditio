@@ -25,10 +25,15 @@ export const BIRTH_YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1919 }, (_
   return { value: year, label: year };
 });
 
-export const TRADITION_YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1949 }, (_, i) => {
-  const year = String(CURRENT_YEAR - i);
-  return { value: year, label: year };
-});
+export const MIN_TRADITION_YEAR = 2014;
+
+export const TRADITION_YEAR_OPTIONS = Array.from(
+  { length: Math.max(1, CURRENT_YEAR - MIN_TRADITION_YEAR + 1) },
+  (_, i) => {
+    const year = String(CURRENT_YEAR - i);
+    return { value: year, label: year };
+  },
+);
 
 export function formatBirthDateDisplay(isoDate: string, fallback = '—'): string {
   if (!isoDate || !isoDate.includes('-')) return fallback;

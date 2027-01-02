@@ -6548,16 +6548,16 @@ button {
 .docs-requests-add-btn {
   width: 34px;
   height: 34px;
+  padding: 0;
   border-radius: 50%;
   border: 2px solid #6e7eda;
+  background-color: transparent;
   color: #6e7eda;
-  font-family: 'Kanit', sans-serif;
-  font-weight: 700;
-  font-size: 1.45rem;
-  line-height: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
   transition: transform 120ms ease, background-color 140ms ease;
 }
 
@@ -14800,6 +14800,140 @@ button {
   top: auto;
 }
 
+.games-amigo-badge {
+  color: #f472b6;
+  text-shadow: 0 0 10px rgba(244, 114, 182, 0.78);
+}
+
+.games-amigo-list {
+  gap: 8px;
+  padding: 4px 2px 8px;
+}
+
+.games-amigo-card-btn {
+  --card-border: #38bdf8;
+  --card-glow: rgba(56, 189, 248, 0.45);
+  --card-inner: rgba(56, 189, 248, 0.16);
+  --card-tint: rgba(56, 189, 248, 0.18);
+  --card-text-glow: rgba(56, 189, 248, 0.65);
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 1;
+  padding: 8px 18px 8px 14px;
+  border-radius: 18px;
+  border: 2.5px solid var(--card-border);
+  background:
+    radial-gradient(circle at 16% 50%, var(--card-tint) 0%, transparent 52%),
+    linear-gradient(135deg, rgba(11, 20, 42, 0.94) 0%, rgba(7, 13, 28, 0.97) 100%);
+  box-shadow:
+    0 0 14px var(--card-glow),
+    inset 0 0 18px var(--card-inner);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow: hidden;
+  transition: transform 110ms ease, filter 130ms ease, box-shadow 130ms ease;
+}
+
+.games-amigo-card-btn:hover {
+  filter: brightness(1.1);
+}
+
+.games-amigo-card-btn:active {
+  transform: scale(0.975);
+}
+
+.games-amigo-card-btn--gold {
+  --card-border: #f5b942;
+  --card-glow: rgba(245, 185, 66, 0.48);
+  --card-inner: rgba(245, 185, 66, 0.18);
+  --card-tint: rgba(245, 185, 66, 0.2);
+  --card-text-glow: rgba(251, 191, 36, 0.7);
+}
+
+.games-amigo-card-btn--red {
+  --card-border: #f4566a;
+  --card-glow: rgba(244, 86, 106, 0.5);
+  --card-inner: rgba(244, 86, 106, 0.18);
+  --card-tint: rgba(244, 86, 106, 0.2);
+  --card-text-glow: rgba(251, 113, 133, 0.72);
+}
+
+.games-amigo-card-btn--cyan {
+  --card-border: #22d3ee;
+  --card-glow: rgba(34, 211, 238, 0.52);
+  --card-inner: rgba(34, 211, 238, 0.18);
+  --card-tint: rgba(34, 211, 238, 0.2);
+  --card-text-glow: rgba(34, 211, 238, 0.75);
+}
+
+.games-amigo-card-btn--purple {
+  --card-border: #c084fc;
+  --card-glow: rgba(192, 132, 252, 0.52);
+  --card-inner: rgba(192, 132, 252, 0.2);
+  --card-tint: rgba(217, 70, 239, 0.2);
+  --card-text-glow: rgba(216, 180, 254, 0.75);
+}
+
+.games-amigo-card-btn--blue {
+  --card-border: #3b82f6;
+  --card-glow: rgba(59, 130, 246, 0.52);
+  --card-inner: rgba(59, 130, 246, 0.2);
+  --card-tint: rgba(59, 130, 246, 0.22);
+  --card-text-glow: rgba(96, 165, 250, 0.75);
+}
+
+.games-amigo-card-btn--yellow {
+  --card-border: #fde047;
+  --card-glow: rgba(253, 224, 71, 0.48);
+  --card-inner: rgba(253, 224, 71, 0.18);
+  --card-tint: rgba(253, 224, 71, 0.2);
+  --card-text-glow: rgba(254, 240, 138, 0.72);
+}
+
+.games-amigo-card-icon-wrap {
+  width: 24%;
+  max-width: 76px;
+  height: 86%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.games-amigo-card-icon {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px var(--card-glow));
+}
+
+.games-amigo-card-title {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.23rem, 5.61vw, 1.63rem);
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-align: left;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 12px var(--card-text-glow),
+    0 0 3px rgba(255, 255, 255, 0.45);
+}
+
 /* Darker Neon Red Exit Button with Alternating Blinking Icons */
 .games-footer {
   flex-shrink: 0;
@@ -14868,6 +15002,1081 @@ button {
 
 .games-exit-icon--alt {
   animation-delay: -0.7s;
+}
+
+/* =========================================
+   Chess Screen (Xadrez — 2 Players)
+   ========================================= */
+
+.chess-screen {
+  padding: 12px 0;
+  gap: 10px;
+}
+
+.chess-screen--match {
+  justify-content: space-between;
+  padding: 10px 0 max(env(safe-area-inset-bottom, 0px), 10px);
+}
+
+.chess-lobby-header {
+  width: 96%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.chess-back-pill {
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 2px solid rgba(244, 114, 182, 0.72);
+  background: rgba(34, 12, 38, 0.86);
+  color: #fce7f3;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.94rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.chess-lobby-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.chess-lobby-title {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.75rem;
+  letter-spacing: 0.12em;
+  color: #fde68a;
+  text-shadow: 0 0 14px rgba(245, 185, 66, 0.75);
+  line-height: 1.05;
+}
+
+.chess-lobby-sub {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  color: #f9a8d4;
+}
+
+.chess-header-spacer {
+  width: 88px;
+}
+
+.chess-lobby-body {
+  width: 95%;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 18px;
+  scrollbar-width: none;
+}
+
+.chess-lobby-body::-webkit-scrollbar {
+  display: none;
+}
+
+.chess-me-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 2px solid rgba(245, 185, 66, 0.55);
+  background: rgba(13, 21, 44, 0.9);
+}
+
+.chess-me-avatar,
+.chess-me-avatar-fallback {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid #f5b942;
+  flex-shrink: 0;
+}
+
+.chess-me-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: #fde68a;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.chess-me-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chess-me-label {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.chess-me-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.18rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chess-panel-card {
+  padding: 18px 16px;
+  border-radius: 18px;
+  border: 2px solid rgba(103, 232, 249, 0.42);
+  background: linear-gradient(155deg, rgba(11, 20, 42, 0.94), rgba(7, 13, 28, 0.97));
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chess-panel-title {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.22rem;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.chess-panel-subtitle {
+  margin: 6px 0 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: #e2e8f0;
+}
+
+.chess-choice-sub {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.74rem;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.chess-color-choice--febril {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chess-color-choice:has(.chess-choice-sub) {
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+}
+
+.chess-color-choice--febril.chess-color-choice--active {
+  border-color: #e879f9;
+  background: rgba(217, 70, 239, 0.22);
+  color: #fdf4ff;
+  box-shadow: 0 0 16px rgba(232, 121, 249, 0.45);
+}
+
+.chess-panel-desc {
+  margin: 0;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: rgba(226, 232, 240, 0.84);
+}
+
+.chess-color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chess-color-choice {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(148, 163, 184, 0.42);
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 100ms ease;
+}
+
+.chess-color-choice:active {
+  transform: scale(0.985);
+}
+
+.chess-color-choice--active {
+  border-color: #f5b942;
+  background: rgba(245, 185, 66, 0.22);
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(245, 185, 66, 0.4);
+}
+
+.chess-primary-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 2.5px solid #f5b942;
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.34), rgba(180, 120, 20, 0.38));
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 16px rgba(245, 185, 66, 0.42);
+  cursor: pointer;
+}
+
+.chess-primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chess-secondary-btn {
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid #38bdf8;
+  background: rgba(14, 48, 76, 0.88);
+  color: #e0f2fe;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.04rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.chess-secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chess-danger-btn {
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid #ef4444;
+  background: rgba(127, 29, 29, 0.78);
+  color: #fee2e2;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.04rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.chess-join-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chess-code-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(103, 232, 249, 0.58);
+  background: rgba(6, 12, 26, 0.94);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.chess-open-rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chess-open-room-item {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  background: rgba(24, 14, 38, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chess-open-room-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chess-open-room-avatar,
+.chess-open-room-fallback {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #f472b6;
+  flex-shrink: 0;
+}
+
+.chess-open-room-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2e1065;
+  color: #fbcfe8;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.chess-open-room-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chess-open-room-host {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chess-open-room-meta {
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.7rem;
+  color: #f9a8d4;
+}
+
+.chess-open-room-join {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(244, 114, 182, 0.25);
+  border: 1px solid #f472b6;
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.74rem;
+  flex-shrink: 0;
+}
+
+.chess-error-banner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #ef4444;
+  background: rgba(127, 29, 29, 0.65);
+  color: #fee2e2;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Waiting Room */
+.chess-waiting-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92%;
+  margin: 0 auto;
+}
+
+.chess-waiting-card {
+  width: 100%;
+  padding: 24px 18px;
+  border-radius: 20px;
+  border: 2px solid rgba(245, 185, 66, 0.65);
+  background: linear-gradient(160deg, rgba(11, 20, 42, 0.95), rgba(7, 13, 28, 0.98));
+  box-shadow: 0 0 24px rgba(245, 185, 66, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.chess-waiting-badge {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: #f472b6;
+}
+
+.chess-waiting-hint {
+  margin: 0;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.82rem;
+  color: rgba(226, 232, 240, 0.84);
+  line-height: 1.4;
+}
+
+.chess-big-code {
+  padding: 12px 26px;
+  border-radius: 14px;
+  border: 2px dashed #f5b942;
+  background: rgba(245, 185, 66, 0.12);
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 2.3rem;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: #fef08a;
+  text-shadow: 0 0 14px rgba(245, 185, 66, 0.7);
+}
+
+.chess-waiting-side {
+  margin: 0;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.chess-waiting-pulse {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chess-waiting-pulse span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #67e8f9;
+  animation: chessWaitDot 1.2s ease-in-out infinite;
+}
+
+.chess-waiting-pulse span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.chess-waiting-pulse span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes chessWaitDot {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* Match Layout */
+.chess-match-topbar {
+  width: 96%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.chess-room-chip {
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.06em;
+}
+
+.chess-status-chip {
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #f1f5f9;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+}
+
+.chess-status-chip--mine {
+  border-color: #f5b942;
+  background: rgba(245, 185, 66, 0.26);
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(245, 185, 66, 0.42);
+}
+
+.chess-topbar-action {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(239, 68, 68, 0.75);
+  background: rgba(127, 29, 29, 0.55);
+  color: #fee2e2;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.chess-match-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* Player Cards (above & below board) */
+.chess-player-card {
+  position: relative;
+  width: 96%;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 2px solid rgba(148, 163, 184, 0.42);
+  background: linear-gradient(135deg, rgba(11, 20, 42, 0.94), rgba(7, 13, 28, 0.98));
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-shrink: 0;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.chess-player-card--active {
+  border-color: #f5b942;
+  box-shadow: 0 0 16px rgba(245, 185, 66, 0.45), inset 0 0 14px rgba(245, 185, 66, 0.14);
+}
+
+.chess-player-card--check {
+  border-color: #ef4444;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.6), inset 0 0 14px rgba(239, 68, 68, 0.22);
+}
+
+.chess-player-avatar-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.chess-player-avatar,
+.chess-player-avatar-fallback {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid rgba(255, 255, 255, 0.5);
+  display: block;
+}
+
+.chess-player-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: #fde68a;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.chess-color-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid #0b142a;
+}
+
+.chess-color-dot--w {
+  background: #f8fafc;
+}
+
+.chess-color-dot--b {
+  background: #1e293b;
+  box-shadow: inset 0 0 0 2px #cbd5e1;
+}
+
+.chess-player-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chess-player-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chess-player-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 1.16rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chess-self-tag {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(56, 189, 248, 0.25);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  color: #7dd3fc;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+.chess-player-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chess-player-side-label {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: rgba(226, 232, 240, 0.86);
+}
+
+.chess-turn-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(245, 185, 66, 0.3);
+  color: #fef08a;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+}
+
+.chess-turn-pill--check {
+  background: rgba(239, 68, 68, 0.42);
+  color: #fee2e2;
+}
+
+.chess-player-score-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding-left: 10px;
+}
+
+.chess-player-score-label {
+  font-family: 'Kodchasan', sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: rgba(203, 213, 225, 0.86);
+}
+
+.chess-player-score-value {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 12px rgba(253, 224, 71, 0.52);
+}
+
+.chess-score-popup {
+  position: absolute;
+  right: 0;
+  top: -32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.98);
+  border: 2px solid #fde047;
+  color: #fef08a;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  animation: chessScoreFloat 2.3s ease-out forwards;
+}
+
+@keyframes chessScoreFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.95);
+  }
+}
+
+/* 96% Width Square Proportional Chessboard (and 10x14 for Sonho Febril) */
+.chess-board-frame {
+  width: 96%;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 14px;
+  border: 2px solid rgba(245, 185, 66, 0.7);
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  box-shadow:
+    0 0 22px rgba(245, 185, 66, 0.28),
+    0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.chess-board-frame--febril {
+  width: min(96%, calc(64dvh * 10 / 14));
+  aspect-ratio: 10 / 14;
+  border-color: rgba(232, 121, 249, 0.78);
+  box-shadow:
+    0 0 24px rgba(217, 70, 239, 0.34),
+    0 12px 28px rgba(0, 0, 0, 0.58);
+}
+
+.chess-board-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 10px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chess-square {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chess-square--light {
+  background-color: #e8dcc4;
+}
+
+.chess-square--dark {
+  background-color: #6b849b;
+}
+
+.chess-square--last.chess-square--light {
+  background-color: #f4df8d;
+}
+
+.chess-square--last.chess-square--dark {
+  background-color: #b5a755;
+}
+
+.chess-square--selected {
+  background-color: #f5b942 !important;
+  box-shadow: inset 0 0 0 2.5px #fef08a;
+}
+
+.chess-square--check {
+  background: radial-gradient(circle, #ef4444 20%, #b91c1c 85%) !important;
+}
+
+.chess-coord {
+  position: absolute;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.56rem;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.chess-square--light .chess-coord {
+  color: #475569;
+}
+
+.chess-square--dark .chess-coord {
+  color: #f1f5f9;
+}
+
+.chess-coord--rank {
+  top: 2px;
+  left: 3px;
+}
+
+.chess-coord--file {
+  bottom: 2px;
+  right: 3px;
+}
+
+.chess-piece-holder {
+  width: 88%;
+  height: 88%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.chess-piece-holder--vanish {
+  animation: chessPieceVanish 200ms ease-in forwards;
+}
+
+.chess-piece-holder--eject {
+  animation: chessPieceEject 420ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+@keyframes chessPieceVanish {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+
+@keyframes chessPieceEject {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.chess-piece-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 2.5px rgba(0, 0, 0, 0.42));
+}
+
+.chess-legal-dot {
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.42);
+  box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.72);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.chess-legal-capture {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 3.5px solid rgba(239, 68, 68, 0.9);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.chess-legal-mount {
+  position: absolute;
+  inset: 5%;
+  border-radius: 10px;
+  border: 3px dashed #e879f9;
+  background: rgba(217, 70, 239, 0.22);
+  box-shadow: 0 0 10px rgba(232, 121, 249, 0.8);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.chess-flying-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  padding: 0.75%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  transition: transform 220ms cubic-bezier(0.22, 0.85, 0.36, 1);
+  will-change: transform;
+}
+
+/* Modals */
+.chess-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 18, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 50;
+}
+
+.chess-modal-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 20px 18px;
+  border-radius: 18px;
+  border: 2px solid #f5b942;
+  background: linear-gradient(160deg, #0f172a, #090e1d);
+  box-shadow: 0 0 26px rgba(245, 185, 66, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.chess-modal-title {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+}
+
+.chess-gameover-title {
+  font-size: 1.65rem;
+}
+
+.chess-modal-sub {
+  margin: 0;
+  font-family: 'Kodchasan', sans-serif;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.chess-promo-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.chess-promo-btn {
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(245, 185, 66, 0.55);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.chess-promo-btn .chess-piece-svg {
+  width: 38px;
+  height: 38px;
+}
+
+.chess-final-scores {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chess-final-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.94rem;
+  color: #e2e8f0;
+}
+
+.chess-final-row strong {
+  color: #fde047;
+}
+
+.chess-modal-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* =========================================

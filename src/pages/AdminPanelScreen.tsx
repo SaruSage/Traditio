@@ -10,7 +10,7 @@ import {
 } from '../services/traditioFirestore';
 import { NavUserIcon } from '../components/GuestNavIcons';
 import { ALL_APPS, ALL_APP_IDS, type AppId } from '../components/TraditioApps';
-import { formatBirthDateDisplay } from '../utils/formHelpers';
+import { formatBirthDateDisplay, MIN_TRADITION_YEAR } from '../utils/formHelpers';
 import {
   createManagedUser,
   deleteManagedUserPermanently,
@@ -178,6 +178,11 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
 
   function handleSaveUserFields() {
     if (!selectedUser || !draftName.trim()) return;
+    const cleanFirstYear = draftFirstYear.replace(/\D/g, '').slice(0, 4);
+    if (cleanFirstYear && (cleanFirstYear.length < 4 || Number(cleanFirstYear) < MIN_TRADITION_YEAR)) {
+      showToast(`O primeiro ano na Tradição não pode ser anterior a ${MIN_TRADITION_YEAR}.`);
+      return;
+    }
     applyUserUpdate(
       selectedUser.id,
       {
@@ -185,7 +190,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
         nutiumUsername: draftHandle.trim() || selectedUser.nutiumUsername,
         birthDate: draftBirthDate,
         pin: draftPin.replace(/\D/g, '').slice(0, 4),
-        firstTraditionYear: draftFirstYear.replace(/\D/g, '').slice(0, 4),
+        firstTraditionYear: cleanFirstYear,
         phoneNumber: draftPhone.trim() || undefined,
         role: draftRole.trim() || 'Nenhum declarado',
       },
@@ -912,6 +917,7 @@ export function AdminPanelScreen({ onClose, onSessionSynced }: AdminPanelScreenP
                     maxLength={4}
                     className="adm-input"
                     value={draftFirstYear}
+                    placeholder={`${MIN_TRADITION_YEAR}–${new Date().getFullYear()}`}
                     onChange={(e) =>
                       setDraftFirstYear(e.target.value.replace(/\D/g, '').slice(0, 4))
                     }
