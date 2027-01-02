@@ -27,5 +27,156 @@ service cloud.firestore {
     match /stories/{storyId} {
       allow read, write: if request.auth != null;
     }
+
+    // Salas online de xadrez: somente os participantes podem acompanhar e atualizar a partida.
+    match /chess_rooms/{roomCode} {
+      function validNewPlayer(profile) {
+        return profile is map
+          && profile.keys().hasOnly(['name', 'photoUrl', 'score', 'payoutClaimed'])
+          && profile.name is string
+          && profile.name.size() > 0
+          && profile.name.size() <= 80
+          && (!('photoUrl' in profile) || (profile.photoUrl is string && profile.photoUrl.size() <= 250000))
+          && profile.score == 0
+          && profile.payoutClaimed == false;
+      }
+
+      allow read: if request.auth != null
+        && (
+          !exists(/databases/$(database)/documents/chess_rooms/$(roomCode))
+          || resource.data.hostUid == request.auth.uid
+          || resource.data.guestUid == request.auth.uid
+          || (resource.data.status == 'waiting' && resource.data.hostUid != request.auth.uid)
+        );
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'hostUid', 'guestUid', 'hostProfile', 'guestProfile', 'fen', 'status', 'winner',
+          'lastMove', 'moveCount', 'updatedAt', 'mode', 'feverState'
+        ])
+        && request.resource.data.keys().hasAll([
+          'hostUid', 'guestUid', 'hostProfile', 'guestProfile', 'fen', 'status', 'winner',
+          'lastMove', 'moveCount', 'updatedAt', 'mode', 'feverState'
+        ])
+        && request.resource.data.mode in ['classic', 'fever']
+        && (
+          (request.resource.data.mode == 'classic' && request.resource.data.feverState == null)
+          || (request.resource.data.mode == 'fever' && request.resource.data.feverState is map)
+        )
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.guestUid == null
+        && validNewPlayer(request.resource.data.hostProfile)
+        && request.resource.data.guestProfile == null
+        && request.resource.data.fen == 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.winner == null
+        && request.resource.data.lastMove == null
+        && request.resource.data.moveCount == 0;
+
+      allow update: if request.auth != null
+        && request.resource.data.hostUid == resource.data.hostUid
+        && (
+          (
+            resource.data.status == 'waiting'
+            && resource.data.guestUid == null
+            && request.auth.uid != resource.data.hostUid
+            && request.resource.data.guestUid == request.auth.uid
+            && validNewPlayer(request.resource.data.guestProfile)
+            && request.resource.data.status == 'active'
+            && request.resource.data.hostProfile == resource.data.hostProfile
+            && request.resource.data.fen == resource.data.fen
+            && request.resource.data.get('mode', 'classic') == resource.data.get('mode', 'classic')
+            && request.resource.data.get('feverState', null) == resource.data.get('feverState', null)
+            && request.resource.data.winner == resource.data.winner
+            && request.resource.data.lastMove == resource.data.lastMove
+            && request.resource.data.moveCount == resource.data.moveCount
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestUid', 'status', 'updatedAt'])
+          )
+          || (
+            resource.data.status == 'active'
+            && request.resource.data.guestUid == resource.data.guestUid
+            && request.resource.data.guestUid != null
+            && request.resource.data.status in ['active', 'finished']
+            && request.resource.data.fen is string
+            && request.resource.data.winner in ['w', 'b', null]
+            && request.resource.data.moveCount == resource.data.moveCount + 1
+            && request.resource.data.get('mode', 'classic') == resource.data.get('mode', 'classic')
+            && (
+              (
+                request.auth.uid == resource.data.hostUid
+                && resource.data.moveCount % 2 == 0
+                && request.resource.data.hostProfile.diff(resource.data.hostProfile).affectedKeys().hasOnly(['score'])
+                && request.resource.data.hostProfile.score > resource.data.hostProfile.score
+                && request.resource.data.hostProfile.score <= resource.data.hostProfile.score
+                  + (resource.data.get('mode', 'classic') == 'fever' ? 2065 : 205)
+                && request.resource.data.guestProfile == resource.data.guestProfile
+              )
+              || (
+                request.auth.uid == resource.data.guestUid
+                && resource.data.moveCount % 2 == 1
+                && request.resource.data.guestProfile.diff(resource.data.guestProfile).affectedKeys().hasOnly(['score'])
+                && request.resource.data.guestProfile.score > resource.data.guestProfile.score
+                && request.resource.data.guestProfile.score <= resource.data.guestProfile.score
+                  + (resource.data.get('mode', 'classic') == 'fever' ? 2065 : 205)
+                && request.resource.data.hostProfile == resource.data.hostProfile
+              )
+            )
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'hostProfile', 'guestProfile', 'fen', 'status', 'winner', 'lastMove', 'moveCount',
+              'updatedAt', 'feverState'
+            ])
+          )
+          || (
+            resource.data.status == 'active'
+            && resource.data.get('mode', 'classic') == 'fever'
+            && request.resource.data.mode == resource.data.mode
+            && request.resource.data.guestUid == resource.data.guestUid
+            && request.resource.data.guestUid != null
+            && request.resource.data.status == 'active'
+            && request.resource.data.fen == resource.data.fen
+            && request.resource.data.winner == resource.data.winner
+            && request.resource.data.lastMove == resource.data.lastMove
+            && request.resource.data.moveCount == resource.data.moveCount
+            && request.resource.data.hostProfile == resource.data.hostProfile
+            && request.resource.data.guestProfile == resource.data.guestProfile
+            && request.resource.data.feverState is map
+            && request.resource.data.feverState.turn == resource.data.feverState.turn
+            && request.resource.data.feverState.movesByColor == resource.data.feverState.movesByColor
+            && (
+              (
+                request.auth.uid == resource.data.hostUid
+                && resource.data.moveCount % 2 == 0
+              )
+              || (
+                request.auth.uid == resource.data.guestUid
+                && resource.data.moveCount % 2 == 1
+              )
+            )
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'feverState', 'updatedAt'
+            ])
+          )
+          || (
+            resource.data.status == 'finished'
+            && request.auth.uid == resource.data.hostUid
+            && resource.data.hostProfile.payoutClaimed == false
+            && request.resource.data.hostProfile.payoutClaimed == true
+            && request.resource.data.hostProfile.diff(resource.data.hostProfile).affectedKeys().hasOnly(['payoutClaimed'])
+            && request.resource.data.guestProfile == resource.data.guestProfile
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostProfile'])
+          )
+          || (
+            resource.data.status == 'finished'
+            && request.auth.uid == resource.data.guestUid
+            && resource.data.guestProfile.payoutClaimed == false
+            && request.resource.data.guestProfile.payoutClaimed == true
+            && request.resource.data.guestProfile.diff(resource.data.guestProfile).affectedKeys().hasOnly(['payoutClaimed'])
+            && request.resource.data.hostProfile == resource.data.hostProfile
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestProfile'])
+          )
+        );
+
+      allow delete: if false;
+    }
   }
 }

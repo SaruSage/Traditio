@@ -690,6 +690,71 @@ export async function applyBankTransferInFirestore(params: {
  * Atomically credits or debits a citizen's bank balance from a game (and appends the statement entry)
  * directly inside a Firestore transaction so concurrent transfers or stale local caches never lose it.
  */
+export interface GameBankDeltaReceipt {
+  bankBalance: number;
+  applied: boolean;
+}
+
+export async function applyGameBankDeltaWithReceiptInFirestore(params: {
+  citizenId: string;
+  delta: number;
+  entry?: {
+    id: string;
+    type: 'sent' | 'received';
+    amount: number;
+    counterparty: string;
+    createdAt: string;
+  };
+}): Promise<GameBankDeltaReceipt | null> {
+  if (!params.citizenId) return null;
+  const user = await ensureFirebaseAuth();
+  if (!user) return null;
+
+  const ref = doc(db, 'citizens', params.citizenId);
+  const roundedDelta = Math.round(params.delta * 100) / 100;
+
+  try {
+    logFirestoreRead(`citizens/${params.citizenId} (game-bank tx)`);
+    const receipt = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists() ? (snap.data() as Partial<CitizenCloudRecord>) : {};
+      const prevBal = typeof data.bankBalance === 'number' ? data.bankBalance : 0;
+      const prevTxs = Array.isArray(data.bankTransactions) ? data.bankTransactions : [];
+      const alreadyApplied = Boolean(
+        params.entry && prevTxs.some((entry) => entry.id === params.entry!.id),
+      );
+      const nextBal = alreadyApplied
+        ? prevBal
+        : Math.max(0, Math.round((prevBal + roundedDelta) * 100) / 100);
+      const nextTxs = !alreadyApplied && params.entry
+        ? [params.entry, ...prevTxs].slice(0, 200)
+        : prevTxs;
+
+      if (!alreadyApplied) {
+        tx.set(
+          ref,
+          stripUndefined({
+            bankBalance: nextBal,
+            bankTransactions: nextTxs,
+            updatedAt: Date.now(),
+          }),
+          { merge: true },
+        );
+      }
+
+      return { bankBalance: nextBal, applied: !alreadyApplied };
+    });
+    if (receipt.applied) {
+      logFirestoreWrite(`citizens/${params.citizenId} (game-bank tx)`);
+    }
+    setSyncStatus('connected');
+    return receipt;
+  } catch (err) {
+    handleFirestoreError(`citizens/${params.citizenId} (game-bank)`, err);
+    return null;
+  }
+}
+
 export async function applyGameBankDeltaInFirestore(params: {
   citizenId: string;
   delta: number;
@@ -701,42 +766,7 @@ export async function applyGameBankDeltaInFirestore(params: {
     createdAt: string;
   };
 }): Promise<boolean> {
-  if (!params.citizenId) return false;
-  const user = await ensureFirebaseAuth();
-  if (!user) return false;
-
-  const ref = doc(db, 'citizens', params.citizenId);
-  const roundedDelta = Math.round(params.delta * 100) / 100;
-
-  try {
-    logFirestoreRead(`citizens/${params.citizenId} (game-bank tx)`);
-    logFirestoreWrite(`citizens/${params.citizenId} (game-bank tx)`);
-    await runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref);
-      const data = snap.exists() ? (snap.data() as Partial<CitizenCloudRecord>) : {};
-      const prevBal = typeof data.bankBalance === 'number' ? data.bankBalance : 0;
-      const prevTxs = Array.isArray(data.bankTransactions) ? data.bankTransactions : [];
-      const nextBal = Math.max(0, Math.round((prevBal + roundedDelta) * 100) / 100);
-      const nextTxs =
-        params.entry && !prevTxs.some((t) => t.id === params.entry!.id)
-          ? [params.entry, ...prevTxs].slice(0, 200)
-          : prevTxs;
-      tx.set(
-        ref,
-        stripUndefined({
-          bankBalance: nextBal,
-          bankTransactions: nextTxs,
-          updatedAt: Date.now(),
-        }),
-        { merge: true },
-      );
-    });
-    setSyncStatus('connected');
-    return true;
-  } catch (err) {
-    handleFirestoreError(`citizens/${params.citizenId} (game-bank)`, err);
-    return false;
-  }
+  return (await applyGameBankDeltaWithReceiptInFirestore(params)) !== null;
 }
 
 /**
